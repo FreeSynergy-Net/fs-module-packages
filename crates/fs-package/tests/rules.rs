@@ -32,7 +32,8 @@ fn with(key: &str, value: &str) -> Offer {
 
 #[test]
 fn a_signed_program_is_admitted_with_its_file() {
-    let admitted = gates().judge(&plain(), &machine()).expect("admitted");
+    let offer = plain();
+    let admitted = gates().judge(&offer, &machine()).expect("admitted");
     assert_eq!(admitted.package().as_str(), "net.example.tool");
     assert_eq!(admitted.version(), &version("2.0.0"));
     assert_eq!(admitted.digest(), &common::digest('a'));

@@ -1,24 +1,22 @@
 //! Pattern: Strategy – refuses an offer that is only announced.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use fs_kernel_catalogs::registry::{Keyed, Registry};
+use fs_kernel_catalogs::registry::Keyed;
 
 use super::kind_of;
-use crate::{Gate, KindHandler, Reason, Ruling, Subject};
+use crate::{Gate, Kinds, Reason, Ruling, Subject};
 
-/// `coming-soon`: no release at all, or a kind that is announced and has no handler yet.
+/// `coming-soon`: no release at all, or a kind that is announced and cannot be installed yet.
 pub struct ComingSoon {
-    announced: Arc<BTreeSet<String>>,
-    kinds: Arc<Registry<dyn KindHandler>>,
+    kinds: Arc<Kinds>,
 }
 
 impl ComingSoon {
-    /// With the announced kinds and the kinds that can be installed.
+    /// With the kinds of this module.
     #[must_use]
-    pub fn new(announced: Arc<BTreeSet<String>>, kinds: Arc<Registry<dyn KindHandler>>) -> Self {
-        Self { announced, kinds }
+    pub fn new(kinds: Arc<Kinds>) -> Self {
+        Self { kinds }
     }
 }
 
@@ -30,9 +28,7 @@ impl Keyed for ComingSoon {
 
 impl Gate for ComingSoon {
     fn ask(&self, subject: &Subject<'_>) -> Ruling {
-        let kind = kind_of(subject.offer);
-        let announced_kind = self.announced.contains(kind) && self.kinds.get(kind).is_none();
-        if subject.offer.releases.is_empty() || announced_kind {
+        if subject.offer.releases.is_empty() || self.kinds.only_announced(kind_of(subject.offer)) {
             Ruling::Refuse(Reason::new("coming-soon"))
         } else {
             Ruling::Pass

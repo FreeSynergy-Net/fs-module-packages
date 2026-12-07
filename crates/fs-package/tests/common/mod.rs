@@ -1,6 +1,5 @@
 //! Pattern: Test fixture – offers, machines and a verifier that never verifies (the gates only ask whether one exists).
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use fs_kernel_catalogs::Line;
@@ -9,7 +8,7 @@ use fs_kernel_catalogs::software::{
     Artifact, Cell, Offer, PackageName, Release, Released, SignatureRef, TargetId,
 };
 use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
-use fs_package::{Gates, KindHandler, ListedKind, Machine, rules};
+use fs_package::{Gates, Kinds, Machine};
 
 pub const RPM: &str = "linux-gnu+x86_64+rpm";
 pub const TAR: &str = "linux-gnu+x86_64+tar-gz";
@@ -28,18 +27,11 @@ impl Verifier for Never {
     }
 }
 
-pub fn kinds() -> Arc<Registry<dyn KindHandler>> {
-    let mut kinds: Registry<dyn KindHandler> = Registry::new();
-    for kind in ["program", "frontend", "component", "theme"] {
-        kinds
-            .register(Box::new(ListedKind::new(kind)))
-            .expect("one key each");
-    }
-    Arc::new(kinds)
-}
-
-pub fn announced() -> BTreeSet<String> {
-    ["server", "icon-theme"].map(String::from).into()
+pub fn kinds() -> Kinds {
+    Kinds::new(
+        ["program", "frontend", "component", "theme"],
+        ["server", "icon-theme"],
+    )
 }
 
 pub fn verifiers() -> Arc<Registry<dyn Verifier>> {
@@ -49,7 +41,7 @@ pub fn verifiers() -> Arc<Registry<dyn Verifier>> {
 }
 
 pub fn gates() -> Gates {
-    Gates::new(rules::standard(announced(), kinds(), verifiers()).expect("five keys"))
+    Gates::standard(kinds(), verifiers()).expect("five keys")
 }
 
 pub fn machine() -> Machine {

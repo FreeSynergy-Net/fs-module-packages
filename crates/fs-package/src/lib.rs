@@ -11,8 +11,8 @@
 //! Each link takes what the one before it made, so none can be left out.
 //!
 //! 1. [`Gates::judge`] makes an [`Admitted`]: package, version and the one file chosen for this machine. Nothing
-//!    else makes one. It says "a check is possible", NOT "the file is good".
-//! 2. Download takes the [`Admitted`] (never an address from elsewhere): the file from a mirror of
+//!    else makes one. It says "a check is possible", NOT "the file is good". It cannot be copied and borrows the offer.
+//! 2. Download takes the [`Admitted`] by value (never an address from elsewhere): the file from a mirror of
 //!    [`Admitted::artifact`] that is offered (live), bounded by the size the catalog names, and the detached
 //!    signature the same artifact names, into a private place.
 //! 3. The `Verifier` (`fs-kernel-signing`) registered under the artifact's signature kind (the same registry the
@@ -25,14 +25,14 @@
 mod admitted;
 mod gate;
 mod gates;
-mod kind;
+mod kinds;
 mod refusal;
 pub mod rules;
 mod ruling;
 
 pub use admitted::Admitted;
 pub use gate::{Candidate, Gate, Machine, Subject};
-pub use gates::{FOLD, Gates, REQUIRED};
-pub use kind::{KindHandler, ListedKind};
+pub use gates::{FOLD, Gates};
+pub use kinds::Kinds;
 pub use refusal::{Refusal, Refusals};
 pub use ruling::{Reason, Ruling};

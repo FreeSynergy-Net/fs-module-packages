@@ -11,6 +11,6 @@ publish = false
 
 [dependencies]
 # The contract crates, pinned to main of fs-kernel-interfaces (all at the same rev: one copy of each in the graph).
-fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
-fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
-fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
+fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "1c94220ff0f31f8d685a38351bb29e4589a649ba" }
+fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "1c94220ff0f31f8d685a38351bb29e4589a649ba" }
+fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "1c94220ff0f31f8d685a38351bb29e4589a649ba" }

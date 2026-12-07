@@ -1,24 +1,22 @@
 //! Pattern: Strategy – refuses a kind of package this module version does not know.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use fs_kernel_catalogs::registry::{Keyed, Registry};
+use fs_kernel_catalogs::registry::Keyed;
 
 use super::kind_of;
-use crate::{Gate, KindHandler, Reason, Ruling, Subject};
+use crate::{Gate, Kinds, Reason, Ruling, Subject};
 
-/// `not-supported`: no handler for the kind. Announced kinds are left to `coming-soon`.
+/// `not-supported`: the kind cannot be installed. Announced kinds are left to `coming-soon`.
 pub struct NotSupported {
-    announced: Arc<BTreeSet<String>>,
-    kinds: Arc<Registry<dyn KindHandler>>,
+    kinds: Arc<Kinds>,
 }
 
 impl NotSupported {
-    /// With the announced kinds and the kinds that can be installed.
+    /// With the kinds of this module.
     #[must_use]
-    pub fn new(announced: Arc<BTreeSet<String>>, kinds: Arc<Registry<dyn KindHandler>>) -> Self {
-        Self { announced, kinds }
+    pub fn new(kinds: Arc<Kinds>) -> Self {
+        Self { kinds }
     }
 }
 
@@ -31,7 +29,7 @@ impl Keyed for NotSupported {
 impl Gate for NotSupported {
     fn ask(&self, subject: &Subject<'_>) -> Ruling {
         let kind = kind_of(subject.offer);
-        if self.kinds.get(kind).is_some() || self.announced.contains(kind) {
+        if self.kinds.installable(kind) || self.kinds.only_announced(kind) {
             Ruling::Pass
         } else {
             Ruling::Refuse(Reason::new("not-supported").with(kind))
