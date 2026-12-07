@@ -96,3 +96,77 @@ fn refused(error: VerifyError) -> Reason {
         _ => Reason::new("check-failed"),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    //! The gates refuse an unsigned file long before this step, so only a test inside the crate can bring one here.
+
+    use fs_kernel_catalogs::Line;
+    use fs_kernel_catalogs::registry::Keyed;
+    use fs_kernel_catalogs::software::{
+        Artifact, Cell, Offer, PackageName, Release, Released, SignatureRef, TargetId,
+    };
+    use fs_kernel_signing::{SignatureKind, Verified};
+    use tempfile::NamedTempFile;
+
+    use super::*;
+
+    struct Go;
+
+    impl Watch for Go {
+        fn progress(&self, _: u64, _: u64) {}
+        fn cancelled(&self) -> bool {
+            false
+        }
+    }
+
+    /// Registered under the name `none`: it must never be asked.
+    struct Nothing;
+
+    impl Keyed for Nothing {
+        fn key(&self) -> &'static str {
+            SignatureKind::NONE
+        }
+    }
+
+    impl Verifier for Nothing {
+        fn verify(&self, _: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
+            panic!("a verifier was asked about an unsigned file")
+        }
+    }
+
+    #[test]
+    fn a_file_without_a_signature_is_unsigned_and_no_verifier_is_asked() {
+        let package = PackageName::new("net.example.tool").unwrap();
+        let version = Release::new("1.0.0").unwrap();
+        let none = SignatureRef {
+            kind: SignatureKind::new(SignatureKind::NONE).unwrap(),
+            url: None,
+        };
+        let mut verifiers: Registry<dyn Verifier> = Registry::new();
+        verifiers.register(Box::new(Nothing)).unwrap();
+        for signature in [Some(none), None] {
+            let artifact = Artifact {
+                cell: Cell {
+                    package: package.clone(),
+                    version: version.clone(),
+                    target: TargetId::parse("linux-gnu+x86_64+rpm").unwrap(),
+                },
+                digest: Digest::of(b""),
+                size: 0,
+                installed_size: None,
+                signature,
+                mirrors: Vec::new(),
+            };
+            let offer = Offer::new(package.clone(), Line::default());
+            let release = Released::new(version.clone());
+            let downloaded = Downloaded {
+                admitted: Admitted::new(&offer, &release, &artifact),
+                file: NamedTempFile::new().unwrap(),
+                signature: None,
+            };
+            let stop = downloaded.check(&verifiers, &Go).unwrap_err();
+            assert_eq!(stop.code(), "unsigned");
+        }
+    }
+}

@@ -57,10 +57,28 @@ impl Fetch for Fake {
     }
 }
 
-/// Accepts the signature `good`; `then` is what it does to the file after looking at it.
+/// Only a name: a `Verified` takes its kind from the object that made it.
+struct Named(&'static str);
+
+impl Keyed for Named {
+    fn key(&self) -> &'static str {
+        self.0
+    }
+}
+
+impl Verifier for Named {
+    fn verify(&self, _: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
+        Err(VerifyError::Invalid)
+    }
+}
+
+/// Accepts the signature `good`; `then` is what it does to the file after looking at it. Faulty on request: it
+/// vouches for what it wrote there (`vouch_then`) or in the name of another kind (`vouch_as`).
 #[derive(Default)]
 struct Check {
     then: Option<&'static [u8]>,
+    vouch_then: bool,
+    vouch_as: Option<&'static str>,
     seen: Arc<Mutex<Option<std::path::PathBuf>>>,
 }
 
@@ -91,7 +109,12 @@ impl Verifier for Check {
         if let Some(other) = self.then {
             std::fs::write(request.artifact, other).unwrap();
         }
-        Ok(Verified::by(self, request.digest.clone(), "AB12".to_owned()).unwrap())
+        let digest = match self.then {
+            Some(other) if self.vouch_then => Digest::of(other),
+            _ => request.digest.clone(),
+        };
+        let name = Named(self.vouch_as.unwrap_or(SignatureKind::OPENPGP_DETACHED));
+        Ok(Verified::by(&name, digest, "AB12".to_owned()).unwrap())
     }
 }
 
@@ -450,5 +473,35 @@ fn bytes_changed_after_the_verifier_looked_are_never_staged() {
         let setup = Setup::with(check);
         assert_eq!(setup.stop(&offered(artifact())), "digest-mismatch");
         assert!(!seen.lock().unwrap().as_ref().unwrap().exists());
+    }
+}
+
+#[test]
+fn a_proof_about_something_else_stages_nothing() {
+    // Other bytes of the same size, put in place and vouched for: they match their own proof, not the admission.
+    let other_bytes = Check {
+        then: Some(b"The Package"),
+        vouch_then: true,
+        ..Check::default()
+    };
+    let other_kind = Check {
+        vouch_as: Some(SignatureKind::AUTHENTICODE),
+        ..Check::default()
+    };
+    for check in [other_bytes, other_kind] {
+        let setup = Setup::with(check);
+        let (offer, gates, machine) = (offered(artifact()), gates(), machine());
+        let shelf = Shelf::default();
+        let admitted = gates.judge(&offer, &machine).unwrap();
+        let stop = setup
+            .downloader()
+            .download(admitted, &setup.person)
+            .and_then(|d| d.check(&setup.verifiers, &setup.person))
+            .and_then(|c| c.confirm(&offer, &gates, &machine, &shelf))
+            .unwrap_err();
+        assert_eq!(stop.code(), "check-failed");
+        assert!(shelf.staged(&Digest::of(BYTES)).is_none());
+        assert!(shelf.staged(&Digest::of(b"The Package")).is_none());
+        assert!(empty(setup.folder.path()));
     }
 }
