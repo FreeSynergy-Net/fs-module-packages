@@ -10,6 +10,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - All reasons are listed, not only the first. A gate that cannot check counts as a "no" and is marked so.
 - An unsigned entry or one without a file for this machine is refused with its reason instead of being dropped.
 - `Gates` is built only with the five standard gates (`Gates::standard`, `Gates::add`); `Admitted` cannot be copied and borrows its offer; the kinds are data (`Kinds`) instead of an empty trait.
+- The install flow up to the stage: traits `Fetch` and `Watch`, `Downloader`, `Downloaded::check`, `Checked::confirm` (judges the current catalog again), `Shelf` (bounded, a dropped guard withdraws). No command to the system yet.
 - Written with the help of Claude (Anthropic).
 
 ### Deutsch
@@ -18,4 +19,5 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - Alle Gründe werden genannt, nicht nur der erste. Ein Gate, das nicht prüfen kann, zählt als Nein und ist so gekennzeichnet.
 - Ein unsignierter Eintrag oder einer ohne Datei für diesen Rechner wird mit Grund abgelehnt statt weggelassen.
 - `Gates` entsteht nur mit den fünf Standard-Gates (`Gates::standard`, `Gates::add`); `Admitted` ist nicht kopierbar und leiht sein Angebot; die kinds sind Daten (`Kinds`) statt eines leeren Traits.
+- Der Installationsablauf bis zur Bühne: Traits `Fetch` und `Watch`, `Downloader`, `Downloaded::check`, `Checked::confirm` (beurteilt den aktuellen Katalog noch einmal), `Shelf` (begrenzt, ein fallengelassener Wächter zieht zurück). Noch kein Befehl ans System.
 - Mit Hilfe von Claude (Anthropic) geschrieben.

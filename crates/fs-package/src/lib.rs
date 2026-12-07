@@ -2,37 +2,50 @@
 //! Deviation: not a Chain of Responsibility; no gate stops the others, a fold ([`Gates::judge`]) asks all of them.
 //!
 //! The one responsibility of this crate (module `packages`): what is installed here and what may be installed.
-//! This first part answers "may it be installed". Deliberately NOT here: checking bytes, trust of the catalog file,
-//! downgrade (a rule of the update plan), release channels, texts, package formats, rights.
+//! This part answers "may it be installed" and brings the file to the system's door. Deliberately NOT here: network,
+//! signature algorithms, trust of the catalog file, downgrade (a rule of the update plan), release channels, texts,
+//! package formats, system programs, rights.
 //!
 //! # The chain from a catalog entry to the system
 //!
-//! Only the first link exists in this crate today; the others are the duties of the install flow that comes next.
-//! Each link takes what the one before it made, so none can be left out.
+//! Each link takes what the one before it made, by value, so none can be left out or used twice.
 //!
 //! 1. [`Gates::judge`] makes an [`Admitted`]: package, version and the one file chosen for this machine. Nothing
 //!    else makes one. It says "a check is possible", NOT "the file is good". It cannot be copied and borrows the offer.
-//! 2. Download takes the [`Admitted`] by value (never an address from elsewhere): the file from a mirror of
-//!    [`Admitted::artifact`] that is offered (live), bounded by the size the catalog names, and the detached
-//!    signature the same artifact names, into a private place.
-//! 3. The `Verifier` (`fs-kernel-signing`) registered under the artifact's signature kind (the same registry the
-//!    gate `unsigned` was built with) measures the file against [`Admitted::digest`] and then checks the signature.
-//!    Its `Verified` is the only proof.
-//! 4. `Staged::new(verified, bytes)` with exactly the bytes that were checked goes into the module's `Stage`.
-//! 5. The command (`package.install`, `package.update`) names record = package, `version`, `digest`, `source`.
-//!    It carries no bytes and no proof; the OS object takes both from the stage and measures the bytes again.
+//! 2. [`Downloader::download`] takes the [`Admitted`] (never an address from elsewhere): the file from a mirror that
+//!    is offered (live), bounded by the size the catalog names, and the detached signature, into a private file.
+//! 3. [`Downloaded::check`]: the `Verifier` (`fs-kernel-signing`) under the artifact's signature kind checks the file;
+//!    then the file is read once and those bytes are measured. [`Checked`] holds them with the proof.
+//! 4. [`Checked::confirm`] judges the offer of the catalog as it is NOW once more and only then puts the bytes on the
+//!    [`Shelf`] (the module's `Stage`). [`Ready`] names what the command names; dropping it withdraws the bytes.
+//! 5. NOT BUILT YET: the command (`package.install`, `package.update`: record = package, `version`, `digest`,
+//!    `source`) made from a [`Ready`]. It carries no bytes and no proof; the OS object takes both from the stage and
+//!    measures the bytes again.
 
 mod admitted;
+mod check;
+mod download;
+mod fetch;
 mod gate;
 mod gates;
 mod kinds;
+mod ready;
 mod refusal;
 pub mod rules;
 mod ruling;
+mod shelf;
 
 pub use admitted::Admitted;
+pub use check::Checked;
+pub use download::{DownloadLimits, Downloaded, Downloader};
+pub use fetch::{Fetch, FetchError, Watch};
 pub use gate::{Candidate, Gate, Machine, Subject};
 pub use gates::{FOLD, Gates};
 pub use kinds::Kinds;
+pub use ready::Ready;
 pub use refusal::{Refusal, Refusals};
 pub use ruling::{Reason, Ruling};
+pub use shelf::{Held, Shelf, ShelfLimits};
+
+/// Why a step of the flow did not happen: the one [`Reason`] the gates use too.
+pub type Stop = Reason;

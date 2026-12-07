@@ -11,9 +11,10 @@ First part: the gates that decide whether an offer of the software catalog may b
 - `Admitted` cannot be copied and borrows the offer it was judged on.
 - The kinds that are installed or only announced are data (`Kinds`), handed in by whoever puts the module together.
 - `fs:min-store` is compared with the version of this module package.
-- The way from `Admitted` to the system (download, verifier, stage, command) is written in the crate documentation; it is not built yet.
+- From `Admitted` to the system's door: `Downloader::download` (fetch objects are handed in, one per scheme), `Downloaded::check` (the verifier of the signature kind; the bytes are read once and measured), `Checked::confirm` (the current offer is judged again, then the bytes go on the `Shelf`). Each step takes the value of the one before.
+- Not built yet: the command to the system, choosing the system, the running check, locks, transactions. No network object is in this crate.
 
-Not here: download, checking bytes, trust of the catalog file, installing, downgrade rule, release channels, texts, rights.
+Not here: network, signature algorithms, trust of the catalog file, installing, downgrade rule, release channels, texts, rights.
 
 Not released and not published.
 
