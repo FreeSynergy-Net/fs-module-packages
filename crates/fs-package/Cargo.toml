@@ -1,0 +1,16 @@
+[package]
+name = "fs-package"
+description = "The module packages of FreeSynergy: the gates that decide whether an offer of the software catalog may be installed on this machine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+# The contract crates, pinned to main of fs-kernel-interfaces (all at the same rev: one copy of each in the graph).
+fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
+fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
+fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
