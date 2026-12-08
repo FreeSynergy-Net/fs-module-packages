@@ -6,6 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- Contract: fs-kernel-interfaces 14ae29a3 (0.6.0). Pin only, no code change.
 - First part of the module: the trait `Gate`, five gate objects and `Gates::judge`, which hands out `Admitted` only when every gate passed.
 - All reasons are listed, not only the first. A gate that cannot check counts as a "no" and is marked so.
 - An unsigned entry or one without a file for this machine is refused with its reason instead of being dropped.
@@ -15,6 +16,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- Vertrag: fs-kernel-interfaces 14ae29a3 (0.6.0). Nur der Pin, kein Code geaendert.
 - Erster Teil des module: der Trait `Gate`, fünf Gate-Objekte und `Gates::judge`, das `Admitted` nur ausgibt, wenn jedes Gate zugestimmt hat.
 - Alle Gründe werden genannt, nicht nur der erste. Ein Gate, das nicht prüfen kann, zählt als Nein und ist so gekennzeichnet.
 - Ein unsignierter Eintrag oder einer ohne Datei für diesen Rechner wird mit Grund abgelehnt statt weggelassen.
