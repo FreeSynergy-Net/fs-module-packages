@@ -6,6 +6,7 @@
 
 #![allow(clippy::unused_async_trait_impl)] // the trait is async, some methods have nothing to await
 
+use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_interfaces::module::{
@@ -13,6 +14,7 @@ use fs_interfaces::module::{
     ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
 use fs_interfaces::object::{ConditionMaker, Handlers, Registry};
+use fs_kernel_catalogs::software::Offers;
 use fs_kernel_rights::OwnerOnly;
 use fs_kernel_service_kit::forms::FormTable;
 use fs_kernel_service_kit::refusal::refusal_of;
@@ -32,12 +34,14 @@ pub(crate) const COMMANDS: &str = include_str!("../data/commands.json");
 #[derive(Clone)]
 pub struct Unit {
     pub(crate) desk: Arc<Desk>,
+    pub(crate) offers: Rc<dyn Offers>,
     pub(crate) underway: Underway,
 }
 
 /// The module packages.
 pub struct PackagesCore {
     desk: Arc<Desk>,
+    offers: Rc<dyn Offers>,
     rules: OwnerOnly,
     declared: Declaration,
     commands: Handlers<Unit>,
@@ -46,16 +50,22 @@ pub struct PackagesCore {
 }
 
 impl PackagesCore {
-    /// The module of `owner` over its desk.
+    /// The module of `owner` over its desk and the offers of the module catalog.
     ///
     /// # Panics
     /// Only if the compiled-in declaration is broken, which a test holds.
     #[must_use]
-    pub fn new(desk: Arc<Desk>, owner: PersonRef, underway: Underway) -> Self {
+    pub fn new(
+        desk: Arc<Desk>,
+        offers: Rc<dyn Offers>,
+        owner: PersonRef,
+        underway: Underway,
+    ) -> Self {
         let commands = read_commands(COMMANDS, |_| CommandKind::Set)
             .expect("the embedded commands.json reads");
         Self {
             desk,
+            offers,
             rules: OwnerOnly::new(owner),
             declared: declaration(&commands).expect("the embedded commands.json is complete"),
             commands: handlers(),
@@ -87,9 +97,9 @@ impl ModuleRead for PackagesCore {
         None
     }
 
-    async fn page(&self, _cx: &Context, query: PageQuery) -> Result<Page, Refusal> {
+    async fn page(&self, cx: &Context, query: PageQuery) -> Result<Page, Refusal> {
         let drawn = self.forms.served(&query.form).map_err(|p| refusal_of(&p))?;
-        drawn.page(&self.desk, &query).await
+        drawn.page(&self.desk, cx, &query).await
     }
 
     async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
@@ -113,6 +123,7 @@ impl Parts for PackagesCore {
     fn unit(&self, _: &Context) -> Unit {
         Unit {
             desk: self.desk.clone(),
+            offers: self.offers.clone(),
             underway: self.underway.clone(),
         }
     }

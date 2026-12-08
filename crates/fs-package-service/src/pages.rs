@@ -2,15 +2,18 @@
 //! Which list `rows` shows is its scope: `job`, or `package` (also the empty scope).
 
 use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
+use fs_interfaces::module::{Context, Page, PageQuery, RecordView, Refusal, Value};
+use fs_interfaces::object::Presence;
 use fs_interfaces::object::Reply;
 use fs_kernel_catalogs::software::PackageName;
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
+use fs_types::Utc;
 
 use crate::desk::Desk;
 use crate::records::Installed;
-use crate::system::{OsObject, Presence};
+use crate::system::OsObject;
 
 /// The most records of one page.
 const PAGE: usize = 200;
@@ -22,34 +25,42 @@ fn view(id: &str, values: Vec<Value>) -> RecordView {
     view
 }
 
-/// What the system answers now. Blocking (it asks the package system).
-async fn system_says(desk: &Desk, record: &Installed) -> Result<Presence, Refusal> {
+/// What the system answers now, asked with `package.state` under the reader.
+async fn system_says(desk: &Desk, who: &Context, record: &Installed) -> Result<Presence, Refusal> {
     let Ok(on) = desk.system(&record.backend) else {
         return Ok(Presence::Unknown);
     };
-    ask(on, record.name.clone()).await
+    ask(on, who.clone(), record.name.clone()).await
 }
 
-async fn ask(on: Arc<dyn OsObject>, name: PackageName) -> Result<Presence, Refusal> {
-    tokio::task::spawn_blocking(move || on.presence(&name))
+async fn ask(on: Arc<dyn OsObject>, who: Context, name: PackageName) -> Result<Presence, Refusal> {
+    let since = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    let at = Utc::from_millis(i64::try_from(since.as_millis()).unwrap_or(i64::MAX));
+    tokio::task::spawn_blocking(move || Desk::presence(on.as_ref(), &name, &who, at))
         .await
         .map_err(|e| Refusal::of("internal", 500, &e.to_string()))
 }
 
 /// The row of a record: the version the system names, and whether it is the one this module put there.
-async fn package_view(desk: &Desk, record: &Installed) -> Result<RecordView, Refusal> {
-    let now = system_says(desk, record).await?;
+async fn package_view(
+    desk: &Desk,
+    who: &Context,
+    record: &Installed,
+) -> Result<RecordView, Refusal> {
+    let now = system_says(desk, who, record).await?;
     let (version, state) = match &now {
-        Presence::Present(version) if *version == record.version => (version, "installed"),
-        Presence::Present(version) => (version, "changed"),
-        Presence::Absent => (&record.version, "absent"),
-        Presence::Unknown => (&record.version, "not-confirmed"),
+        Presence::Present(v) if v.as_str() == record.version.as_str() => (v.as_str(), "installed"),
+        Presence::Present(v) => (v.as_str(), "changed"),
+        Presence::Absent => (record.version.as_str(), "absent"),
+        Presence::Unknown => (record.version.as_str(), "not-confirmed"),
     };
     Ok(view(
         record.name.as_str(),
         vec![
             Value::new("label", record.name.as_str()),
-            Value::new("version", version.as_str()),
+            Value::new("version", version),
             Value::new("state", state),
             Value::new("system", &record.backend),
         ],
@@ -111,7 +122,12 @@ fn page(records: Vec<RecordView>, next: String, total: usize) -> Page {
 /// Pattern: Strategy - what draws one form.
 pub(crate) trait Drawn: Send + Sync {
     /// The page of this form.
-    fn page<'a>(&'a self, desk: &'a Desk, query: &'a PageQuery) -> Reply<'a, Page>;
+    fn page<'a>(
+        &'a self,
+        desk: &'a Desk,
+        who: &'a Context,
+        query: &'a PageQuery,
+    ) -> Reply<'a, Page>;
 }
 
 /// `rows`: the list of its scope.
@@ -120,7 +136,12 @@ struct Rows;
 struct One;
 
 impl Drawn for Rows {
-    fn page<'a>(&'a self, desk: &'a Desk, query: &'a PageQuery) -> Reply<'a, Page> {
+    fn page<'a>(
+        &'a self,
+        desk: &'a Desk,
+        who: &'a Context,
+        query: &'a PageQuery,
+    ) -> Reply<'a, Page> {
         Box::pin(async move {
             // The two lists of this module, told apart in this one place.
             match query.scope.as_str() {
@@ -134,7 +155,7 @@ impl Drawn for Rows {
                     let (part, next) = window(&all, query)?;
                     let mut views = Vec::with_capacity(part.len());
                     for record in part {
-                        views.push(package_view(desk, record).await?);
+                        views.push(package_view(desk, who, record).await?);
                     }
                     Ok(page(views, next, all.len()))
                 }
@@ -145,13 +166,18 @@ impl Drawn for Rows {
 }
 
 impl Drawn for One {
-    fn page<'a>(&'a self, desk: &'a Desk, query: &'a PageQuery) -> Reply<'a, Page> {
+    fn page<'a>(
+        &'a self,
+        desk: &'a Desk,
+        who: &'a Context,
+        query: &'a PageQuery,
+    ) -> Reply<'a, Page> {
         Box::pin(async move {
             let mut found = Vec::new();
             if let Some(name) = PackageName::new(&query.scope)
                 && let Some(record) = desk.records.of(&name).await?
             {
-                found.push(package_view(desk, &record).await?);
+                found.push(package_view(desk, who, &record).await?);
             }
             let total = found.len();
             Ok(page(found, String::new(), total))

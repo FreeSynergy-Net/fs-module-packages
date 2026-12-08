@@ -3,7 +3,7 @@
 //!
 //! The one responsibility of this crate (module `packages`): what is installed here and what may be installed.
 //! This part answers "may it be installed" and brings the file to the system's door. Deliberately NOT here: network,
-//! signature algorithms, trust of the catalog file, downgrade (a rule of the update plan), release channels, texts,
+//! signature algorithms, trust of the catalog file, release channels, texts,
 //! package formats, system programs, rights.
 //!
 //! # The chain from a catalog entry to the system
@@ -11,7 +11,8 @@
 //! Each link takes what the one before it made, by value, so none can be left out or used twice.
 //!
 //! 1. [`Gates::judge`] makes an [`Admitted`]: package, version and the one file chosen for this machine. Nothing
-//!    else makes one. It says "a check is possible", NOT "the file is good". It cannot be copied and borrows the offer.
+//!    else makes one. It says "a check is possible", NOT "the file is good". It cannot be copied and borrows the offer;
+//!    [`Checked`] owns what it needs, so the offer can be read again while the bytes wait.
 //! 2. [`Downloader::download`] takes the [`Admitted`] (never an address from elsewhere): the file from a mirror that
 //!    is offered (live), bounded by the size the catalog names, and the detached signature, into a private file.
 //! 3. [`Downloaded::check`]: the `Verifier` (`fs-kernel-signing`) under the artifact's signature kind checks the file;
@@ -26,6 +27,7 @@ mod admitted;
 mod check;
 mod download;
 mod fetch;
+mod floor;
 mod gate;
 mod gates;
 mod kinds;
@@ -39,6 +41,7 @@ pub use admitted::Admitted;
 pub use check::Checked;
 pub use download::{DownloadLimits, Downloaded, Downloader};
 pub use fetch::{Fetch, FetchError, Watch};
+pub use floor::Floor;
 pub use gate::{Candidate, Gate, Machine, Subject};
 pub use gates::{FOLD, Gates};
 pub use kinds::Kinds;

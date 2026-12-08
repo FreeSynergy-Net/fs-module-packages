@@ -21,10 +21,11 @@ The module behind the module kit: `rows` (scope `package` or `job`), `single-rec
 - The system is an `OsObject` chosen by what the host is (rpm first). The install command is built only from `Ready`.
 - A first install only onto a name the system surely has nothing under; "could not find out" refuses. The state is read again right before the switch, for an update too.
 - Update and removal only for what this module installed, only while it does not run; "cannot be asked" counts as running. An update only goes to a newer `MAJOR.MINOR.PATCH`.
-- Today the real build refuses: the rpm object cannot say "absent" yet (`system-state-unknown`), `package.install` and `package.update` have no way to the files of a catalog entry (`catalog-offer-unreachable`), and the rpm object does not answer `package.running` yet (`running-unknown`).
+- The offer comes from the module catalog over the read link a linked program hands in (`needs` catalog, `reads` `SoftwareOffer`), is read again right before the commit, and passes the gates `cell-matches-offer` and `no-downgrade`. Each job records where its offer came from. What the system has is asked with `package.state`.
+- Today the real build still refuses in places: as its own service it has no read link (`catalog-offer-unreachable`), and the rpm object does not answer `package.running` yet (`running-unknown`).
 - Not built: transactions and requirements between packages.
 
-Not here: network, signature algorithms, trust of the catalog file, installing, downgrade rule, release channels, texts, rights.
+Not here: network, signature algorithms, trust of the catalog file, installing, release channels, texts, rights.
 
 Not released and not published.
 

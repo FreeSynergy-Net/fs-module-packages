@@ -1,11 +1,12 @@
 //! Pattern: Command (handler) in a Registry. A package change is answered with the name of its job, never with
 //! "installed": the job says how it ended.
 
+use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_interfaces::module::{Applied, Refusal};
 use fs_interfaces::object::{Handler, Handlers, Keyed, Reply, Stamped};
-use fs_kernel_catalogs::software::PackageName;
+use fs_kernel_catalogs::software::{Offers, PackageName};
 
 use crate::actions::{Action, Install, Order, Uninstall, Update};
 use crate::core::Unit;
@@ -65,7 +66,7 @@ impl Handler<Unit> for Change {
                 at: sent.at(),
                 stop: Stoppable::new(),
             };
-            self.0.check(&order).await?;
+            self.0.check(&order, unit.offers.as_ref()).await?;
             let (id, stop) = order.desk.open_job(&order.package, order.at)?;
             order.stop = stop;
             let job = Job {
@@ -73,25 +74,29 @@ impl Handler<Unit> for Change {
                 package: order.package.clone(),
                 command: self.0.key().to_owned(),
                 progress: Progress::Running,
+                from: None,
             };
             if let Err(why) = order.desk.records.note(order.who.person(), &job).await {
                 order.desk.close_job(&id);
                 return Err(why);
             }
             let (action, underway) = (self.0.clone(), unit.underway.clone());
+            let offers = unit.offers.clone();
             // The job goes on when the caller leaves; a stopping door waits for it.
             tokio::task::spawn_local(async move {
-                let _ = underway.run_to_end(run_job(action, order, job)).await;
+                let _ = underway
+                    .run_to_end(run_job(action, offers, order, job))
+                    .await;
             });
             Ok(done(&id.0, "started"))
         })
     }
 }
 
-async fn run_job(action: Arc<dyn Action>, order: Order, mut job: Job) {
+async fn run_job(action: Arc<dyn Action>, offers: Rc<dyn Offers>, order: Order, mut job: Job) {
     let ended = {
         let _one = order.desk.working.lock().await;
-        action.work(&order).await
+        action.work(&order, offers.as_ref(), &mut job).await
     };
     job.progress = ended.map_or_else(|stop| Progress::of(&stop), |()| Progress::Done);
     let by = order.who.person();

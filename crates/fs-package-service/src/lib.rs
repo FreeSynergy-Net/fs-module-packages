@@ -6,7 +6,7 @@
 //! `data/commands.json`, enforced by the door) and only for the owner (`OwnerOnly`). An install command to the system is
 //! built from `fs_package::Ready` and from nothing else.
 //!
-//! Not here: catalogs (the module catalog; see [`Offers`]), package formats and system programs (the OS objects behind
+//! Not here: catalogs (the module catalog; see [`offers_of`]), package formats and system programs (the OS objects behind
 //! [`OsObject`]), transactions (waits for TX-4 and TX-7).
 //!
 //! Pattern: Facade - this file only declares modules and re-exports.
@@ -22,9 +22,10 @@ mod https;
 mod jobs;
 #[cfg(feature = "maker")]
 mod maker;
-mod offers;
+mod neighbour;
 mod order;
 mod pages;
+mod placing;
 mod records;
 mod rpm;
 mod start;
@@ -37,9 +38,9 @@ pub use desk::{Desk, Parts as DeskParts};
 pub use https::Https;
 #[cfg(feature = "maker")]
 pub use maker::{PackagesMaker, maker};
-pub use offers::{NoCatalog, Offers};
+pub use neighbour::offers_of;
 pub use records::Records;
 pub use rpm::RpmSystem;
 pub use start::PackagesModule;
-pub use system::{OsObject, Presence, fitting, this_host};
+pub use system::{OsObject, fitting, this_host};
 pub use types::type_registry;

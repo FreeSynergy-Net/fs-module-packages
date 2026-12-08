@@ -2,8 +2,14 @@
 
 mod common;
 
+use std::cmp::Ordering;
+use std::sync::Arc;
+
 use common::{RPM, TAR, file, gates, machine, offer, release, signed, version};
+use fs_kernel_catalogs::registry::Keyed;
 use fs_kernel_catalogs::software::Offer;
+use fs_kernel_catalogs::software::{Release, VersionOrder};
+use fs_package::Floor;
 
 /// `gate:code` of every refusal; `?` marks "could not be checked". Empty means admitted.
 fn said(offer: &Offer) -> Vec<String> {
@@ -195,12 +201,12 @@ fn an_older_release_serves_a_machine_the_newest_was_not_built_for() {
 #[test]
 fn a_file_that_names_another_package_or_version_is_refused() {
     let wrong_version = offer(vec![release("2.0.0", vec![file("1.0.0", TAR, 'a')])]);
-    assert_eq!(said(&wrong_version), ["gates:file-mismatch?"]);
+    assert_eq!(said(&wrong_version), ["cell-matches-offer:file-mismatch?"]);
 
     let mut wrong_package = plain();
     wrong_package.releases[0].artifacts[0].cell.package =
         fs_kernel_catalogs::software::PackageName::new("net.example.other").expect("name");
-    assert_eq!(said(&wrong_package), ["gates:file-mismatch?"]);
+    assert_eq!(said(&wrong_package), ["cell-matches-offer:file-mismatch?"]);
 }
 
 #[test]
@@ -220,4 +226,42 @@ fn a_reason_key_that_is_prose_is_not_shown() {
         fs_package::Reason::new("Do this now!").code(),
         "reason-unreadable"
     );
+}
+
+/// Places only what is `MAJOR.MINOR.PATCH` on both sides.
+struct Numbered;
+
+impl Keyed for Numbered {
+    fn key(&self) -> &'static str {
+        "numbered"
+    }
+}
+
+impl VersionOrder for Numbered {
+    fn compare(&self, a: &Release, b: &Release) -> Ordering {
+        a.as_str().cmp(b.as_str())
+    }
+
+    fn place(&self, a: &Release, b: &Release) -> Option<Ordering> {
+        Some(a.strict()?.cmp(&b.strict()?))
+    }
+}
+
+#[test]
+fn nothing_at_or_below_what_is_installed() {
+    for (installed, expected) in [
+        ("1.9.0", None),
+        ("2.0.0", Some("not-newer")),
+        ("10.0.0", Some("not-newer")),
+        ("1.9p1", Some("versions-not-ordered")),
+    ] {
+        let floor = Floor::new(version(installed), Arc::new(Numbered));
+        let judged = gates().judge(&plain(), &machine().above(floor)).map(|_| ());
+        let why = judged.map_err(|r| {
+            let all = r.all();
+            assert_eq!(all[0].gate, "no-downgrade");
+            all[0].reason.code()
+        });
+        assert_eq!(why.err(), expected, "{installed}");
+    }
 }

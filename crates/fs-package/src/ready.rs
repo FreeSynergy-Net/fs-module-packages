@@ -25,7 +25,7 @@ pub struct Ready {
     held: Held,
 }
 
-impl Checked<'_> {
+impl Checked {
     /// Judges `now` – the offer of this package as the catalog says it at this moment, read again by the caller –
     /// with the same gates, and puts the bytes on the shelf only when the gates choose the same package, version,
     /// hash and signature as before.
@@ -39,22 +39,25 @@ impl Checked<'_> {
         machine: &Machine,
         onto: &Shelf,
     ) -> Result<Ready, Stop> {
-        let Self { admitted, staged } = self;
+        let Self {
+            package,
+            version,
+            digest,
+            signature,
+            staged,
+        } = self;
         let changed = || Reason::new("catalog-changed");
         let again = gates.judge(now, machine).map_err(|refusals| {
             let first = refusals.all().first();
             first.map_or_else(changed, |r| changed().with(r.reason.code()))
         })?;
-        if again.package() != admitted.package()
-            || again.version() != admitted.version()
-            || again.digest() != admitted.digest()
-            || again.artifact().signature != admitted.artifact().signature
+        if again.package() != &package
+            || again.version() != &version
+            || again.digest() != &digest
+            || again.artifact().signature != signature
         {
             return Err(changed());
         }
-        let package = admitted.package().clone();
-        let version = admitted.version().clone();
-        let digest = admitted.digest().clone();
         let signer = staged.verified().fingerprint().to_owned();
         Ok(Ready {
             package,

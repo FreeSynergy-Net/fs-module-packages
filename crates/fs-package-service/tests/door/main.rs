@@ -3,7 +3,9 @@
 //! Pattern: black-box test; the store is the real one in a folder of the test.
 #![cfg(unix)]
 #![allow(clippy::result_large_err)] // `Refusal` is the refusal type of the contract
+#![allow(clippy::assert_is_empty)] // newer lint; the plain form says what is meant
 
+mod meanwhile;
 mod world;
 
 use std::rc::Rc;
@@ -11,12 +13,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fs_interfaces::module::{PageQuery, RecordView, Refusal};
+use fs_interfaces::object::Router;
 use fs_interfaces::object::{Command, Dispatch};
+use fs_kernel_catalogs::software::Offers;
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Verifier;
 use fs_objects::{OpenOptions, TursoStore};
 use fs_package::{Fetch, Shelf, ShelfLimits};
-use fs_package_service::{Desk, DeskParts, NoCatalog, Offers, PackagesCore, Records};
+use fs_package_service::{Desk, DeskParts, PackagesCore, Records, offers_of};
 use fs_rpc::handled::Handled;
 use fs_rpc::{ActorOfConnection, AllBots, Caller, Guarded, OsUserIsPerson, Start, own_user_id};
 use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
@@ -33,7 +37,7 @@ fn me() -> PersonRef {
 
 fn run(
     world: &World,
-    offers: Arc<dyn Offers>,
+    offers: Rc<dyn Offers>,
     actor: impl ActorOfConnection + 'static,
     test: impl AsyncFnOnce(Box<dyn Dispatch>),
 ) {
@@ -54,7 +58,6 @@ fn run(
         verifiers.register(Box::new(Check)).unwrap();
         let desk = Desk::new(DeskParts {
             records: Records::new(Arc::new(store)),
-            offers,
             systems: vec![Arc::new(Machine::new(world, &shelf))],
             fetch,
             verifiers: Arc::new(verifiers),
@@ -63,7 +66,7 @@ fn run(
         })
         .unwrap();
         let start = Start::new(dir.path().join("data"), actor).with_owner(me());
-        let core = Handled::new(PackagesCore::new(desk, me(), start.underway())).unwrap();
+        let core = Handled::new(PackagesCore::new(desk, offers, me(), start.underway())).unwrap();
         let door = Guarded::new(core, start.ports().unwrap());
         let caller = Caller::new(own_user_id().unwrap(), None);
         let seat = door.ports().seat(&caller, None).map(Rc::new);
@@ -72,7 +75,7 @@ fn run(
 }
 
 fn person(world: &World, test: impl AsyncFnOnce(Box<dyn Dispatch>)) {
-    run(world, Arc::new(world.clone()), OsUserIsPerson, test);
+    run(world, Rc::new(world.clone()), OsUserIsPerson, test);
 }
 
 fn command(key: &str, record: &str) -> Command {
@@ -132,13 +135,13 @@ fn a_person_installs_updates_and_removes() {
             .send(command("package.update", NAME))
             .await
             .unwrap_err();
-        assert_eq!(same.detail, "not-newer");
+        assert_eq!(same.detail, "refused no-downgrade not-newer");
         "0.9.0".clone_into(&mut world.get().offered);
         let older = link
             .send(command("package.update", NAME))
             .await
             .unwrap_err();
-        assert_eq!(older.detail, "not-newer");
+        assert_eq!(older.detail, "refused no-downgrade not-newer");
         "2.0.0".clone_into(&mut world.get().offered);
         assert_eq!(job(link, "package.update").await.unwrap(), done());
         assert_eq!(job(link, "package.uninstall").await.unwrap(), done());
@@ -184,66 +187,6 @@ fn a_program_started_during_the_download_is_not_replaced() {
 
 fn failed(why: &str) -> (String, String) {
     ("failed".into(), why.into())
-}
-
-#[test]
-fn an_unknown_system_state_is_never_installed_over() {
-    let world = World::new("1.0.0");
-    world.get().unknown = true;
-    person(&world, async |link| {
-        let refused = link
-            .send(command("package.install", NAME))
-            .await
-            .unwrap_err();
-        assert_eq!(refused.detail, "system-state-unknown");
-        assert!(rows(link.as_ref(), "job").await.is_empty());
-    });
-    assert!(world.get().changes.is_empty());
-    // The same, when it becomes unknown during the download.
-    let world = World::new("1.0.0");
-    world.get().unknown_meanwhile = true;
-    person(&world, async |link| {
-        let ended = job(link.as_ref(), "package.install").await.unwrap();
-        assert_eq!(ended, failed("system-state-unknown"));
-    });
-    assert!(world.get().changes.is_empty());
-}
-
-#[test]
-fn what_appeared_during_the_download_is_not_installed_over() {
-    for version in ["0.1.0", "9.9p1"] {
-        let world = World::new("1.0.0");
-        world.get().installed_meanwhile = Some(version);
-        person(&world, async |link| {
-            let link = link.as_ref();
-            let ended = job(link, "package.install").await.unwrap();
-            assert_eq!(ended, failed("already-installed"));
-            assert!(rows(link, "package").await.is_empty(), "never claimed");
-        });
-        assert!(world.get().changes.is_empty());
-    }
-}
-
-#[test]
-fn an_update_reads_the_installed_version_again_before_the_switch() {
-    // Raised above, to the same, and to a text that cannot be ordered; then unknown.
-    for (meanwhile, unknown, why) in [
-        (Some("3.0.0"), false, "not-newer"),
-        (Some("2.0.0"), false, "not-newer"),
-        (Some("2.4"), false, "versions-not-ordered"),
-        (None, true, "installed-version-unknown"),
-    ] {
-        let world = World::new("1.0.0");
-        person(&world, async |link| {
-            let link = link.as_ref();
-            assert_eq!(job(link, "package.install").await.unwrap(), done());
-            "2.0.0".clone_into(&mut world.get().offered);
-            world.get().installed_meanwhile = meanwhile;
-            world.get().unknown_meanwhile = unknown;
-            assert_eq!(job(link, "package.update").await.unwrap(), failed(why));
-        });
-        assert_eq!(world.get().changes, ["install tool 1.0.0"], "{why}");
-    }
 }
 
 #[test]
@@ -302,7 +245,8 @@ fn a_stopped_job_never_reaches_the_system() {
 #[test]
 fn what_is_not_built_or_not_asked_right_is_refused_without_a_job() {
     let world = World::new("1.0.0");
-    run(&world, Arc::new(NoCatalog), OsUserIsPerson, async |link| {
+    let nothing = offers_of(Rc::new(Router::new()));
+    run(&world, nothing, OsUserIsPerson, async |link| {
         let refused = link
             .send(command("package.install", NAME))
             .await
@@ -331,7 +275,7 @@ fn what_is_not_built_or_not_asked_right_is_refused_without_a_job() {
 #[test]
 fn a_bot_changes_nothing() {
     let world = World::new("1.0.0");
-    run(&world, Arc::new(world.clone()), AllBots, async |link| {
+    run(&world, Rc::new(world.clone()), AllBots, async |link| {
         for key in [
             "package.install",
             "package.update",

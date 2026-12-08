@@ -1,5 +1,6 @@
 //! Pattern: Test double - a pretended machine: catalog, network, signature check and package system. The command door
 //! of the package system is the real one of `fs-lib-package-command`. NO test starts a program.
+#![allow(clippy::struct_excessive_bools, clippy::assigning_clones)] // switches of a pretended machine
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -8,19 +9,20 @@ use std::time::Duration;
 
 use fs_interfaces::module::{Applied, Refusal};
 use fs_interfaces::object::{Host, Keyed, OsBackend, Reply, Stamped};
-use fs_kernel_catalogs::Line;
 use fs_kernel_catalogs::software::{
-    Artifact, Cell, DestinationId, Mirror, MirrorState, Offer, PackageName, Release, Released,
-    SignatureRef, TargetId, Version,
+    Artifact, Cell, DestinationId, Mirror, MirrorState, Offer, OfferRef, OfferReply, Offered,
+    Offers, OrderKey, PackageName, Provenance, Release, Released, SignatureRef, TargetId,
+    TrustName, Version,
 };
+use fs_kernel_catalogs::{Line, Seen, SourceId};
 use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
 use fs_lib_package_command::{Native, Prepared, State, SystemFormat};
 use fs_package::{Fetch, FetchError, Shelf, Watch};
-use fs_package_service::{Offers, OsObject, Presence};
+use fs_package_service::OsObject;
 
 pub const NAME: &str = "tool";
 const TARGET: &str = "linux-gnu+x86_64+rpm";
-const SIGNATURE: &str = "https://example.org/tool.asc";
+pub const SIGNATURE: &str = "https://example.org/tool.asc";
 
 #[derive(Default)]
 pub struct Facts {
@@ -65,13 +67,14 @@ impl World {
         self.0.lock().unwrap()
     }
 
-    fn file(version: &str) -> Vec<u8> {
+    pub fn file(version: &str) -> Vec<u8> {
         format!("{NAME}|{version}").into_bytes()
     }
 }
 
 impl Offers for World {
-    fn offer(&self, name: &PackageName) -> Result<Offer, Refusal> {
+    fn offer<'a>(&'a self, asked: &'a OfferRef) -> OfferReply<'a> {
+        let name = asked.package();
         let mut state = self.get();
         state.reads += 1;
         if let Some((from, version)) = state.changes_at
@@ -109,7 +112,15 @@ impl Offers for World {
                 .properties
                 .insert("requires/id".to_owned(), "other".to_owned());
         }
-        Ok(offer)
+        let source = SourceId("reference".to_owned());
+        let accepted = Seen {
+            serial: 1,
+            digest: Digest::of(b"catalog"),
+        };
+        let vouched = vec![TrustName::new("test").unwrap()];
+        let from = Provenance::new(source, accepted, vouched);
+        let offered = Offered::new(offer, OrderKey::new("appstream").unwrap(), from);
+        Box::pin(std::future::ready(Ok(offered)))
     }
 }
 
@@ -194,9 +205,11 @@ impl Prepared for File {
 
 impl SystemFormat for Format {
     fn state(&self, name: &PackageName) -> Result<State, Refusal> {
-        Ok(self
-            .0
-            .get()
+        let facts = self.0.get();
+        if facts.unknown {
+            return Err(Refusal::of("internal", 500, "cannot be asked"));
+        }
+        Ok(facts
             .installed
             .get(name.as_str())
             .map_or(State::Absent, |v| State::Present(Version::parse(v))))
@@ -268,16 +281,5 @@ impl OsObject for Machine {
 
     fn targets(&self) -> Vec<TargetId> {
         vec![TargetId::parse(TARGET).unwrap()]
-    }
-
-    fn presence(&self, name: &PackageName) -> Presence {
-        let state = self.world.get();
-        if state.unknown {
-            return Presence::Unknown;
-        }
-        match state.installed.get(name.as_str()) {
-            None => Presence::Absent,
-            Some(v) => Release::new(v).map_or(Presence::Unknown, Presence::Present),
-        }
     }
 }

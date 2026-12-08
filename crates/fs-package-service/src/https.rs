@@ -72,6 +72,6 @@ mod tests {
         let mut got = Vec::new();
         let answer = Https::default().fetch("http://127.0.0.1:9/x", 10, &mut got, &Go);
         assert!(matches!(answer, Err(FetchError::Failed(why)) if why.contains("https")));
-        assert!(got.is_empty());
+        assert_eq!(got, [] as [u8; 0]);
     }
 }

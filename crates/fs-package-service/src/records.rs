@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use fs_interfaces::module::Refusal;
-use fs_kernel_catalogs::software::{PackageName, Release};
+use fs_kernel_catalogs::software::{PackageName, Provenance, Release, TrustName};
+use fs_kernel_catalogs::{Seen, SourceId};
 use fs_kernel_signing::Digest;
 use fs_objects::{By, Envelope, Outcome, Query, Store, StoredObject, TursoStore, Write};
 use fs_types::{BasicValue as _, PersonRef};
@@ -33,6 +34,8 @@ pub(crate) struct Installed {
     pub(crate) digest: Digest,
     /// Fingerprint of the key that signed the file.
     pub(crate) signer: String,
+    /// The catalog source it came from: an update asks that one only.
+    pub(crate) source: SourceId,
 }
 
 /// The records over one store.
@@ -119,6 +122,7 @@ impl Records {
             "fs:backend": it.backend,
             "fs:digest": it.digest.as_str(),
             "fs:signer": it.signer,
+            "fs:source": it.source.0,
         });
         self.put(by, PACKAGE, it.name.as_str(), content).await
     }
@@ -135,7 +139,7 @@ impl Records {
     }
 
     pub(crate) async fn note(&self, by: &PersonRef, it: &Job) -> Result<(), Refusal> {
-        let content = json!({
+        let mut content = json!({
             "type": JOB,
             "name": it.id.0,
             "fs:package": it.package.as_str(),
@@ -143,6 +147,15 @@ impl Records {
             "fs:state": it.progress.word(),
             "fs:reason": it.progress.reason(),
         });
+        if let Some(from) = &it.from {
+            let vouched: Vec<&str> = from.vouched().iter().map(TrustName::as_str).collect();
+            content["fs:from"] = json!({
+                "fs:source": from.source().0,
+                "fs:serial": from.accepted().serial,
+                "fs:catalog": from.accepted().digest.as_str(),
+                "fs:vouched": vouched,
+            });
+        }
         self.put(by, JOB, &it.id.0, content).await
     }
 
@@ -192,6 +205,7 @@ fn package(object: &StoredObject) -> Result<Installed, Refusal> {
         digest: Digest::parse(text(object, "fs:digest")?)
             .map_err(|_| broken("a record with a bad digest"))?,
         signer: text(object, "fs:signer")?.to_owned(),
+        source: SourceId(text(object, "fs:source")?.to_owned()),
     })
 }
 
@@ -201,5 +215,22 @@ fn job(object: &StoredObject) -> Result<Job, Refusal> {
         package: named(object, "fs:package")?,
         command: text(object, "fs:command")?.to_owned(),
         progress: Progress::read(text(object, "fs:state")?, text(object, "fs:reason")?),
+        from: object.content.get("fs:from").map(provenance).transpose()?,
     })
+}
+
+fn provenance(from: &serde_json::Value) -> Result<Provenance, Refusal> {
+    let bad = || broken("a job with a bad provenance");
+    let text = |key: &str| from[key].as_str().ok_or_else(bad);
+    let names = from["fs:vouched"].as_array().ok_or_else(bad)?;
+    let vouched = names
+        .iter()
+        .map(|n| n.as_str().and_then(TrustName::new).ok_or_else(bad))
+        .collect::<Result<Vec<_>, _>>()?;
+    let accepted = Seen {
+        serial: from["fs:serial"].as_u64().ok_or_else(bad)?,
+        digest: Digest::parse(text("fs:catalog")?).map_err(|_| bad())?,
+    };
+    let source = SourceId(text("fs:source")?.to_owned());
+    Ok(Provenance::new(source, accepted, vouched))
 }

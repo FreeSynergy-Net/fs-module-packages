@@ -6,7 +6,10 @@ use fs_kernel_catalogs::registry::{Refused, Registry};
 use fs_kernel_catalogs::software::Offer;
 use fs_kernel_signing::Verifier;
 
-use crate::rules::{ComingSoon, NeedsStore, NoFileForThisMachine, NotSupported, Unsigned};
+use crate::rules::{
+    CellMatchesOffer, ComingSoon, NeedsStore, NoDowngrade, NoFileForThisMachine, NotSupported,
+    Unsigned,
+};
 use crate::{
     Admitted, Candidate, Gate, Kinds, Machine, Reason, Refusal, Refusals, Ruling, Subject,
 };
@@ -36,7 +39,9 @@ impl Gates {
             .register(Box::new(NotSupported::new(kinds)))?
             .register(Box::new(NeedsStore))?
             .register(Box::new(Unsigned::new(verifiers)))?
-            .register(Box::new(NoFileForThisMachine))?;
+            .register(Box::new(NoFileForThisMachine))?
+            .register(Box::new(CellMatchesOffer))?
+            .register(Box::new(NoDowngrade))?;
         Ok(Self { registry })
     }
 
@@ -86,22 +91,13 @@ impl Gates {
 
     /// Every "no" about one subject, in the key order of the gates; a refusal of the fold itself comes last.
     fn ask(&self, subject: &Subject<'_>) -> Vec<Refusal> {
-        let mut all: Vec<Refusal> = self
-            .registry
+        self.registry
             .iter()
             .filter_map(|gate| match gate.ask(subject) {
                 Ruling::Pass => None,
                 Ruling::Refuse(reason) => Some(Refusal::refused(gate.key(), reason)),
                 Ruling::CannotDecide(reason) => Some(Refusal::undecided(gate.key(), reason)),
             })
-            .collect();
-        // A file that names another package or version than the entry it stands in is not trusted to be either.
-        if let Some(candidate) = subject.candidate {
-            let cell = &candidate.artifact.cell;
-            if cell.package != subject.offer.name || cell.version != candidate.release.version {
-                all.push(Refusal::undecided(FOLD, Reason::new("file-mismatch")));
-            }
-        }
-        all
+            .collect()
     }
 }

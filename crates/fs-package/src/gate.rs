@@ -3,7 +3,7 @@
 use fs_kernel_catalogs::registry::Keyed;
 use fs_kernel_catalogs::software::{Artifact, Offer, Release, Released, TargetId, Version};
 
-use crate::Ruling;
+use crate::{Floor, Ruling};
 
 /// Pattern: Strategy – one reason why an offer (or one file of it) is not installed here.
 ///
@@ -66,6 +66,8 @@ pub struct Machine {
     /// The targets this machine takes, best first (from the OS objects that fit the host). A package without machine
     /// code has the architecture `any`: whoever builds this list names those targets too.
     pub targets: Vec<TargetId>,
+    /// What an update must be above; `None` for a first install.
+    pub floor: Option<Floor>,
 }
 
 impl Machine {
@@ -77,7 +79,15 @@ impl Machine {
         Self {
             store: own.into(),
             targets,
+            floor: None,
         }
+    }
+
+    /// The same machine for an update of what it has.
+    #[must_use]
+    pub fn above(mut self, floor: Floor) -> Self {
+        self.floor = Some(floor);
+        self
     }
 
     /// The same machine with another module version (a module that is about to replace this one).

@@ -7,18 +7,18 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as SyncMutex, MutexGuard, PoisonError};
 
 use fs_interfaces::module::{Applied, Context, Refusal};
-use fs_interfaces::object::{ARG_DIGEST, ARG_VERSION, Command};
+use fs_interfaces::object::{ARG_DIGEST, ARG_VERSION, Command, PACKAGE_STATE, Presence};
 use fs_kernel_catalogs::software::{Offer, PackageName};
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Verifier;
 use fs_package::{
-    DownloadLimits, Downloader, Fetch, Gates, Kinds, Machine, Ready, Reason, Shelf, Stop,
+    Checked, DownloadLimits, Downloader, Fetch, Gates, Kinds, Machine, Ready, Reason, Refusals,
+    Shelf, Stop,
 };
 use fs_types::Utc;
 use tokio::sync::Mutex;
 
 use crate::jobs::{JobId, Stoppable};
-use crate::offers::Offers;
 use crate::records::Records;
 use crate::system::OsObject;
 
@@ -30,8 +30,6 @@ const ANNOUNCED_KINDS: [&str; 2] = ["server", "icon-theme"];
 pub struct Parts {
     /// The records of the module.
     pub records: Records,
-    /// Where the offers come from.
-    pub offers: Arc<dyn Offers>,
     /// The OS objects that fit this host, best first.
     pub systems: Vec<Arc<dyn OsObject>>,
     /// The ways of fetching, by scheme.
@@ -47,7 +45,6 @@ pub struct Parts {
 /// The shared state of the module.
 pub struct Desk {
     pub(crate) records: Records,
-    pub(crate) offers: Arc<dyn Offers>,
     pub(crate) systems: Vec<Arc<dyn OsObject>>,
     fetch: Registry<dyn Fetch>,
     verifiers: Arc<Registry<dyn Verifier>>,
@@ -91,7 +88,6 @@ impl Desk {
             .map_err(|e| Refusal::of("internal", 500, &format!("{e:?}")))?;
         Ok(Arc::new(Self {
             records: parts.records,
-            offers: parts.offers,
             systems: parts.systems,
             fetch: parts.fetch,
             verifiers: parts.verifiers,
@@ -166,43 +162,62 @@ impl Desk {
         }
     }
 
-    /// From the current offer to checked bytes on the shelf: gates, download, check, and the offer judged again
-    /// (read inside this function, right before the command is built). Blocking.
-    pub(crate) fn prepare(
+    /// Whether the gates let this offer onto this machine.
+    pub(crate) fn admits(&self, offer: &Offer, machine: &Machine) -> Result<(), Stop> {
+        self.gates
+            .judge(offer, machine)
+            .map(|_| ())
+            .map_err(|r| gated(&r))
+    }
+
+    /// From an offer to checked bytes: gates, download, check. Blocking.
+    pub(crate) fn fetch(
         &self,
         offer: &Offer,
-        on: &dyn OsObject,
+        machine: &Machine,
         stop: &Stoppable,
-    ) -> Result<Ready, Stop> {
-        let machine = Machine::new(on.targets());
-        let admitted = self.gates.judge(offer, &machine).map_err(|refusals| {
-            let first = refusals.all().first();
-            first.map_or_else(
-                || Reason::new("refused"),
-                |r| Reason::new("refused").with(&r.gate).with(r.reason.code()),
-            )
-        })?;
+    ) -> Result<Checked, Stop> {
+        let admitted = self.gates.judge(offer, machine).map_err(|r| gated(&r))?;
         let downloader = Downloader {
             fetch: &self.fetch,
             folder: &self.folder,
             limits: DownloadLimits::default(),
         };
-        let checked = downloader
+        downloader
             .download(admitted, stop)?
-            .check(&self.verifiers, stop)?;
-        let now = self
-            .offers
-            .offer(&offer.name)
-            .map_err(|r| reason("catalog-changed", &r))?;
-        needs_nothing(&now)?;
-        checked.confirm(&now, &self.gates, &machine, &self.shelf)
+            .check(&self.verifiers, stop)
+    }
+
+    /// The checked bytes against the offer as the catalog says it NOW, and only then onto the shelf.
+    pub(crate) fn confirm(
+        &self,
+        checked: Checked,
+        now: &Offer,
+        machine: &Machine,
+    ) -> Result<Ready, Stop> {
+        needs_nothing(now)?;
+        checked.confirm(now, &self.gates, machine, &self.shelf)
+    }
+
+    /// What the system has under the name, asked with `package.state`. A system that cannot be asked, or refuses the
+    /// question, is unknown - never absent. Blocking.
+    pub(crate) fn presence(
+        on: &dyn OsObject,
+        package: &PackageName,
+        who: &Context,
+        at: Utc,
+    ) -> Presence {
+        if !on.backend().serves(PACKAGE_STATE) {
+            return Presence::Unknown;
+        }
+        let command = Command::new("Package", "Question", PACKAGE_STATE).on(package.as_str());
+        send(on, who, at, command).map_or(Presence::Unknown, |a| Presence::answered(&a))
     }
 
     /// The ONLY place that builds `package.install` / `package.update`: from a [`Ready`], which it holds until the
     /// system answered. Blocking.
     #[allow(clippy::needless_pass_by_value)] // by value: a `Ready` serves once
     pub(crate) fn place(
-        &self,
         key: &str,
         activity: &str,
         ready: Ready,
@@ -251,6 +266,14 @@ impl Desk {
             _ => Err(Reason::new("running-unknown")),
         }
     }
+}
+
+/// The first "no" of the gates as the reason of a job.
+fn gated(refusals: &Refusals) -> Stop {
+    refusals.all().first().map_or_else(
+        || Reason::new("refused"),
+        |r| Reason::new("refused").with(&r.gate).with(r.reason.code()),
+    )
 }
 
 /// A requirement of another package needs a transaction, which is not built: refused, never installed without it.

@@ -4,12 +4,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use fs_interfaces::object::OsBackend;
-use fs_kernel_catalogs::software::{PackageName, TargetId};
+use fs_kernel_catalogs::software::TargetId;
 use fs_kernel_registry::Keyed;
 use fs_kernel_signing::Stage;
 use fs_os_rpm::Rpm;
 
-use crate::system::{OsObject, Presence};
+use crate::system::OsObject;
 
 /// The rpm system of this machine. It takes no transactions (TX-4, TX-7 come first).
 #[derive(Debug)]
@@ -39,14 +39,5 @@ impl OsObject for RpmSystem {
             .iter()
             .filter_map(|arch| TargetId::parse(&format!("linux-gnu+{arch}+rpm")))
             .collect()
-    }
-
-    /// `fs-os-rpm` says only a version or nothing, and "nothing" also means "rpm failed" or "a version it cannot
-    /// name": so never [`Presence::Absent`]. Until the contract's `package.state` is served, nothing is installed
-    /// for the first time.
-    fn presence(&self, name: &PackageName) -> Presence {
-        self.0
-            .installed_version(name)
-            .map_or(Presence::Unknown, |v| Presence::Present(v.into()))
     }
 }

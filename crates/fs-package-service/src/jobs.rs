@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use fs_kernel_catalogs::software::PackageName;
+use fs_kernel_catalogs::software::{PackageName, Provenance};
 use fs_package::{Reason, Watch};
 
 /// A reason as one line: the text key, then its values.
@@ -70,6 +70,8 @@ pub(crate) struct Job {
     /// The command key that was asked.
     pub(crate) command: String,
     pub(crate) progress: Progress,
+    /// Where the offer came from, once the catalog answered. For audit; it proves nothing.
+    pub(crate) from: Option<Provenance>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

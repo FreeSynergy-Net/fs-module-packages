@@ -41,7 +41,7 @@ pub fn verifiers() -> Arc<Registry<dyn Verifier>> {
 }
 
 pub fn gates() -> Gates {
-    Gates::standard(kinds(), verifiers()).expect("five keys")
+    Gates::standard(kinds(), verifiers()).expect("different keys")
 }
 
 pub fn machine() -> Machine {

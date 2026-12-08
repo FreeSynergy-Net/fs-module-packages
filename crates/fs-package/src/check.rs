@@ -5,9 +5,10 @@ use std::io::{Read, Seek};
 use std::sync::Arc;
 
 use fs_kernel_catalogs::registry::Registry;
+use fs_kernel_catalogs::software::{PackageName, Release, SignatureRef};
 use fs_kernel_signing::{Digest, Staged, Verifier, VerifyError, VerifyRequest};
 
-use crate::{Admitted, Downloaded, Reason, Stop, Watch};
+use crate::{Downloaded, Reason, Stop, Watch};
 
 /// The checked bytes of an [`Admitted`], with their proof. Not copyable, used once by
 /// [`Checked::confirm`](crate::Checked::confirm). The temporary file is already gone.
@@ -19,12 +20,15 @@ use crate::{Admitted, Downloaded, Reason, Stop, Watch};
 /// ```
 #[derive(Debug)]
 #[must_use = "checked bytes that are not confirmed install nothing"]
-pub struct Checked<'o> {
-    pub(crate) admitted: Admitted<'o>,
+pub struct Checked {
+    pub(crate) package: PackageName,
+    pub(crate) version: Release,
+    pub(crate) digest: Digest,
+    pub(crate) signature: Option<SignatureRef>,
     pub(crate) staged: Arc<Staged>,
 }
 
-impl<'o> Downloaded<'o> {
+impl Downloaded<'_> {
     /// Asks the verifier of the signature kind about the file, then reads the file ONCE and measures THOSE bytes:
     /// they, and no later reading of the file, are what is staged. `verifiers` is the registry the gates were built
     /// with.
@@ -36,7 +40,7 @@ impl<'o> Downloaded<'o> {
         self,
         verifiers: &Registry<dyn Verifier>,
         watch: &dyn Watch,
-    ) -> Result<Checked<'o>, Stop> {
+    ) -> Result<Checked, Stop> {
         let Self {
             admitted,
             mut file,
@@ -79,7 +83,10 @@ impl<'o> Downloaded<'o> {
         }
         Ok(Checked {
             staged: Arc::new(Staged::new(verified, bytes)),
-            admitted,
+            package: admitted.package().clone(),
+            version: admitted.version().clone(),
+            digest: admitted.digest().clone(),
+            signature: artifact.signature.clone(),
         })
     }
 }
@@ -103,13 +110,12 @@ mod tests {
 
     use fs_kernel_catalogs::Line;
     use fs_kernel_catalogs::registry::Keyed;
-    use fs_kernel_catalogs::software::{
-        Artifact, Cell, Offer, PackageName, Release, Released, SignatureRef, TargetId,
-    };
+    use fs_kernel_catalogs::software::{Artifact, Cell, Offer, Released, TargetId};
     use fs_kernel_signing::{SignatureKind, Verified};
     use tempfile::NamedTempFile;
 
     use super::*;
+    use crate::Admitted;
 
     struct Go;
 

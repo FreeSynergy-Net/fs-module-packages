@@ -18,7 +18,7 @@ use fs_types::PersonRef;
 use crate::core::PackagesCore;
 use crate::desk::{Desk, Parts};
 use crate::https::Https;
-use crate::offers::NoCatalog;
+use crate::neighbour::offers_of;
 use crate::records::Records;
 use crate::rpm::RpmSystem;
 use crate::system::{fitting, this_host};
@@ -51,7 +51,6 @@ async fn desk(data: &Path, owner: &PersonRef) -> io::Result<Arc<Desk>> {
     );
     Desk::new(Parts {
         records,
-        offers: Arc::new(NoCatalog),
         systems,
         fetch,
         verifiers: Arc::new(verifiers),
@@ -72,7 +71,12 @@ pub async fn build(start: &Start) -> io::Result<Guarded<Handled<PackagesCore>>> 
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no owner"))?;
     let data = fs_rpc::prepare_data_dir(start.data())?;
     let desk = desk(&data, owner).await?;
-    let parts = PackagesCore::new(desk, owner.clone(), start.underway());
+    let parts = PackagesCore::new(
+        desk,
+        offers_of(start.neighbours()),
+        owner.clone(),
+        start.underway(),
+    );
     let core = Handled::new(parts).map_err(|r| io::Error::other(r.detail))?;
     Ok(Guarded::new(core, door_ports))
 }

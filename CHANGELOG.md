@@ -13,10 +13,12 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - `Gates` is built only with the five standard gates (`Gates::standard`, `Gates::add`); `Admitted` cannot be copied and borrows its offer; the kinds are data (`Kinds`) instead of an empty trait.
 - The install flow up to the stage: traits `Fetch` and `Watch`, `Downloader`, `Downloaded::check`, `Checked::confirm` (judges the current catalog again), `Shelf` (bounded, a dropped guard withdraws). No command to the system yet.
 - New crate `fs-package-service`: forms for installed packages and jobs, `package.install/update/uninstall` and `job.cancel` (person only), the `https` fetch, the rpm object. Installing refuses until the module catalog serves the files of an entry; update and removal refuse until the rpm object answers `package.running`.
+- Offers: the contract `Offers` (read link to the module catalog) replaces the own port; the offer is read again before the commit; gates `cell-matches-offer` and `no-downgrade`; provenance in the job record; `package.state` and the contract `Presence` replace the own ones.
 - Written with the help of Claude (Anthropic).
 
 ### Deutsch
 
+- Angebote: der Vertrag `Offers` (Lese-Verbindung zum Modul catalog) ersetzt den eigenen Port; das Angebot wird vor dem Commit erneut gelesen; Pruefungen `cell-matches-offer` und `no-downgrade`; Herkunft im Auftragsdatensatz; `package.state` und die `Presence` des Vertrags ersetzen die eigenen.
 - Vertrag: fs-kernel-interfaces 14ae29a3 (0.6.0). Nur der Pin, kein Code geaendert.
 - Erster Teil des module: der Trait `Gate`, fünf Gate-Objekte und `Gates::judge`, das `Admitted` nur ausgibt, wenn jedes Gate zugestimmt hat.
 - Alle Gründe werden genannt, nicht nur der erste. Ein Gate, das nicht prüfen kann, zählt als Nein und ist so gekennzeichnet.
