@@ -6,6 +6,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- The module brings its words (`texts/de.mf2`, `en.mf2`, packed into `data/texts/`): column heads, field labels and command names are no raw ids any more.
+- The page of one package shows version, state and package system (`single-record` maps `item`, `fields`).
 - For a window (CO-6): an installed package and a running job say which commands are offered on them (`may`; a hint, the door still enforces); form `rows` for the type `PackageJob`.
 - A step opens its job once: a repeat is answered with that job (`repeated`) and runs nothing, another request under the same step is refused (422). Before, every step was refused.
 - Contract: fs-kernel-interfaces 14ae29a3 (0.6.0). Pin only, no code change.
