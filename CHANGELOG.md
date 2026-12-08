@@ -6,6 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- Pins on one contract state (c4c42e60, v0.6.1): module kit and door 0.6.1, fs-person-service 0.5, fs-os-rpm c54cc4bb, fs-signing-openpgp 6c471383; tests against fs-module-catalog af9a3d9e (0.2.0).
 - The module brings its words (`texts/de.mf2`, `en.mf2`, packed into `data/texts/`): column heads, field labels and command names are no raw ids any more.
 - The page of one package shows version, state and package system (`single-record` maps `item`, `fields`).
 - For a window (CO-6): an installed package and a running job say which commands are offered on them (`may`; a hint, the door still enforces); form `rows` for the type `PackageJob`.
@@ -22,6 +23,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- Pins auf einen Vertragsstand (c4c42e60, v0.6.1): module kit und Tür 0.6.1, fs-person-service 0.5, fs-os-rpm c54cc4bb, fs-signing-openpgp 6c471383; Tests gegen fs-module-catalog af9a3d9e (0.2.0).
 - Für ein Fenster (CO-6): ein installiertes package und ein laufender Auftrag sagen, welche Befehle sie anbieten (`may`; nur ein Hinweis, die Tür prüft weiter); Form `rows` für den Typ `PackageJob`.
 - Ein step öffnet seinen Auftrag einmal: eine Wiederholung bekommt diesen Auftrag genannt (`repeated`) und führt nichts aus, eine andere Anfrage unter demselben step wird abgelehnt (422). Vorher wurde jeder step abgelehnt.
 - Angebote: der Vertrag `Offers` (Lese-Verbindung zum Modul catalog) ersetzt den eigenen Port; das Angebot wird vor dem Commit erneut gelesen; Pruefungen `cell-matches-offer` und `no-downgrade`; Herkunft im Auftragsdatensatz; `package.state` und die `Presence` des Vertrags ersetzen die eigenen.

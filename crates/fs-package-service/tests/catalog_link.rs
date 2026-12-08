@@ -23,7 +23,7 @@ use fs_interfaces::object::{Command, Dispatch, Keyed, Router};
 use fs_kernel_catalogs::{Exchange, Fetched, Source, SourceTrust, TrustRefusal, Vouched};
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::{Digest, Verifier};
-use fs_module_catalog::{Accepted, HeldFloor};
+use fs_module_catalog::{Accepted, Expiry, HeldFloor};
 use fs_objects::{OpenOptions, Query, Store, TursoStore};
 use fs_package::{Fetch, Shelf, ShelfLimits};
 use fs_package_service::{Desk, DeskParts, PackagesCore, PackagesMaker, Records, offers_of};
@@ -79,6 +79,7 @@ impl Reading for File {
             skipped: reading.skipped,
             vouched: vec![vouched],
             unhashed: None,
+            expires: Expiry::default(),
         })
     }
 

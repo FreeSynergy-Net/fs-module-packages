@@ -10,6 +10,7 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.89"
 
-# One copy of the contract: the catalog contract of that revision reaches `fs-interfaces` by path. NOT FOR A TAG.
+# One copy of the contract: the catalog contract of that revision (tag v0.6.1) reaches `fs-interfaces` by path. NOT FOR A
+# TAG: needs `fs-kernel-catalogs` and `fs-kernel-signing` in the registry (fs-kernel-interfaces), then this patch goes.
 [patch.freesynergy]
 fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b" }
