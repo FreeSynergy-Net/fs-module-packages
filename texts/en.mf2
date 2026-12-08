@@ -1,0 +1,13 @@
+# Words of the packages module (Unicode MessageFormat 2): one entry per id of the type catalog (types.bin) and per word of commands.json.
+# The source of truth; `fs-release pack-texts` packs them.
+packages = Packages
+packages.label = Name
+packages.version = Version
+packages.state = State
+packages.system = Package system
+packages.command = Command
+packages.reason = Reason
+packages.cmd.package-install = Install
+packages.cmd.package-update = Update
+packages.cmd.package-uninstall = Remove
+packages.cmd.job-cancel = Cancel job

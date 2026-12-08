@@ -1,0 +1,13 @@
+# Wörter des Paket-Moduls (Unicode MessageFormat 2): ein Eintrag je Kennung des Typkatalogs (types.bin) und je Wort von commands.json.
+# Quelle der Wahrheit; `fs-release pack-texts` packt sie.
+packages = Pakete
+packages.label = Name
+packages.version = Version
+packages.state = Zustand
+packages.system = Paketsystem
+packages.command = Befehl
+packages.reason = Grund
+packages.cmd.package-install = Installieren
+packages.cmd.package-update = Aktualisieren
+packages.cmd.package-uninstall = Entfernen
+packages.cmd.job-cancel = Auftrag abbrechen

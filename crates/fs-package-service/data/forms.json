@@ -20,8 +20,9 @@
     "version": "1.2.0",
     "type": "Package",
     "map": {
-      "records": "Package",
-      "label": "label"
+      "item": "Package",
+      "label": "label",
+      "fields": ["version", "state", "system"]
     },
     "fields": {
       "label": "text",

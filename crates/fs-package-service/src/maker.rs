@@ -18,11 +18,8 @@ static READS: LazyLock<KindSet> = LazyLock::new(|| {
     KindSet::of([KindName::parse(OFFER_KIND).expect("the kind of the contract is a name")])
 });
 
-const CATALOG: &[CatalogFile] = &[
-    CatalogFile::new("commands.json", crate::core::COMMANDS.as_bytes()),
-    CatalogFile::new("forms.json", include_bytes!("../data/forms.json")),
-    CatalogFile::new("types.bin", include_bytes!("../data/types.bin")),
-];
+/// The files of an installed module, with its packed words. The list is generated (`tests/packed_texts.rs`).
+const CATALOG: &[CatalogFile] = &include!("../data/catalog.rs");
 
 /// The maker of the module `packages`.
 #[derive(Clone, Copy, Debug, Default)]
