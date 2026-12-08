@@ -1,19 +1,25 @@
 //! Pattern: Command (handler) in a Registry. A package change is answered with the name of its job, never with
 //! "installed": the job says how it ended.
+//!
+//! A step opens a job once (Idempotent Receiver, `Records::open`). `job.cancel` writes nothing: stopping a job twice is
+//! stopping it once.
 
 use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_interfaces::module::{Applied, Refusal};
-use fs_interfaces::object::{Handler, Handlers, Keyed, Reply, Stamped};
+use fs_interfaces::object::{Handler, Handlers, Keyed, Presence, Reply, Stamped};
 use fs_kernel_catalogs::software::{Offers, PackageName};
+use fs_kernel_service_kit::args::parse_step;
+use fs_kernel_service_kit::refusal::refusal_of;
+use fs_objects::By;
+use fs_types::BasicValue as _;
 
 use crate::actions::{Action, Install, Order, Uninstall, Update};
 use crate::core::Unit;
 use crate::jobs::{Job, JobId, Progress, Stoppable};
 
-/// The record of a command. No command here takes an argument, a version expectation or a replay: refused, never
-/// ignored.
+/// The record of a command. No command here takes an argument or a version expectation: refused, never ignored.
 fn record(sent: &Stamped) -> Result<&str, Refusal> {
     let asked = &sent.command().what;
     if !asked.args.is_empty() {
@@ -23,12 +29,8 @@ fn record(sent: &Stamped) -> Result<&str, Refusal> {
             "this command takes no argument",
         ));
     }
-    if asked.expect.is_some() || asked.step.is_some() {
-        return Err(Refusal::of(
-            "unsupported",
-            501,
-            "no expect and no step here",
-        ));
+    if asked.expect.is_some() {
+        return Err(Refusal::of("unsupported", 501, "no expect here"));
     }
     asked
         .record
@@ -41,6 +43,21 @@ fn done(record: &str, word: &str) -> Applied {
     record.clone_into(&mut applied.record);
     word.clone_into(&mut applied.text);
     applied
+}
+
+/// Who writes the job of this command, with its step if it has one.
+fn writer(sent: &Stamped) -> Result<By, Refusal> {
+    let asked = &sent.command().what;
+    let person = sent.who().person();
+    let by = By::new(person.id.canonical(), person.clone());
+    let step = match &asked.step {
+        Some(s) => parse_step(&s.run, &s.step).map_err(|p| refusal_of(&p))?,
+        None => None,
+    };
+    Ok(match step {
+        Some((run, step)) => by.step_for(&run, &step, &asked.canonical()),
+        None => by,
+    })
 }
 
 /// A package change as a command: check, open the job, answer, work.
@@ -56,6 +73,7 @@ impl Handler<Unit> for Change {
     fn run<'a>(&'a self, unit: &'a Unit, sent: &'a Stamped) -> Reply<'a, Applied> {
         Box::pin(async move {
             let name = record(sent)?;
+            let by = writer(sent)?;
             let package = PackageName::new(name)
                 .filter(|n| n.as_str() == name)
                 .ok_or_else(|| Refusal::of("bad-arguments", 400, "not a package name"))?;
@@ -76,9 +94,17 @@ impl Handler<Unit> for Change {
                 progress: Progress::Running,
                 from: None,
             };
-            if let Err(why) = order.desk.records.note(order.who.person(), &job).await {
-                order.desk.close_job(&id);
-                return Err(why);
+            match order.desk.records.open(&by, &job).await {
+                Ok(None) => {}
+                // This step already opened its job: it is named again, nothing runs.
+                Ok(Some(old)) => {
+                    order.desk.close_job(&id);
+                    return Ok(done(&old.0, "repeated"));
+                }
+                Err(why) => {
+                    order.desk.close_job(&id);
+                    return Err(why);
+                }
             }
             let (action, underway) = (self.0.clone(), unit.underway.clone());
             let offers = unit.offers.clone();
@@ -126,14 +152,33 @@ impl Handler<Unit> for Cancel {
     }
 }
 
-/// Every command of the module: the ONE place of registration.
+/// The changes of a package: the ONE place of registration.
+fn changes() -> [Arc<dyn Action>; 3] {
+    [Arc::new(Install), Arc::new(Update), Arc::new(Uninstall)]
+}
+
+/// The commands offered on a package this module installed. A hint for the menus, never a right: the door asks the
+/// rules again for every call.
+pub(crate) fn offered_on(now: &Presence) -> Vec<String> {
+    let all = changes().into_iter().filter(|c| c.offered(now));
+    all.map(|c| c.key().to_owned()).collect()
+}
+
+/// The commands offered on a job: only a running one can be stopped.
+pub(crate) fn offered_on_job(job: &Job) -> Vec<String> {
+    let running = job.progress == Progress::Running;
+    running
+        .then(|| Cancel.key().to_owned())
+        .into_iter()
+        .collect()
+}
+
+/// Every command of the module.
 pub(crate) fn handlers() -> Handlers<Unit> {
-    let all: [Box<dyn Handler<Unit>>; 4] = [
-        Box::new(Change(Arc::new(Install))),
-        Box::new(Change(Arc::new(Update))),
-        Box::new(Change(Arc::new(Uninstall))),
-        Box::new(Cancel),
-    ];
+    let mut all: Vec<Box<dyn Handler<Unit>>> = vec![Box::new(Cancel)];
+    for change in changes() {
+        all.push(Box::new(Change(change)));
+    }
     let mut handlers = Handlers::new();
     for one in all {
         handlers

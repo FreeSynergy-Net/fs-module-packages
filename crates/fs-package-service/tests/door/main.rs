@@ -6,6 +6,7 @@
 #![allow(clippy::assert_is_empty)] // newer lint; the plain form says what is meant
 
 mod meanwhile;
+mod replay;
 mod world;
 
 use std::rc::Rc;

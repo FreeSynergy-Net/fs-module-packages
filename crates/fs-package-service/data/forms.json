@@ -29,5 +29,21 @@
       "state": "text",
       "system": "text"
     }
+  },
+  {
+    "name": "rows",
+    "version": "1.0.0",
+    "type": "PackageJob",
+    "map": {
+      "items": "PackageJob",
+      "label": "label",
+      "columns": ["command", "state", "reason"]
+    },
+    "fields": {
+      "label": "text",
+      "command": "text",
+      "state": "text",
+      "reason": "text"
+    }
   }
 ]

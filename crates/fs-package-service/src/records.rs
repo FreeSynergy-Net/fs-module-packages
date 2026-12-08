@@ -5,6 +5,7 @@ use std::sync::Arc;
 use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::software::{PackageName, Provenance, Release, TrustName};
 use fs_kernel_catalogs::{Seen, SourceId};
+use fs_kernel_service_kit::refusal::{refusal_of, step_reused};
 use fs_kernel_signing::Digest;
 use fs_objects::{By, Envelope, Outcome, Query, Store, StoredObject, TursoStore, Write};
 use fs_types::{BasicValue as _, PersonRef};
@@ -139,24 +140,36 @@ impl Records {
     }
 
     pub(crate) async fn note(&self, by: &PersonRef, it: &Job) -> Result<(), Refusal> {
-        let mut content = json!({
-            "type": JOB,
-            "name": it.id.0,
-            "fs:package": it.package.as_str(),
-            "fs:command": it.command,
-            "fs:state": it.progress.word(),
-            "fs:reason": it.progress.reason(),
-        });
-        if let Some(from) = &it.from {
-            let vouched: Vec<&str> = from.vouched().iter().map(TrustName::as_str).collect();
-            content["fs:from"] = json!({
-                "fs:source": from.source().0,
-                "fs:serial": from.accepted().serial,
-                "fs:catalog": from.accepted().digest.as_str(),
-                "fs:vouched": vouched,
-            });
+        self.put(by, JOB, &it.id.0, job_content(it)).await
+    }
+
+    /// Writes a new job, once per step of `by` (the step and the job are one transaction, so it holds across a
+    /// restart). `Some`: the step already opened that job and nothing was written.
+    ///
+    /// # Errors
+    /// The step belongs to another request, or its job is no longer kept; `internal`.
+    pub(crate) async fn open(&self, by: &By, it: &Job) -> Result<Option<JobId>, Refusal> {
+        let envelope = Envelope::new(JOB, &it.id.0);
+        let object = StoredObject::new(envelope, MEDIA_TYPE, job_content(it));
+        let write = Write::Put {
+            object,
+            expect: None,
+        };
+        match Store::write_by(&*self.store, by, vec![write])
+            .await
+            .map_err(broken)?
+        {
+            Outcome::Done(done) if done.replayed => {
+                let all = self.of_type(JOB).await?;
+                let old = all.iter().find(|o| o.envelope.id == done.head.object);
+                let old =
+                    old.ok_or_else(|| Refusal::of("conflict", 409, "this step already ran"))?;
+                Ok(Some(job(old)?.id))
+            }
+            Outcome::Done(_) => Ok(None),
+            Outcome::StepReused { .. } => Err(refusal_of(&step_reused())),
+            _ => Err(Refusal::of("conflict", 409, "changed meanwhile")),
         }
-        self.put(by, JOB, &it.id.0, content).await
     }
 
     /// Drops the oldest finished jobs beyond the number kept (job names sort by their time).
@@ -184,6 +197,28 @@ impl Records {
         }
         Ok(())
     }
+}
+
+/// A job as its `ActivityStreams` 2 object.
+fn job_content(it: &Job) -> serde_json::Value {
+    let mut content = json!({
+        "type": JOB,
+        "name": it.id.0,
+        "fs:package": it.package.as_str(),
+        "fs:command": it.command,
+        "fs:state": it.progress.word(),
+        "fs:reason": it.progress.reason(),
+    });
+    if let Some(from) = &it.from {
+        let vouched: Vec<&str> = from.vouched().iter().map(TrustName::as_str).collect();
+        content["fs:from"] = json!({
+            "fs:source": from.source().0,
+            "fs:serial": from.accepted().serial,
+            "fs:catalog": from.accepted().digest.as_str(),
+            "fs:vouched": vouched,
+        });
+    }
+    content
 }
 
 fn text<'a>(object: &'a StoredObject, key: &str) -> Result<&'a str, Refusal> {

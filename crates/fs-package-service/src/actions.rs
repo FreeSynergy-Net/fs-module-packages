@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use fs_interfaces::module::{Context, Refusal};
+use fs_interfaces::object::Presence;
 use fs_kernel_catalogs::software::{OfferRef, Offered, Offers, PackageName};
 use fs_package::{Floor, Machine, Reason, Stop};
 use fs_types::Utc;
@@ -34,6 +35,11 @@ pub(crate) struct Order {
 pub(crate) trait Action: Send + Sync {
     /// The command key.
     fn key(&self) -> &'static str;
+
+    /// Whether it is offered on an installed package the system answers `now` for.
+    fn offered(&self, _now: &Presence) -> bool {
+        false
+    }
 
     /// What can be refused before a job is opened. Changes nothing.
     fn check<'a>(
@@ -155,6 +161,10 @@ impl Action for Update {
         "package.update"
     }
 
+    fn offered(&self, now: &Presence) -> bool {
+        matches!(now, Presence::Present(_))
+    }
+
     fn check<'a>(
         &'a self,
         order: &'a Order,
@@ -196,6 +206,11 @@ pub(crate) struct Uninstall;
 impl Action for Uninstall {
     fn key(&self) -> &'static str {
         "package.uninstall"
+    }
+
+    /// Whatever this module installed, also when the system cannot be asked now.
+    fn offered(&self, _: &Presence) -> bool {
+        true
     }
 
     fn check<'a>(&'a self, order: &'a Order, _: &'a dyn Offers) -> Later<'a, Result<(), Refusal>> {

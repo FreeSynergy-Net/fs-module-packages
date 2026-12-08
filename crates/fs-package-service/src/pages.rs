@@ -12,6 +12,7 @@ use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_types::Utc;
 
 use crate::desk::Desk;
+use crate::handlers::{offered_on, offered_on_job};
 use crate::records::Installed;
 use crate::system::OsObject;
 
@@ -56,7 +57,7 @@ async fn package_view(
         Presence::Absent => (record.version.as_str(), "absent"),
         Presence::Unknown => (record.version.as_str(), "not-confirmed"),
     };
-    Ok(view(
+    let mut row = view(
         record.name.as_str(),
         vec![
             Value::new("label", record.name.as_str()),
@@ -64,7 +65,9 @@ async fn package_view(
             Value::new("state", state),
             Value::new("system", &record.backend),
         ],
-    ))
+    );
+    row.may = offered_on(&now);
+    Ok(row)
 }
 
 async fn jobs(desk: &Desk) -> Result<Vec<RecordView>, Refusal> {
@@ -74,7 +77,7 @@ async fn jobs(desk: &Desk) -> Result<Vec<RecordView>, Refusal> {
         .into_iter()
         .rev()
         .map(|job| {
-            view(
+            let mut row = view(
                 &job.id.0,
                 vec![
                     Value::new("label", job.package.as_str()),
@@ -82,7 +85,9 @@ async fn jobs(desk: &Desk) -> Result<Vec<RecordView>, Refusal> {
                     Value::new("state", job.progress.word()),
                     Value::new("reason", job.progress.reason()),
                 ],
-            )
+            );
+            row.may = offered_on_job(&job);
+            row
         })
         .collect())
 }
