@@ -1,0 +1,127 @@
+//! The packages module behind `fs_rpc::Guarded`: the forms of `pages.rs`, the commands of `data/commands.json`.
+//!
+//! Pattern: Strategy (the `Parts` of one module for `fs_rpc::handled::Handled`). Rights are the answer of
+//! `OwnerOnly`, asked and enforced by the door. Deviation: nothing is taken back by the door (a revert would install
+//! past the gates), so `command_of` names nothing; no change feed.
+
+#![allow(clippy::unused_async_trait_impl)] // the trait is async, some methods have nothing to await
+
+use std::sync::Arc;
+
+use fs_interfaces::module::{
+    Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
+    ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
+};
+use fs_interfaces::object::{ConditionMaker, Handlers, Registry};
+use fs_kernel_rights::OwnerOnly;
+use fs_kernel_service_kit::forms::FormTable;
+use fs_kernel_service_kit::refusal::refusal_of;
+use fs_module::{CommandKind, declaration, read_commands};
+use fs_rpc::Underway;
+use fs_rpc::handled::Parts;
+use fs_types::{PersonRef, Utc};
+
+use crate::desk::Desk;
+use crate::handlers::handlers;
+use crate::pages::Drawn;
+
+/// The declaration file of the module.
+pub(crate) const COMMANDS: &str = include_str!("../data/commands.json");
+
+/// What one command works on.
+#[derive(Clone)]
+pub struct Unit {
+    pub(crate) desk: Arc<Desk>,
+    pub(crate) underway: Underway,
+}
+
+/// The module packages.
+pub struct PackagesCore {
+    desk: Arc<Desk>,
+    rules: OwnerOnly,
+    declared: Declaration,
+    commands: Handlers<Unit>,
+    forms: FormTable<Box<dyn Drawn>>,
+    underway: Underway,
+}
+
+impl PackagesCore {
+    /// The module of `owner` over its desk.
+    ///
+    /// # Panics
+    /// Only if the compiled-in declaration is broken, which a test holds.
+    #[must_use]
+    pub fn new(desk: Arc<Desk>, owner: PersonRef, underway: Underway) -> Self {
+        let commands = read_commands(COMMANDS, |_| CommandKind::Set)
+            .expect("the embedded commands.json reads");
+        Self {
+            desk,
+            rules: OwnerOnly::new(owner),
+            declared: declaration(&commands).expect("the embedded commands.json is complete"),
+            commands: handlers(),
+            forms: crate::pages::forms(),
+            underway,
+        }
+    }
+}
+
+impl ModuleRead for PackagesCore {
+    fn level(&self) -> u32 {
+        2
+    }
+
+    #[allow(clippy::unnecessary_literal_bound)] // the trait ties it to `self`
+    fn provider(&self) -> &str {
+        "packages"
+    }
+
+    fn rules(&self) -> &dyn RightsRules {
+        &self.rules
+    }
+
+    fn declared(&self) -> &Declaration {
+        &self.declared
+    }
+
+    fn filters(&self, _: &str) -> Option<&Registry<dyn ConditionMaker>> {
+        None
+    }
+
+    async fn page(&self, _cx: &Context, query: PageQuery) -> Result<Page, Refusal> {
+        let drawn = self.forms.served(&query.form).map_err(|p| refusal_of(&p))?;
+        drawn.page(&self.desk, &query).await
+    }
+
+    async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
+        Err(Refusal::of("unsupported", 501, "no file field"))
+    }
+
+    async fn changes(&self, _: &Context, _: ChangesQuery) -> Result<ChangePage, Refusal> {
+        Ok(ChangePage::default())
+    }
+
+    fn feed(&self, _: ChangeFeed) {}
+}
+
+impl Parts for PackagesCore {
+    type Unit = Unit;
+
+    fn handlers(&self) -> &Handlers<Unit> {
+        &self.commands
+    }
+
+    fn unit(&self, _: &Context) -> Unit {
+        Unit {
+            desk: self.desk.clone(),
+            underway: self.underway.clone(),
+        }
+    }
+
+    async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
+        Err(Refusal::of("not-revertible", 422, "run the command again"))
+    }
+
+    async fn command_of(&self, _: &Context, _: &str) -> Result<Option<String>, Refusal> {
+        Ok(None)
+    }
+}

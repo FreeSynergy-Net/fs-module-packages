@@ -1,0 +1,173 @@
+//! Pattern: Strategy in a Registry (`FormTable`, one object per form) + Adapter (records as `RecordView`).
+//! Which list `rows` shows is its scope: `job`, or `package` (also the empty scope).
+
+use std::sync::Arc;
+
+use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
+use fs_interfaces::object::Reply;
+use fs_kernel_catalogs::software::{PackageName, Release};
+use fs_kernel_service_kit::forms::{FormKey, FormTable};
+
+use crate::desk::Desk;
+use crate::records::Installed;
+use crate::system::OsObject;
+
+/// The most records of one page.
+const PAGE: usize = 200;
+
+fn view(id: &str, values: Vec<Value>) -> RecordView {
+    let mut view = RecordView::default();
+    id.clone_into(&mut view.id);
+    view.values = values;
+    view
+}
+
+/// What the system answers now. Blocking (it asks the package system).
+async fn system_says(desk: &Desk, record: &Installed) -> Result<Option<Release>, Refusal> {
+    let Ok(on) = desk.system(&record.backend) else {
+        return Ok(None);
+    };
+    ask(on, record.name.clone()).await
+}
+
+async fn ask(on: Arc<dyn OsObject>, name: PackageName) -> Result<Option<Release>, Refusal> {
+    tokio::task::spawn_blocking(move || on.installed(&name))
+        .await
+        .map_err(|e| Refusal::of("internal", 500, &e.to_string()))
+}
+
+/// The row of a record: the version the system names, and whether it is the one this module put there.
+async fn package_view(desk: &Desk, record: &Installed) -> Result<RecordView, Refusal> {
+    let now = system_says(desk, record).await?;
+    let state = match &now {
+        Some(version) if *version == record.version => "installed",
+        Some(_) => "changed",
+        None => "not-confirmed",
+    };
+    Ok(view(
+        record.name.as_str(),
+        vec![
+            Value::new("label", record.name.as_str()),
+            Value::new("version", now.as_ref().unwrap_or(&record.version).as_str()),
+            Value::new("state", state),
+            Value::new("system", &record.backend),
+        ],
+    ))
+}
+
+async fn jobs(desk: &Desk) -> Result<Vec<RecordView>, Refusal> {
+    // The newest first.
+    let all = desk.records.jobs().await?;
+    Ok(all
+        .into_iter()
+        .rev()
+        .map(|job| {
+            view(
+                &job.id.0,
+                vec![
+                    Value::new("label", job.package.as_str()),
+                    Value::new("command", &job.command),
+                    Value::new("state", job.progress.word()),
+                    Value::new("reason", job.progress.reason()),
+                ],
+            )
+        })
+        .collect())
+}
+
+/// The part of `all` a query asks for; the cursor is the number of records before it.
+fn window<'a, T>(all: &'a [T], query: &PageQuery) -> Result<(&'a [T], String), Refusal> {
+    let from: usize = if query.cursor.is_empty() {
+        0
+    } else {
+        query
+            .cursor
+            .parse()
+            .map_err(|_| Refusal::of("bad-arguments", 400, "not a cursor"))?
+    };
+    let most = match usize::try_from(query.limit) {
+        Ok(0) | Err(_) => PAGE,
+        Ok(n) => n.min(PAGE),
+    };
+    let from = from.min(all.len());
+    let to = from.saturating_add(most).min(all.len());
+    let next = if to < all.len() {
+        to.to_string()
+    } else {
+        String::new()
+    };
+    Ok((&all[from..to], next))
+}
+
+fn page(records: Vec<RecordView>, next: String, total: usize) -> Page {
+    let mut page = Page::default();
+    page.records = records;
+    page.next = next;
+    page.total = u64::try_from(total).ok();
+    page
+}
+
+/// Pattern: Strategy - what draws one form.
+pub(crate) trait Drawn: Send + Sync {
+    /// The page of this form.
+    fn page<'a>(&'a self, desk: &'a Desk, query: &'a PageQuery) -> Reply<'a, Page>;
+}
+
+/// `rows`: the list of its scope.
+struct Rows;
+/// `single-record`: the package its scope names.
+struct One;
+
+impl Drawn for Rows {
+    fn page<'a>(&'a self, desk: &'a Desk, query: &'a PageQuery) -> Reply<'a, Page> {
+        Box::pin(async move {
+            // The two lists of this module, told apart in this one place.
+            match query.scope.as_str() {
+                "job" => {
+                    let all = jobs(desk).await?;
+                    let (part, next) = window(&all, query)?;
+                    Ok(page(part.to_vec(), next, all.len()))
+                }
+                "" | "package" => {
+                    let all = desk.records.installed().await?;
+                    let (part, next) = window(&all, query)?;
+                    let mut views = Vec::with_capacity(part.len());
+                    for record in part {
+                        views.push(package_view(desk, record).await?);
+                    }
+                    Ok(page(views, next, all.len()))
+                }
+                _ => Err(Refusal::of("unknown-scope", 404, "package or job")),
+            }
+        })
+    }
+}
+
+impl Drawn for One {
+    fn page<'a>(&'a self, desk: &'a Desk, query: &'a PageQuery) -> Reply<'a, Page> {
+        Box::pin(async move {
+            let mut found = Vec::new();
+            if let Some(name) = PackageName::new(&query.scope)
+                && let Some(record) = desk.records.of(&name).await?
+            {
+                found.push(package_view(desk, &record).await?);
+            }
+            let total = found.len();
+            Ok(page(found, String::new(), total))
+        })
+    }
+}
+
+/// The forms of the module: the ONE place of registration.
+pub(crate) fn forms() -> FormTable<Box<dyn Drawn>> {
+    let all: [(&str, Box<dyn Drawn>); 2] = [
+        ("rows@1.0.0", Box::new(Rows)),
+        ("single-record@1.2.0", Box::new(One)),
+    ];
+    let mut table = FormTable::new();
+    for (form, drawn) in all {
+        let key = FormKey::parse(form).expect("a constant form key");
+        table.register(key, drawn).expect("two different forms");
+    }
+    table
+}

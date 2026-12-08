@@ -1,0 +1,47 @@
+//! Pattern: Adapter - `fs-os-rpm` as an [`OsObject`].
+
+use std::path::Path;
+use std::sync::Arc;
+
+use fs_interfaces::object::OsBackend;
+use fs_kernel_catalogs::software::{PackageName, Release, TargetId};
+use fs_kernel_registry::Keyed;
+use fs_kernel_signing::Stage;
+use fs_os_rpm::Rpm;
+
+use crate::system::OsObject;
+
+/// The rpm system of this machine. It takes no transactions (TX-4, TX-7 come first).
+#[derive(Debug)]
+pub struct RpmSystem(Rpm);
+
+impl RpmSystem {
+    /// `folder` holds the private file handed to the package manager; `stage` is where checked bytes wait.
+    #[must_use]
+    pub fn new(folder: &Path, stage: Arc<dyn Stage>) -> Self {
+        Self(Rpm::new(folder, stage))
+    }
+}
+
+impl Keyed for RpmSystem {
+    fn key(&self) -> &'static str {
+        "rpm"
+    }
+}
+
+impl OsObject for RpmSystem {
+    fn backend(&self) -> &dyn OsBackend {
+        &self.0
+    }
+
+    fn targets(&self) -> Vec<TargetId> {
+        [std::env::consts::ARCH, "any"]
+            .iter()
+            .filter_map(|arch| TargetId::parse(&format!("linux-gnu+{arch}+rpm")))
+            .collect()
+    }
+
+    fn installed(&self, name: &PackageName) -> Option<Release> {
+        self.0.installed_version(name).map(Release::from)
+    }
+}

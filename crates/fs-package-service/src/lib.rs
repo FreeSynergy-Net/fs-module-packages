@@ -1,0 +1,45 @@
+//! `fs-package-service`: the module packages behind the module kit. Its ONE responsibility: what this module installed
+//! here (`package`) and the install jobs (`job`), as forms, and the commands `package.install`, `package.update`,
+//! `package.uninstall`, `job.cancel`.
+//!
+//! SECURITY: these commands change the system as administrator. Every one is for a person only (`human_only` in
+//! `data/commands.json`, enforced by the door) and only for the owner (`OwnerOnly`). An install command to the system is
+//! built from `fs_package::Ready` and from nothing else.
+//!
+//! Not here: catalogs (the module catalog; see [`Offers`]), package formats and system programs (the OS objects behind
+//! [`OsObject`]), transactions (waits for TX-4 and TX-7).
+//!
+//! Pattern: Facade - this file only declares modules and re-exports.
+#![deny(missing_docs)]
+#![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
+
+mod actions;
+mod build;
+mod core;
+mod desk;
+mod handlers;
+mod https;
+mod jobs;
+#[cfg(feature = "maker")]
+mod maker;
+mod offers;
+mod order;
+mod pages;
+mod records;
+mod rpm;
+mod start;
+mod system;
+mod types;
+
+pub use build::build;
+pub use core::PackagesCore;
+pub use desk::{Desk, Parts as DeskParts};
+pub use https::Https;
+#[cfg(feature = "maker")]
+pub use maker::{PackagesMaker, maker};
+pub use offers::{NoCatalog, Offers};
+pub use records::Records;
+pub use rpm::RpmSystem;
+pub use start::PackagesModule;
+pub use system::{OsObject, fitting, this_host};
+pub use types::type_registry;

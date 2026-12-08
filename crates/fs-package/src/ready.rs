@@ -7,7 +7,7 @@ use fs_kernel_signing::Digest;
 use crate::{Checked, Gates, Held, Machine, Reason, Shelf, Stop};
 
 /// What a command to the system names, with the bytes waiting on the shelf. Not copyable; dropping it takes the
-/// bytes off the shelf. The command itself (`package.install`, `package.update`) is not built yet: it is made from
+/// bytes off the shelf. The command itself (`package.install`, `package.update`) is made by `fs-package-service` from
 /// this value and from nothing else, and sent at once.
 ///
 /// ```compile_fail

@@ -1,0 +1,81 @@
+{
+  "commands": [
+    {
+      "access": "write",
+      "activity": "Create",
+      "call": "FormSource.invoke",
+      "capability": "package.install",
+      "help": {
+        "text": {
+          "de": "Installiert das Paket des Datensatzes. Nur eine Person.",
+          "en": "Install the package named by the record. A person only."
+        },
+        "topic": "packages-package-install"
+      },
+      "human_only": true,
+      "label": "packages.cmd.package-install",
+      "object": "Package",
+      "params": []
+    }
+,
+    {
+      "access": "write",
+      "activity": "Update",
+      "call": "FormSource.invoke",
+      "capability": "package.update",
+      "help": {
+        "text": {
+          "de": "Aktualisiert ein installiertes Paket; nicht waehrend es laeuft. Nur eine Person.",
+          "en": "Update an installed package to a newer version; not while it runs. A person only."
+        },
+        "topic": "packages-package-update"
+      },
+      "human_only": true,
+      "label": "packages.cmd.package-update",
+      "object": "Package",
+      "params": []
+    }
+,
+    {
+      "access": "delete",
+      "activity": "Delete",
+      "call": "FormSource.invoke",
+      "capability": "package.uninstall",
+      "help": {
+        "text": {
+          "de": "Entfernt ein von diesem Modul installiertes Paket; nicht waehrend es laeuft. Nur eine Person.",
+          "en": "Remove a package this module installed; not while it runs. A person only."
+        },
+        "topic": "packages-package-uninstall"
+      },
+      "human_only": true,
+      "label": "packages.cmd.package-uninstall",
+      "object": "Package",
+      "params": []
+    }
+,
+    {
+      "access": "write",
+      "activity": "Update",
+      "call": "FormSource.invoke",
+      "capability": "job.cancel",
+      "help": {
+        "text": {
+          "de": "Bricht einen laufenden Auftrag ab, bevor das System etwas aendert. Nur eine Person.",
+          "en": "Stop a running job before the system gets the change. A person only."
+        },
+        "topic": "packages-job-cancel"
+      },
+      "human_only": true,
+      "label": "packages.cmd.job-cancel",
+      "object": "PackageJob",
+      "params": []
+    }
+  ],
+  "contract": "packages",
+  "contract_version": "0.1.0",
+  "form_source_level": 2,
+  "module": "packages",
+  "scope": "own-contract",
+  "version": "0.1.0"
+}

@@ -1,0 +1,33 @@
+[
+  {
+    "name": "rows",
+    "version": "1.0.0",
+    "type": "Package",
+    "map": {
+      "items": "Package",
+      "label": "label",
+      "columns": ["version", "state", "system"]
+    },
+    "fields": {
+      "label": "text",
+      "version": "text",
+      "state": "text",
+      "system": "text"
+    }
+  },
+  {
+    "name": "single-record",
+    "version": "1.2.0",
+    "type": "Package",
+    "map": {
+      "records": "Package",
+      "label": "label"
+    },
+    "fields": {
+      "label": "text",
+      "version": "text",
+      "state": "text",
+      "system": "text"
+    }
+  }
+]

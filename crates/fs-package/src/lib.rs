@@ -18,8 +18,8 @@
 //!    then the file is read once and those bytes are measured. [`Checked`] holds them with the proof.
 //! 4. [`Checked::confirm`] judges the offer of the catalog as it is NOW once more and only then puts the bytes on the
 //!    [`Shelf`] (the module's `Stage`). [`Ready`] names what the command names; dropping it withdraws the bytes.
-//! 5. NOT BUILT YET: the command (`package.install`, `package.update`: record = package, `version`, `digest`,
-//!    `source`) made from a [`Ready`]. It carries no bytes and no proof; the OS object takes both from the stage and
+//! 5. The command (`package.install`, `package.update`: record = package, `version`, `digest`) is made from a
+//!    [`Ready`] by `fs-package-service`. It carries no bytes and no proof; the OS object takes both from the stage and
 //!    measures the bytes again.
 
 mod admitted;

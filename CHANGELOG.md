@@ -12,6 +12,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - An unsigned entry or one without a file for this machine is refused with its reason instead of being dropped.
 - `Gates` is built only with the five standard gates (`Gates::standard`, `Gates::add`); `Admitted` cannot be copied and borrows its offer; the kinds are data (`Kinds`) instead of an empty trait.
 - The install flow up to the stage: traits `Fetch` and `Watch`, `Downloader`, `Downloaded::check`, `Checked::confirm` (judges the current catalog again), `Shelf` (bounded, a dropped guard withdraws). No command to the system yet.
+- New crate `fs-package-service`: forms for installed packages and jobs, `package.install/update/uninstall` and `job.cancel` (person only), the `https` fetch, the rpm object. Installing refuses until the module catalog serves the files of an entry; update and removal refuse until the rpm object answers `package.running`.
 - Written with the help of Claude (Anthropic).
 
 ### Deutsch
@@ -22,4 +23,5 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - Ein unsignierter Eintrag oder einer ohne Datei für diesen Rechner wird mit Grund abgelehnt statt weggelassen.
 - `Gates` entsteht nur mit den fünf Standard-Gates (`Gates::standard`, `Gates::add`); `Admitted` ist nicht kopierbar und leiht sein Angebot; die kinds sind Daten (`Kinds`) statt eines leeren Traits.
 - Der Installationsablauf bis zur Bühne: Traits `Fetch` und `Watch`, `Downloader`, `Downloaded::check`, `Checked::confirm` (beurteilt den aktuellen Katalog noch einmal), `Shelf` (begrenzt, ein fallengelassener Wächter zieht zurück). Noch kein Befehl ans System.
+- Neues crate `fs-package-service`: Formulare fuer installierte Pakete und Auftraege, `package.install/update/uninstall` und `job.cancel` (nur Person), der `https`-Abruf, das rpm-Objekt. Installieren lehnt ab, bis das module catalog die Dateien eines Eintrags liefert; Aktualisieren und Entfernen lehnen ab, bis das rpm-Objekt `package.running` beantwortet.
 - Mit Hilfe von Claude (Anthropic) geschrieben.

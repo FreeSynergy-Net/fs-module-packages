@@ -12,7 +12,16 @@ First part: the gates that decide whether an offer of the software catalog may b
 - The kinds that are installed or only announced are data (`Kinds`), handed in by whoever puts the module together.
 - `fs:min-store` is compared with the version of this module package.
 - From `Admitted` to the system's door: `Downloader::download` (fetch objects are handed in, one per scheme), `Downloaded::check` (the verifier of the signature kind; the bytes are read once and measured), `Checked::confirm` (the current offer is judged again, then the bytes go on the `Shelf`). Each step takes the value of the one before.
-- Not built yet: the command to the system, choosing the system, the running check, locks, transactions. No network object is in this crate.
+- No network object is in this crate.
+
+## Crate `fs-package-service`
+
+The module behind the module kit: `rows` (scope `package` or `job`), `single-record`, and `package.install`, `package.update`, `package.uninstall`, `job.cancel`. All four are for a person only. A change answers with the name of its job; the job says how it ended.
+
+- The system is an `OsObject` chosen by what the host is (rpm first). The install command is built only from `Ready`.
+- Update and removal only for what this module installed, only while it does not run; "cannot be asked" counts as running. An update only goes to a newer `MAJOR.MINOR.PATCH`.
+- Today the real build refuses: `package.install` and `package.update` have no way to the files of a catalog entry (`catalog-offer-unreachable`), and the rpm object does not answer `package.running` yet (`running-unknown`).
+- Not built: transactions and requirements between packages.
 
 Not here: network, signature algorithms, trust of the catalog file, installing, downgrade rule, release channels, texts, rights.
 
