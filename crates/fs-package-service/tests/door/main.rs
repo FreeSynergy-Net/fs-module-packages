@@ -253,7 +253,8 @@ fn what_is_not_built_or_not_asked_right_is_refused_without_a_job() {
             .await
             .unwrap_err();
         assert_eq!(refused.status, 501);
-        assert!(refused.detail.starts_with("catalog-offer-unreachable"));
+        // The door keeps only word and status of a server-side refusal (fs-rpc 0.6.1); the reason goes to its log.
+        assert_eq!(refused.kind, "unsupported");
         assert!(rows(link.as_ref(), "job").await.is_empty());
     });
     world.get().requires = true;
