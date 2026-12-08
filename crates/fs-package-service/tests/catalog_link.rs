@@ -10,6 +10,7 @@
 #[allow(dead_code)]
 mod world;
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -46,26 +47,29 @@ impl SourceTrust for Trust {
     }
 }
 
-/// The catalog file of the reference source: its serial and the one version of `tool`.
+const REFERENCE: &str = "freesynergy";
+const OTHER: &str = "other";
+
+/// The catalog file of each source: its serial and the one version of `tool`.
 #[derive(Default)]
-struct File(Mutex<(u64, &'static str)>);
+struct File(Mutex<BTreeMap<String, (u64, &'static str)>>);
 
 impl File {
-    fn text(&self) -> (u64, String) {
-        let (serial, version) = *self.0.lock().unwrap();
+    fn text(&self, source: &str) -> Option<(u64, String)> {
+        let (serial, version) = *self.0.lock().unwrap().get(source)?;
         let bytes = World::file(version);
         let text = format!(
             r#"<?xml version="1.0" encoding="UTF-8"?><components version="1.0" origin="t" fs-serial="{serial}"><component type="desktop-application"><id>{NAME}</id><name>{NAME}</name><summary>s</summary><releases><release version="{version}"><artifacts><artifact type="binary" platform="x86_64-linux-gnu" fs-format="rpm" fs-signature="{SIGNATURE}"><location>https://example.org/{version}</location><checksum type="sha256">{}</checksum><size type="download">{}</size></artifact></artifacts></release></releases><custom><value key="fs:kind">program</value></custom></component></components>"#,
             Digest::of(&bytes).as_str(),
             bytes.len()
         );
-        (serial, text)
+        Some((serial, text))
     }
 }
 
 impl Reading for File {
-    fn read(&self, _: &Source, _: HeldFloor) -> Result<Accepted, String> {
-        let (serial, text) = self.text();
+    fn read(&self, source: &Source, _: HeldFloor) -> Result<Accepted, String> {
+        let (serial, text) = self.text(&source.id.0).ok_or("no file")?;
         let vouched = Vouched::by(&Trust, serial, Digest::of(text.as_bytes()));
         let reading = AppStreamCollection::new()
             .read(text.as_bytes(), &vouched)
@@ -96,10 +100,17 @@ async fn store(path: &Path) -> Arc<TursoStore> {
     Arc::new(TursoStore::open_with(path, options).await.unwrap())
 }
 
-async fn publish(catalog: &dyn Dispatch, file: &File, serial: u64, version: &'static str) {
-    *file.0.lock().unwrap() = (serial, version);
+async fn publish(
+    catalog: &dyn Dispatch,
+    file: &File,
+    source: &str,
+    serial: u64,
+    version: &'static str,
+) {
+    let held = (serial, version);
+    file.0.lock().unwrap().insert(source.to_owned(), held);
     let mut refresh = Command::new("CatalogSource", "Update", "source.refresh");
-    refresh.what.args = vec![Value::new("id", "freesynergy")];
+    refresh.what.args = vec![Value::new("id", source)];
     catalog.send(refresh).await.unwrap();
 }
 
@@ -124,10 +135,14 @@ async fn job(packages: &dyn Dispatch, key: &str) -> (String, String) {
     panic!("the job does not end");
 }
 
-#[test]
-fn an_offer_of_the_real_catalog_is_installed_over_the_read_link() {
+/// Both modules over `dir`, composed as a root does it; `test` gets the owner's link to the catalog, the person's link
+/// to the packages, the files of the catalog and the store of the packages.
+fn run(
+    world: &World,
+    test: impl AsyncFnOnce(&dyn Dispatch, &dyn Dispatch, &File, Arc<TursoStore>),
+) {
     let dir = tempfile::tempdir().unwrap();
-    let world = World::new("unused");
+    let dir = dir.path();
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -135,8 +150,8 @@ fn an_offer_of_the_real_catalog_is_installed_over_the_read_link() {
     tokio::task::LocalSet::new().block_on(&rt, async {
         let file: Arc<File> = Arc::default();
         let caller = Caller::new(own_user_id().unwrap(), None);
-        let start = Start::new(dir.path().join("catalog"), OsUserIsPerson).with_owner(me());
-        let records = fs_catalog_service::Records::new(store(&dir.path().join("c.db")).await);
+        let start = Start::new(dir.join("catalog"), OsUserIsPerson).with_owner(me());
+        let records = fs_catalog_service::Records::new(store(&dir.join("c.db")).await);
         let core = CatalogCore::new(records, file.clone(), me(), start.underway());
         let catalog = door(core, start.ports().unwrap()).await.unwrap();
         let owner = catalog.linked(catalog.ports().seat(&caller, None).map(Rc::new));
@@ -155,17 +170,17 @@ fn an_offer_of_the_real_catalog_is_installed_over_the_read_link() {
         fetch.register(Box::new(Net(world.clone()))).unwrap();
         let mut verifiers: Registry<dyn Verifier> = Registry::new();
         verifiers.register(Box::new(Check)).unwrap();
-        let kept = store(&dir.path().join("p.db")).await;
+        let kept = store(&dir.join("p.db")).await;
         let desk = Desk::new(DeskParts {
             records: Records::new(kept.clone()),
-            systems: vec![Arc::new(Machine::new(&world, &shelf))],
+            systems: vec![Arc::new(Machine::new(world, &shelf))],
             fetch,
             verifiers: Arc::new(verifiers),
             shelf,
-            folder: dir.path().to_owned(),
+            folder: dir.to_owned(),
         })
         .unwrap();
-        let start = Start::new(dir.path().join("data"), OsUserIsPerson)
+        let start = Start::new(dir.join("data"), OsUserIsPerson)
             .with_owner(me())
             .with_neighbours(neighbours);
         let offers = offers_of(start.neighbours());
@@ -173,11 +188,19 @@ fn an_offer_of_the_real_catalog_is_installed_over_the_read_link() {
         let door = Guarded::new(core, start.ports().unwrap());
         let packages = door.linked(door.ports().seat(&caller, None).map(Rc::new));
 
-        publish(&owner, &file, 1, "1.0.0").await;
+        test(&owner, &packages, &file, kept).await;
+    });
+}
+
+#[test]
+fn an_offer_of_the_real_catalog_is_installed_over_the_read_link() {
+    let world = World::new("unused");
+    run(&world, async |owner, packages, file, kept| {
+        publish(owner, file, REFERENCE, 1, "1.0.0").await;
         let done = ("done".to_owned(), String::new());
-        assert_eq!(job(&packages, "package.install").await, done);
-        publish(&owner, &file, 2, "1.1.0").await;
-        assert_eq!(job(&packages, "package.update").await, done);
+        assert_eq!(job(packages, "package.install").await, done);
+        publish(owner, file, REFERENCE, 2, "1.1.0").await;
+        assert_eq!(job(packages, "package.update").await, done);
 
         // Where each came from is in the job record.
         let mut query = Query::default();
@@ -197,6 +220,40 @@ fn an_offer_of_the_real_catalog_is_installed_over_the_read_link() {
             from,
             [("freesynergy".to_owned(), 1), ("freesynergy".to_owned(), 2)]
         );
+    });
+    assert_eq!(
+        world.get().changes,
+        ["install tool 1.0.0", "install tool 1.1.0"]
+    );
+}
+
+async fn change(catalog: &dyn Dispatch, key: &str, args: &[(&str, &str)]) {
+    let mut command = Command::new("CatalogSource", "Update", key);
+    command.what.args = args.iter().map(|(p, t)| Value::new(p, t)).collect();
+    catalog.send(command).await.unwrap();
+}
+
+#[test]
+fn an_update_takes_only_the_source_the_package_came_from() {
+    let world = World::new("unused");
+    run(&world, async |owner, packages, file, _| {
+        let url = "https://example.org/Catalog";
+        change(owner, "source.add", &[("id", OTHER), ("url", url)]).await;
+        let off = [("id", REFERENCE), ("enabled", "false")];
+        change(owner, "source.enable", &off).await;
+        publish(owner, file, OTHER, 1, "1.0.0").await;
+        let done = ("done".to_owned(), String::new());
+        assert_eq!(job(packages, "package.install").await, done);
+
+        // The reference stands before `other` in the list and now offers a higher version.
+        let on = [("id", REFERENCE), ("enabled", "true")];
+        change(owner, "source.enable", &on).await;
+        publish(owner, file, REFERENCE, 1, "2.0.0").await;
+        let update = Command::new("Package", "Update", "package.update").on(NAME);
+        assert!(packages.send(update).await.is_err());
+
+        publish(owner, file, OTHER, 2, "1.1.0").await;
+        assert_eq!(job(packages, "package.update").await, done);
     });
     assert_eq!(
         world.get().changes,
