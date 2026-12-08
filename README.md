@@ -19,8 +19,9 @@ First part: the gates that decide whether an offer of the software catalog may b
 The module behind the module kit: `rows` (scope `package` or `job`), `single-record`, and `package.install`, `package.update`, `package.uninstall`, `job.cancel`. All four are for a person only. A change answers with the name of its job; the job says how it ended.
 
 - The system is an `OsObject` chosen by what the host is (rpm first). The install command is built only from `Ready`.
+- A first install only onto a name the system surely has nothing under; "could not find out" refuses. The state is read again right before the switch, for an update too.
 - Update and removal only for what this module installed, only while it does not run; "cannot be asked" counts as running. An update only goes to a newer `MAJOR.MINOR.PATCH`.
-- Today the real build refuses: `package.install` and `package.update` have no way to the files of a catalog entry (`catalog-offer-unreachable`), and the rpm object does not answer `package.running` yet (`running-unknown`).
+- Today the real build refuses: the rpm object cannot say "absent" yet (`system-state-unknown`), `package.install` and `package.update` have no way to the files of a catalog entry (`catalog-offer-unreachable`), and the rpm object does not answer `package.running` yet (`running-unknown`).
 - Not built: transactions and requirements between packages.
 
 Not here: network, signature algorithms, trust of the catalog file, installing, downgrade rule, release channels, texts, rights.

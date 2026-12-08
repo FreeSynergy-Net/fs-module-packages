@@ -16,7 +16,7 @@ use fs_kernel_catalogs::software::{
 use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
 use fs_lib_package_command::{Native, Prepared, State, SystemFormat};
 use fs_package::{Fetch, FetchError, Shelf, Watch};
-use fs_package_service::{Offers, OsObject};
+use fs_package_service::{Offers, OsObject, Presence};
 
 pub const NAME: &str = "tool";
 const TARGET: &str = "linux-gnu+x86_64+rpm";
@@ -40,6 +40,12 @@ pub struct Facts {
     pub requires: bool,
     /// The program is started while the next file is downloaded.
     pub started_meanwhile: bool,
+    /// The system cannot say what it has.
+    pub unknown: bool,
+    /// From the next download on the system cannot say what it has.
+    pub unknown_meanwhile: bool,
+    /// Somebody else installs this version while the next file is downloaded.
+    pub installed_meanwhile: Option<&'static str>,
     /// The network waits for the stop of the person.
     pub slow: bool,
 }
@@ -127,6 +133,12 @@ impl Fetch for Net {
             let mut state = self.0.get();
             if state.started_meanwhile {
                 state.running = Some("yes");
+            }
+            if state.unknown_meanwhile {
+                state.unknown = true;
+            }
+            if let Some(version) = state.installed_meanwhile {
+                state.installed.insert(NAME.into(), version.into());
             }
         }
         if self.0.get().slow {
@@ -258,11 +270,14 @@ impl OsObject for Machine {
         vec![TargetId::parse(TARGET).unwrap()]
     }
 
-    fn installed(&self, name: &PackageName) -> Option<Release> {
+    fn presence(&self, name: &PackageName) -> Presence {
         let state = self.world.get();
-        state
-            .installed
-            .get(name.as_str())
-            .and_then(|v| Release::new(v))
+        if state.unknown {
+            return Presence::Unknown;
+        }
+        match state.installed.get(name.as_str()) {
+            None => Presence::Absent,
+            Some(v) => Release::new(v).map_or(Presence::Unknown, Presence::Present),
+        }
     }
 }

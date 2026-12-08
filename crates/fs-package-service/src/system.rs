@@ -7,6 +7,17 @@ use fs_interfaces::object::{Host, OsBackend};
 use fs_kernel_catalogs::software::{PackageName, Release, TargetId};
 use fs_kernel_registry::Keyed;
 
+/// Pattern: Value Object - what the system has under a package name. "Could not find out" is never "not there".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Presence {
+    /// Surely nothing: only this allows a first install.
+    Absent,
+    /// Installed in exactly this version.
+    Present(Release),
+    /// Not found out.
+    Unknown,
+}
+
 /// Pattern: Adapter - what the module asks of ONE OS object: its command door, the files it takes and what the system
 /// has. [`Keyed::key`] is the key of the backend. Blocking.
 pub trait OsObject: Keyed + Send + Sync {
@@ -16,8 +27,8 @@ pub trait OsObject: Keyed + Send + Sync {
     /// The targets this object installs, best first.
     fn targets(&self) -> Vec<TargetId>;
 
-    /// The installed version, when the system names one. `None` is "not confirmed", never "surely absent".
-    fn installed(&self, name: &PackageName) -> Option<Release>;
+    /// What the system has under the name now.
+    fn presence(&self, name: &PackageName) -> Presence;
 }
 
 /// The objects of `all` whose backend works on `host`.

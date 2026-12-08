@@ -5,12 +5,12 @@ use std::sync::Arc;
 
 use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::Reply;
-use fs_kernel_catalogs::software::{PackageName, Release};
+use fs_kernel_catalogs::software::PackageName;
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
 
 use crate::desk::Desk;
 use crate::records::Installed;
-use crate::system::OsObject;
+use crate::system::{OsObject, Presence};
 
 /// The most records of one page.
 const PAGE: usize = 200;
@@ -23,15 +23,15 @@ fn view(id: &str, values: Vec<Value>) -> RecordView {
 }
 
 /// What the system answers now. Blocking (it asks the package system).
-async fn system_says(desk: &Desk, record: &Installed) -> Result<Option<Release>, Refusal> {
+async fn system_says(desk: &Desk, record: &Installed) -> Result<Presence, Refusal> {
     let Ok(on) = desk.system(&record.backend) else {
-        return Ok(None);
+        return Ok(Presence::Unknown);
     };
     ask(on, record.name.clone()).await
 }
 
-async fn ask(on: Arc<dyn OsObject>, name: PackageName) -> Result<Option<Release>, Refusal> {
-    tokio::task::spawn_blocking(move || on.installed(&name))
+async fn ask(on: Arc<dyn OsObject>, name: PackageName) -> Result<Presence, Refusal> {
+    tokio::task::spawn_blocking(move || on.presence(&name))
         .await
         .map_err(|e| Refusal::of("internal", 500, &e.to_string()))
 }
@@ -39,16 +39,17 @@ async fn ask(on: Arc<dyn OsObject>, name: PackageName) -> Result<Option<Release>
 /// The row of a record: the version the system names, and whether it is the one this module put there.
 async fn package_view(desk: &Desk, record: &Installed) -> Result<RecordView, Refusal> {
     let now = system_says(desk, record).await?;
-    let state = match &now {
-        Some(version) if *version == record.version => "installed",
-        Some(_) => "changed",
-        None => "not-confirmed",
+    let (version, state) = match &now {
+        Presence::Present(version) if *version == record.version => (version, "installed"),
+        Presence::Present(version) => (version, "changed"),
+        Presence::Absent => (&record.version, "absent"),
+        Presence::Unknown => (&record.version, "not-confirmed"),
     };
     Ok(view(
         record.name.as_str(),
         vec![
             Value::new("label", record.name.as_str()),
-            Value::new("version", now.as_ref().unwrap_or(&record.version).as_str()),
+            Value::new("version", version.as_str()),
             Value::new("state", state),
             Value::new("system", &record.backend),
         ],
