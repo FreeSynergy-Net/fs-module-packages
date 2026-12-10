@@ -1263,7 +1263,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1386,7 +1386,7 @@ dependencies = [
 [[package]]
 name = "fs-catalog-appstream"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-catalog-appstream?rev=3851148e8f73885c08f0cebbeb66c111a21d9d90#3851148e8f73885c08f0cebbeb66c111a21d9d90"
+source = "git+https://github.com/FreeSynergy-Net/fs-catalog-appstream?rev=7bd711ef4d559c40d01b6f1b27fbc35e6e96f3c5#7bd711ef4d559c40d01b6f1b27fbc35e6e96f3c5"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-signing",
@@ -1400,7 +1400,7 @@ dependencies = [
 [[package]]
 name = "fs-catalog-service"
 version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=a4de10e39402761293ebbcc5ca171f97dc05691d#a4de10e39402761293ebbcc5ca171f97dc05691d"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=caaa70311ab4b78cecc84247477fa2476b99570d#caaa70311ab4b78cecc84247477fa2476b99570d"
 dependencies = [
  "fs-catalog-appstream",
  "fs-interfaces",
@@ -1442,10 +1442,12 @@ source = "git+https://github.com/FreeSynergy-Net/fs-kernel-components?rev=777256
 
 [[package]]
 name = "fs-interfaces"
-version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "b5df2a48109ce42612b2cebe1d8765af0598ce6aa8c5636e862fd052541477be"
 dependencies = [
  "capnp",
+ "fs-kernel-decision",
  "fs-kernel-formats",
  "fs-kernel-registry",
  "fs-types",
@@ -1454,8 +1456,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-catalogs"
-version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "64029b76b3da96b6063bd11ad49e35ea63aabbcb19287daad060dbb5885aca7b"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-formats",
@@ -1465,17 +1468,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-kernel-decision"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "d28c041fab00b0fb965b9e8382586f4c22b6d98be0502f8f737a7505b5a40b3f"
+dependencies = [
+ "fs-kernel-registry",
+ "fs-types",
+]
+
+[[package]]
 name = "fs-kernel-formats"
-version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "aaca32d0411edf232594edf1a72c49f93e05066abeb97f67f5d6ad87e23d31e4"
 dependencies = [
  "fs-kernel-registry",
 ]
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "034474da7bf969efee4f1db51bf84919fee4e69ffc51a1f3177b86e3cf216c10"
 
 [[package]]
 name = "fs-kernel-rights"
@@ -1516,8 +1531,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-signing"
-version = "0.6.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c4c42e609aed96142cb6339a238d893b0fa8d57b#c4c42e609aed96142cb6339a238d893b0fa8d57b"
+version = "0.6.10"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "19ac18b17319ddc39e1e4d3e00be66e3742848729e753def89fd4c493fc65056"
 dependencies = [
  "fs-kernel-registry",
  "sha2 0.10.9",
@@ -1546,7 +1562,7 @@ dependencies = [
 [[package]]
 name = "fs-lib-package-command"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=cd1bf24b8aeb149119a254e2ba5ebdb7afa147fc#cd1bf24b8aeb149119a254e2ba5ebdb7afa147fc"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=901055c8522e0f4478897d9f33425a2da0b9e635#901055c8522e0f4478897d9f33425a2da0b9e635"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",
@@ -1583,7 +1599,7 @@ dependencies = [
 [[package]]
 name = "fs-module-catalog"
 version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=a4de10e39402761293ebbcc5ca171f97dc05691d#a4de10e39402761293ebbcc5ca171f97dc05691d"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=caaa70311ab4b78cecc84247477fa2476b99570d#caaa70311ab4b78cecc84247477fa2476b99570d"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-registry",
@@ -1632,7 +1648,7 @@ dependencies = [
 [[package]]
 name = "fs-os-rpm"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-os-rpm?rev=c54cc4bb8b0ed0f0207bdec70d8acbf67a4ff338#c54cc4bb8b0ed0f0207bdec70d8acbf67a4ff338"
+source = "git+https://github.com/FreeSynergy-Net/fs-os-rpm?rev=3cb61bab0543cbf59f2d9e8780a07ff488d41357#3cb61bab0543cbf59f2d9e8780a07ff488d41357"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",
@@ -1758,7 +1774,7 @@ dependencies = [
 [[package]]
 name = "fs-signing-openpgp"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-signing-openpgp?rev=6c471383e7d57a9dca093dbe28169132c25ef258#6c471383e7d57a9dca093dbe28169132c25ef258"
+source = "git+https://github.com/FreeSynergy-Net/fs-signing-openpgp?rev=b485fb24af17f1284d20176695d845bfdbd92569#b485fb24af17f1284d20176695d845bfdbd92569"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-registry",
@@ -4638,7 +4654,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5007,7 +5023,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5560,7 +5576,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6420,7 +6436,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
