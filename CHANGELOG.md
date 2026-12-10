@@ -6,7 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
-- Pins on one contract state (c4c42e60, v0.6.1): module kit and door 0.6.1, fs-person-service 0.5, fs-os-rpm c54cc4bb, fs-signing-openpgp 6c471383; tests against fs-module-catalog a4de10e3 (0.2.0).
+- Pins on one contract state (v0.6.10, from the registry): fs-interfaces, fs-kernel-registry, fs-signing, fs-catalogs and fs-formats 0.6.10; fs-person-service 0.5, fs-os-rpm 3cb61bab, fs-signing-openpgp b485fb2d, fs-package-command 901055c8, fs-catalog-appstream 7bd711ef; tests against fs-module-catalog caaa7031 (0.2.0). The CI caller is pinned to fs-tool-release 87cf0b01 (doors entry for desk.rs, Windows unzip stand-in).
 - The module brings its words (`texts/de.mf2`, `en.mf2`, packed into `data/texts/`): column heads, field labels and command names are no raw ids any more.
 - The page of one package shows version, state and package system (`single-record` maps `item`, `fields`).
 - For a window (CO-6): an installed package and a running job say which commands are offered on them (`may`; a hint, the door still enforces); form `rows` for the type `PackageJob`.
