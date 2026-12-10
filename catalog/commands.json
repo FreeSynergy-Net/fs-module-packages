@@ -76,6 +76,13 @@
   "contract_version": "0.1.0",
   "form_source_level": 2,
   "module": "packages",
+  "requires": [
+    {
+      "at_least": "0.2.0",
+      "module": "catalog",
+      "required": true
+    }
+  ],
   "scope": "own-contract",
   "version": "0.1.0"
 }
