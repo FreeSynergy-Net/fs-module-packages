@@ -1,0 +1,25 @@
+# Release of the module `packages` on a version tag (fs-release caller, pinned): ONE arch RPM `fs-module-packages` (kind module).
+name: release
+on:
+  push: { tags: ["v*"] }
+permissions:
+  actions: read
+  contents: write
+  id-token: write
+  attestations: write
+  packages: write
+jobs:
+  release:
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@87cf0b0168075e12fc3f75f90c9d0aca32e23024
+    with:
+      kind: module
+      # `name` is the HOST module name (RPM = fs-module-packages), not the repo name; `binaries` is exactly the one service.
+      name: packages
+      binaries: fs-package-service
+      cargo-package: fs-package-service
+      # No second binary exists: exactly the one service is packaged.
+      macos: false
+      windows-targets: "x86_64"
+    secrets:
+      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
