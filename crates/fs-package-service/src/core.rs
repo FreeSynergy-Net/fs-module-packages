@@ -1,4 +1,4 @@
-//! The packages module behind `fs_rpc::Guarded`: the forms of `pages.rs`, the commands of `data/commands.json`.
+//! The packages module behind `fs_rpc::Guarded`: the forms of `pages.rs`, the commands of `catalog/commands.json`.
 //!
 //! Pattern: Strategy (the `Parts` of one module for `fs_rpc::handled::Handled`). Rights are the answer of
 //! `OwnerOnly`, asked and enforced by the door. Deviation: nothing is taken back by the door (a revert would install
@@ -28,7 +28,7 @@ use crate::handlers::handlers;
 use crate::pages::Drawn;
 
 /// The declaration file of the module.
-pub(crate) const COMMANDS: &str = include_str!("../data/commands.json");
+pub(crate) const COMMANDS: &str = include_str!("../../../catalog/commands.json");
 
 /// What one command works on.
 #[derive(Clone)]

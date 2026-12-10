@@ -3,7 +3,7 @@
 use fs_module::{CommandKind, declaration, read_commands};
 use fs_package_service::type_registry;
 
-const COMMANDS: &str = include_str!("../data/commands.json");
+const COMMANDS: &str = include_str!("../../../catalog/commands.json");
 
 #[test]
 fn every_command_is_for_a_person_only_and_declared_completely() {
@@ -28,11 +28,11 @@ fn every_command_is_for_a_person_only_and_declared_completely() {
 
 #[test]
 fn the_packed_types_are_those_of_the_registry() {
-    let packed = include_bytes!("../data/types.bin");
+    let packed = include_bytes!("../../../catalog/types.bin");
     let written = type_registry().catalog_file();
     if std::env::var_os("FS_WRITE_TYPES").is_some() {
         std::fs::write(
-            concat!(env!("CARGO_MANIFEST_DIR"), "/data/types.bin"),
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../../catalog/types.bin"),
             &written,
         )
         .expect("written");

@@ -3,7 +3,7 @@
 //! `package.uninstall`, `job.cancel`.
 //!
 //! SECURITY: these commands change the system as administrator. Every one is for a person only (`human_only` in
-//! `data/commands.json`, enforced by the door) and only for the owner (`OwnerOnly`). An install command to the system is
+//! `catalog/commands.json`, enforced by the door) and only for the owner (`OwnerOnly`). An install command to the system is
 //! built from `fs_package::Ready` and from nothing else.
 //!
 //! Not here: catalogs (the module catalog; see [`offers_of`]), package formats and system programs (the OS objects behind
