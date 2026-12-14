@@ -57,6 +57,6 @@ tokio = { version = "1", features = ["rt", "macros"] }
 # The real command door of a package backend over a pretended system: no test starts a program.
 fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "901055c8522e0f4478897d9f33425a2da0b9e635" }
 # The real module catalog behind its door, for the end-to-end test over the read link.
-fs-catalog-service = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "caaa70311ab4b78cecc84247477fa2476b99570d" }
+fs-catalog-service = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "b01b5def150fa67ad5a310708119a67b0abab448" }
 fs-catalog-appstream = { git = "https://github.com/FreeSynergy-Net/fs-catalog-appstream", rev = "7bd711ef4d559c40d01b6f1b27fbc35e6e96f3c5" }
-fs-module-catalog = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "caaa70311ab4b78cecc84247477fa2476b99570d" }
+fs-module-catalog = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "b01b5def150fa67ad5a310708119a67b0abab448" }

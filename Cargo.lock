@@ -1399,8 +1399,8 @@ dependencies = [
 
 [[package]]
 name = "fs-catalog-service"
-version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=caaa70311ab4b78cecc84247477fa2476b99570d#caaa70311ab4b78cecc84247477fa2476b99570d"
+version = "0.2.2"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=b01b5def150fa67ad5a310708119a67b0abab448#b01b5def150fa67ad5a310708119a67b0abab448"
 dependencies = [
  "fs-catalog-appstream",
  "fs-interfaces",
@@ -1418,6 +1418,7 @@ dependencies = [
  "fs-types",
  "serde_json",
  "tokio",
+ "toml",
 ]
 
 [[package]]
@@ -1598,8 +1599,8 @@ dependencies = [
 
 [[package]]
 name = "fs-module-catalog"
-version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=caaa70311ab4b78cecc84247477fa2476b99570d#caaa70311ab4b78cecc84247477fa2476b99570d"
+version = "0.2.2"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=b01b5def150fa67ad5a310708119a67b0abab448#b01b5def150fa67ad5a310708119a67b0abab448"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-registry",
