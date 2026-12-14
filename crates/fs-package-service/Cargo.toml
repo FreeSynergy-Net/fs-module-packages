@@ -27,12 +27,12 @@ fs-kernel-signing = { version = "0.6.10", registry = "freesynergy", features = [
 fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "3cb61bab0543cbf59f2d9e8780a07ff488d41357" }
 fs-signing-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-signing-openpgp", rev = "b485fb24af17f1284d20176695d845bfdbd92569" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
-fs-rpc = { version = "0.6.6", registry = "freesynergy" }
+fs-rpc = { version = "0.6.7", registry = "freesynergy" }
 fs-kernel-rights = { version = "0.6.1", registry = "freesynergy" }
-fs-kernel-service-shell = { version = "0.6.1", registry = "freesynergy" }
+fs-kernel-service-shell = { version = "0.6.7", registry = "freesynergy" }
 fs-kernel-service-kit = { version = "0.6.1", registry = "freesynergy" }
-fs-person-service = { version = "0.5", registry = "freesynergy", default-features = false, features = ["client"] }
-fs-interfaces = { version = "0.6.10", registry = "freesynergy" }
+fs-person-service = { version = "0.6.5", registry = "freesynergy", default-features = false, features = ["client"] }
+fs-interfaces = { version = "0.6.17", registry = "freesynergy" }
 fs-module = { version = "0.6.1", registry = "freesynergy" }
 fs-objects = { version = "0.2", registry = "freesynergy" }
 fs-types = { version = "0.1.3", registry = "freesynergy" }
@@ -48,6 +48,8 @@ name = "packed_texts"
 required-features = ["maker"]
 
 [dev-dependencies]
+# The rows NS1-NS11 of a module that waits for its owner (tests/waits_for_owner.rs).
+fs-kernel-service-shell = { version = "0.6.7", registry = "freesynergy", features = ["kit"] }
 # tests/packed_texts.rs: the packer of `fs-blueprint package module` and the loader a linked program reads the words with.
 fs-texts-pack = { git = "https://github.com/FreeSynergy-Net/fs-tool-release", rev = "d4eb70c626d126e06057d2fd66dd697a3b1e840e" }
 fs-components-mf2 = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "777256ff4c00ecdc749a7ca67257786a845875a7", default-features = false }
@@ -57,6 +59,6 @@ tokio = { version = "1", features = ["rt", "macros"] }
 # The real command door of a package backend over a pretended system: no test starts a program.
 fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "901055c8522e0f4478897d9f33425a2da0b9e635" }
 # The real module catalog behind its door, for the end-to-end test over the read link.
-fs-catalog-service = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "b01b5def150fa67ad5a310708119a67b0abab448" }
+fs-catalog-service = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "91a147062b84a7ed820c75f6c43e158e42e2ee5c" }
 fs-catalog-appstream = { git = "https://github.com/FreeSynergy-Net/fs-catalog-appstream", rev = "7bd711ef4d559c40d01b6f1b27fbc35e6e96f3c5" }
-fs-module-catalog = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "b01b5def150fa67ad5a310708119a67b0abab448" }
+fs-module-catalog = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "91a147062b84a7ed820c75f6c43e158e42e2ee5c" }
