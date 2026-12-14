@@ -78,7 +78,7 @@
   "module": "packages",
   "requires": [
     {
-      "at_least": "0.2.0",
+      "at_least": "0.2.2",
       "module": "catalog",
       "required": true
     }
