@@ -2,6 +2,14 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.1.2
+
+### English
+
+- The package service stays up while it waits for its owner ("me"). It starts with `serve_late` (fs-kernel-service-shell 0.6.7) and the late owner source of the module person (`installation_owner_late`, fs-person-service 0.6.5) instead of ending after 30 s. Before "me" exists it refuses every write with `not-set-up-yet` (503) and answers empty pages with the notice `not-set-up-yet`; when "me" comes, new connections get the module's own door, no restart. Behaviour after "me" is as before. Pins: fs-rpc and fs-kernel-service-shell 0.6.7, fs-interfaces 0.6.17, fs-person-service 0.6.5; the dev-dependency on the module catalog moves to its head 91a14706 (0.2.3) so the graph has one fs-person-service. New test `waits_for_owner` runs the shell's rows NS1-NS11 (`late_rows`) against the real start.
+- Who must move: nobody.
+- AI help: Written with AI help (Claude Sonnet 5.5).
+
 ## 0.1.1
 
 ### English
