@@ -8,9 +8,9 @@
   <project_license>MIT OR Apache-2.0</project_license>
   <url type="homepage">https://github.com/FreeSynergy-Net/fs-module-packages</url>
   <custom>
-    <value key="fs:provides">packages@0.1.0</value>
+    <value key="fs:provides">packages@0.1.1</value>
   </custom>
   <releases>
-    <release version="0.1.0"/>
+    <release version="0.1.1"/>
   </releases>
 </component>

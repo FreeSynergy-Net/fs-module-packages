@@ -2,6 +2,16 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.1.1
+
+### English
+
+- Takes fs-rpc 0.6.6 (registry `freesynergy`; lock moves fs-interfaces, fs-kernel-registry, fs-kernel-formats, fs-kernel-decision to 0.6.16, fs-kernel-rights and fs-trusted-path to 0.6.6). Under 0.6.6 a module gets a read link to a neighbour only if the PUBLISHER lists it as a reader; the module catalog 0.2.2 lists `packages`. The package now requires `fs-module-catalog >= 0.2.2`.
+- The end-to-end test `catalog_link` runs against the catalog head b01b5def (0.2.2), through the reader rules of fs-rpc 0.6.6 (`reader_for` with the maker's key, needs and reads): the offer is read and installed.
+- The CI caller is pinned to fs-tool-release 75d96558.
+- Who must move: fs-module-catalog must be 0.2.2 or newer (it names `packages` as its reader); a catalog older than 0.2.2 under fs-rpc 0.6.6 is read by nobody, and the packages module then sees no offer (refusal "catalog-not-read"/"unreachable").
+- AI help: written with Claude (Sonnet 5.5); the change was reviewed by AI (Opus advisor reviews) and tested by CI.
+
 ## 0.1.0
 
 ### English
