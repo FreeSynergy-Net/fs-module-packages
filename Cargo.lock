@@ -1400,7 +1400,7 @@ dependencies = [
 [[package]]
 name = "fs-catalog-service"
 version = "0.2.3"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=2e6220e0d0e9e48e09a6c1f612a4e03d872d7ac7#2e6220e0d0e9e48e09a6c1f612a4e03d872d7ac7"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=ba81bbe0da52a55e37bcc267fb31d19d1b6fa3b5#ba81bbe0da52a55e37bcc267fb31d19d1b6fa3b5"
 dependencies = [
  "fs-catalog-appstream",
  "fs-interfaces",
@@ -1604,7 +1604,7 @@ dependencies = [
 [[package]]
 name = "fs-module-catalog"
 version = "0.2.3"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=2e6220e0d0e9e48e09a6c1f612a4e03d872d7ac7#2e6220e0d0e9e48e09a6c1f612a4e03d872d7ac7"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=ba81bbe0da52a55e37bcc267fb31d19d1b6fa3b5#ba81bbe0da52a55e37bcc267fb31d19d1b6fa3b5"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-registry",
