@@ -27,7 +27,7 @@ fs-kernel-signing = { version = "0.6.10", registry = "freesynergy", features = [
 fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "3cb61bab0543cbf59f2d9e8780a07ff488d41357" }
 fs-signing-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-signing-openpgp", rev = "b485fb24af17f1284d20176695d845bfdbd92569" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
-fs-rpc = { version = "0.6.1", registry = "freesynergy" }
+fs-rpc = { version = "0.6.6", registry = "freesynergy" }
 fs-kernel-rights = { version = "0.6.1", registry = "freesynergy" }
 fs-kernel-service-shell = { version = "0.6.1", registry = "freesynergy" }
 fs-kernel-service-kit = { version = "0.6.1", registry = "freesynergy" }
