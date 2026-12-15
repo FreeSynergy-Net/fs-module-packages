@@ -57,3 +57,34 @@ fn a_row_says_what_is_offered_on_it() {
         assert!(rows(link, "job").await[0].may.is_empty());
     });
 }
+
+/// The one-package form for a name this module has no record of (never a 404, never an empty page).
+async fn one(
+    link: &dyn fs_interfaces::object::Dispatch,
+    name: &str,
+) -> fs_interfaces::module::RecordView {
+    let mut query = fs_interfaces::module::PageQuery::default();
+    "single-record@1.2.0".clone_into(&mut query.form);
+    name.clone_into(&mut query.scope);
+    link.page("", query).await.unwrap().records.remove(0)
+}
+
+#[test]
+fn an_absent_package_answers_absent_and_offers_install_only() {
+    let world = World::new("1.0.0");
+    person(&world, async |link| {
+        let link = link.as_ref();
+        let row = one(link, NAME).await;
+        assert_eq!(crate::value(&row, "state"), "absent");
+        assert_eq!(row.may, ["package.install"]);
+        for key in ["package.update", "package.uninstall"] {
+            let refused = link.send(command(key, NAME)).await.unwrap_err();
+            assert_eq!(refused.detail, "not-installed");
+        }
+        // The system has it but this module did not put it there: nothing is offered.
+        world.get().installed.insert(NAME.into(), "1.0.0".into());
+        let theirs = one(link, NAME).await;
+        assert_eq!(crate::value(&theirs, "state"), "not-ours");
+        assert!(theirs.may.is_empty());
+    });
+}

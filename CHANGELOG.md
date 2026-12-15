@@ -2,6 +2,10 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## Unreleased
+
+L-2 (installer round 2): the one-package page of a name this module has no record of answers a row, never an empty page: state `absent` (install offered, nothing else), `not-ours` (the system has it, nothing offered) or `not-confirmed`. Update and uninstall of such a package are refused with `not-installed` (409; before: `unknown-record` 404 `not-installed-by-this-module`). Written with AI help (Claude Sonnet 5.5).
+
 ## 0.1.2
 
 ### English

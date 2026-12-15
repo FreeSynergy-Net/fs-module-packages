@@ -164,6 +164,13 @@ pub(crate) fn offered_on(now: &Presence) -> Vec<String> {
     all.map(|c| c.key().to_owned()).collect()
 }
 
+/// The commands offered on a package this module has no record of: install while the system has nothing, nothing else
+/// (update and uninstall answer `not-installed`).
+pub(crate) fn offered_on_absent(now: &Presence) -> Vec<String> {
+    let all = changes().into_iter().filter(|c| c.offered_absent(now));
+    all.map(|c| c.key().to_owned()).collect()
+}
+
 /// The commands offered on a job: only a running one can be stopped.
 pub(crate) fn offered_on_job(job: &Job) -> Vec<String> {
     let running = job.progress == Progress::Running;

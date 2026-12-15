@@ -197,7 +197,7 @@ fn only_what_this_module_installed_is_removed() {
     person(&world, async |link| {
         for key in ["package.uninstall", "package.update"] {
             let refused = link.send(command(key, NAME)).await.unwrap_err();
-            assert_eq!(refused.detail, "not-installed-by-this-module");
+            assert_eq!(refused.detail, "not-installed");
         }
         let there = link
             .send(command("package.install", NAME))

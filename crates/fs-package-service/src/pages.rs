@@ -12,7 +12,7 @@ use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_types::Utc;
 
 use crate::desk::Desk;
-use crate::handlers::{offered_on, offered_on_job};
+use crate::handlers::{offered_on, offered_on_absent, offered_on_job};
 use crate::records::Installed;
 use crate::system::OsObject;
 
@@ -68,6 +68,31 @@ async fn package_view(
     );
     row.may = offered_on(&now);
     Ok(row)
+}
+
+/// The row of a package this module has no record of: the system's answer, never a 404. `absent` offers install only.
+async fn missing_view(desk: &Desk, who: &Context, name: &PackageName) -> RecordView {
+    let now = match desk.preferred() {
+        Ok(on) => ask(on, who.clone(), name.clone())
+            .await
+            .unwrap_or(Presence::Unknown),
+        Err(_) => Presence::Unknown,
+    };
+    let (version, state) = match &now {
+        Presence::Present(v) => (v.as_str(), "not-ours"),
+        Presence::Absent => ("", "absent"),
+        Presence::Unknown => ("", "not-confirmed"),
+    };
+    let mut row = view(
+        name.as_str(),
+        vec![
+            Value::new("label", name.as_str()),
+            Value::new("version", version),
+            Value::new("state", state),
+        ],
+    );
+    row.may = offered_on_absent(&now);
+    row
 }
 
 async fn jobs(desk: &Desk) -> Result<Vec<RecordView>, Refusal> {
@@ -179,10 +204,11 @@ impl Drawn for One {
     ) -> Reply<'a, Page> {
         Box::pin(async move {
             let mut found = Vec::new();
-            if let Some(name) = PackageName::new(&query.scope)
-                && let Some(record) = desk.records.of(&name).await?
-            {
-                found.push(package_view(desk, who, &record).await?);
+            if let Some(name) = PackageName::new(&query.scope) {
+                match desk.records.of(&name).await? {
+                    Some(record) => found.push(package_view(desk, who, &record).await?),
+                    None => found.push(missing_view(desk, who, &name).await),
+                }
             }
             let total = found.len();
             Ok(page(found, String::new(), total))

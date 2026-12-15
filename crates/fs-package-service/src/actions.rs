@@ -41,6 +41,11 @@ pub(crate) trait Action: Send + Sync {
         false
     }
 
+    /// Whether it is offered on a package this module has NO record of, when the system answers `now` for it.
+    fn offered_absent(&self, _now: &Presence) -> bool {
+        false
+    }
+
     /// What can be refused before a job is opened. Changes nothing.
     fn check<'a>(
         &'a self,
@@ -81,7 +86,7 @@ async fn own(order: &Order) -> Result<(Installed, Arc<dyn OsObject>), Refusal> {
         .records
         .of(&order.package)
         .await?
-        .ok_or_else(|| Refusal::of("unknown-record", 404, "not-installed-by-this-module"))?;
+        .ok_or_else(|| Refusal::of("not-installed", 409, "not-installed"))?;
     let on = order.desk.system(&record.backend)?;
     Ok((record, on))
 }
@@ -105,6 +110,11 @@ impl Action for Install {
             let asked = OfferRef::any_source(order.package.clone());
             offer(offers, &asked).await.map(|_| ())
         })
+    }
+
+    /// Install is the one change of a package that is not there (and not ours): the system surely has nothing.
+    fn offered_absent(&self, now: &Presence) -> bool {
+        matches!(now, Presence::Absent)
     }
 
     fn work<'a>(
