@@ -27,14 +27,20 @@ pub(crate) enum Progress {
     Cancelled,
     /// The reason: a text key and its values.
     Failed(String),
+    /// A later step failed and the system was put back with `package.restore`; the reason of the failed step.
+    Restored(String),
+    /// A later step failed and the way back failed too: the state of the system is unknown, a person repairs it.
+    RestoreFailed(String),
 }
 
 impl Progress {
     pub(crate) fn of(stop: &Reason) -> Self {
-        if stop.code() == "cancelled" {
-            return Self::Cancelled;
+        match stop.code() {
+            "cancelled" => Self::Cancelled,
+            "restored" => Self::Restored(said(stop)),
+            "restore-failed" => Self::RestoreFailed(said(stop)),
+            _ => Self::Failed(said(stop)),
         }
-        Self::Failed(said(stop))
     }
 
     pub(crate) fn word(&self) -> &'static str {
@@ -43,22 +49,30 @@ impl Progress {
             Self::Done => "done",
             Self::Cancelled => "cancelled",
             Self::Failed(_) => "failed",
+            Self::Restored(_) => "restored",
+            Self::RestoreFailed(_) => "restore-failed",
         }
     }
 
     pub(crate) fn reason(&self) -> &str {
         match self {
-            Self::Failed(why) => why,
+            Self::Failed(why) | Self::Restored(why) | Self::RestoreFailed(why) => why,
             Self::Running | Self::Done | Self::Cancelled => "",
         }
     }
 
     /// From the two stored words; a word nobody wrote is a failure, never "done".
     pub(crate) fn read(word: &str, reason: &str) -> Self {
-        [Self::Running, Self::Done, Self::Cancelled]
-            .into_iter()
-            .find(|p| p.word() == word)
-            .unwrap_or_else(|| Self::Failed(reason.to_owned()))
+        [
+            Self::Running,
+            Self::Done,
+            Self::Cancelled,
+            Self::Restored(reason.to_owned()),
+            Self::RestoreFailed(reason.to_owned()),
+        ]
+        .into_iter()
+        .find(|p| p.word() == word)
+        .unwrap_or_else(|| Self::Failed(reason.to_owned()))
     }
 }
 
@@ -125,5 +139,37 @@ impl Watch for Stoppable {
 
     fn cancelled(&self) -> bool {
         *self.phase() == Phase::Stopped
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_way_back_has_its_own_words() {
+        let restored = Progress::of(&Reason::new("restored").with("installed-but-not-recorded"));
+        assert_eq!(restored.word(), "restored");
+        assert_eq!(restored.reason(), "restored installed-but-not-recorded");
+        let broken = Progress::of(&Reason::new("restore-failed").with("restore-not-served"));
+        assert_eq!(broken.word(), "restore-failed");
+    }
+
+    #[test]
+    fn a_stored_word_reads_back_and_an_unknown_one_is_a_failure() {
+        for p in [
+            Progress::Running,
+            Progress::Done,
+            Progress::Cancelled,
+            Progress::Restored("why".into()),
+            Progress::RestoreFailed("why".into()),
+        ] {
+            let reason = p.reason().to_owned();
+            assert_eq!(Progress::read(p.word(), &reason), p);
+        }
+        assert_eq!(
+            Progress::read("nonsense", "x"),
+            Progress::Failed("x".into())
+        );
     }
 }

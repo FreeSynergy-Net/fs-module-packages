@@ -238,6 +238,28 @@ impl Desk {
         Ok(())
     }
 
+    /// The way back of the SAME run (`package.restore`), sent under the sender of the install or update it undoes:
+    /// `version` is the one that was active before (none: a first install, the half-installed files are taken away).
+    /// A backend that does not serve it cannot go back. Blocking.
+    pub(crate) fn restore(
+        on: &dyn OsObject,
+        package: &PackageName,
+        version: Option<&str>,
+        who: &Context,
+        at: Utc,
+    ) -> Result<(), Stop> {
+        const RESTORE: &str = "package.restore";
+        if !on.backend().serves(RESTORE) {
+            return Err(Reason::new("restore-not-served"));
+        }
+        let mut command = Command::new("Package", "Restore", RESTORE).on(package.as_str());
+        if let Some(version) = version {
+            command = command.arg(ARG_VERSION, version);
+        }
+        send(on, who, at, command).map_err(|r| reason("system", &r))?;
+        Ok(())
+    }
+
     /// The way of removal, with the record of the module as the only source of the name. Blocking.
     pub(crate) fn remove(
         on: &dyn OsObject,

@@ -139,6 +139,7 @@ impl Action for Install {
                 key: self.key(),
                 activity: "Create",
                 before: still_absent,
+                back: None,
             };
             put(order, offers, job, first, to).await
         })
@@ -204,6 +205,7 @@ impl Action for Update {
                 key: self.key(),
                 activity: "Update",
                 before: still_older,
+                back: Some(record.version.as_str().to_owned()),
             };
             put(order, offers, job, first, to).await
         })

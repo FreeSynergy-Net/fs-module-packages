@@ -98,6 +98,8 @@ pub(crate) struct Placing {
     pub(crate) key: &'static str,
     pub(crate) activity: &'static str,
     pub(crate) before: Before,
+    /// The version that was active before this change (none: a first install). What `package.restore` goes back to.
+    pub(crate) back: Option<String>,
 }
 
 /// Fetches and checks the file, reads the offer AGAIN from the same source, and places it. The record is written only
@@ -122,6 +124,7 @@ pub(crate) async fn put(
     }
     job.from = Some(now.provenance().clone());
     let at = order.clone();
+    let (to_on, back) = (to.on.clone(), to.back.clone());
     let record = blocking(move || {
         let ready = at.desk.confirm(checked, now.offer(), &to.machine)?;
         let record = Installed {
@@ -141,5 +144,29 @@ pub(crate) async fn put(
     })
     .await?;
     let kept = order.desk.records.keep(order.who.person(), &record).await;
-    kept.map_err(|r| reason("installed-but-not-recorded", &r))
+    match kept {
+        Ok(()) => Ok(()),
+        Err(refusal) => Err(go_back(order, to_on, &record, back.as_deref(), &refusal).await),
+    }
+}
+
+/// The system changed but the record could not be written: the way back of the same run. `restored` when the system
+/// is as before, `restore-failed` when it could not go back (the state is unknown and a person must repair it).
+async fn go_back(
+    order: &Order,
+    on: Arc<dyn OsObject>,
+    record: &Installed,
+    back: Option<&str>,
+    why: &Refusal,
+) -> Stop {
+    let (at, name, back) = (order.clone(), record.name.clone(), back.map(str::to_owned));
+    let sent =
+        blocking(move || Desk::restore(on.as_ref(), &name, back.as_deref(), &at.who, at.at)).await;
+    let cause = reason("installed-but-not-recorded", why);
+    match sent {
+        Ok(()) => Reason::new("restored").with(cause.code()),
+        Err(stop) => Reason::new("restore-failed")
+            .with(cause.code())
+            .with(stop.code()),
+    }
 }
