@@ -9,7 +9,7 @@ mod helpers;
 mod meanwhile;
 mod replay;
 mod world;
-pub use helpers::{command, rows};
+use helpers::{command, rows};
 
 use fs_kernel_catalogs::registry::Keyed as _;
 use std::rc::Rc;
