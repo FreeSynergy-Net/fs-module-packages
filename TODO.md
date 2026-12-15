@@ -14,3 +14,5 @@
 - [ ] CO-5a Pins before a tag: fs-os-rpm, fs-lib-package-command, fs-signing-openpgp and the module kit on ONE contract revision; then the manifest `[patch]` goes
 - [ ] CO-5b The signature does not bind the cell yet: a lying link could name another file signed by a trusted key (TUF targets metadata)
 - [ ] CO-5c The os door gets a version of `MAJOR.MINOR.PATCH` only from `package.state`; a distribution version reads as unknown and blocks the update
+- [ ] L-2a `may` ignores the caller: an AI/bot seat sees install offered though the door refuses it; compute `may` with the caller's rights, here and in `offered_on`
+- [ ] L-2b The `not-ours` version is a machine fact that AI seats can see; same card as L-2a (what a seat may see follows its rights)
