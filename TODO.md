@@ -10,6 +10,7 @@
 - [ ] PK-10h Texts for the labels and reason keys
 - [ ] FL-5 A `file` fetch object only for sources the person added as local
 - [ ] INST-N3 What `-y` may answer in dnf, before the first real install
+- [ ] L-3 follow-up: move `Requirements`, `Capability`, `Requirement` from fs-os-rpm into the contract (fs-kernel-interfaces) so an MSI object can implement them too (the requires question itself is done: `needs <name>` before root)
 - [ ] Cargo.lock after the module kit with these crates is published
 - [ ] CO-5a Pins before a tag: fs-os-rpm, fs-lib-package-command, fs-signing-openpgp and the module kit on ONE contract revision; then the manifest `[patch]` goes
 - [ ] CO-5b The signature does not bind the cell yet: a lying link could name another file signed by a trusted key (TUF targets metadata)

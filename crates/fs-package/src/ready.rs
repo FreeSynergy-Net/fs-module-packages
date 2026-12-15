@@ -94,6 +94,12 @@ impl Ready {
         &self.signer
     }
 
+    /// The checked bytes: what may be read before the system gets the command (`fs-os-rpm`'s requires question).
+    #[must_use]
+    pub fn staged(&self) -> &fs_kernel_signing::Staged {
+        self.held.staged()
+    }
+
     /// The guard of the bytes (to cancel while the system works with them).
     #[must_use]
     pub fn held(&self) -> &Held {

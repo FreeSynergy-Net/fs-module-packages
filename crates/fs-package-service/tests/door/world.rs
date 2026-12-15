@@ -50,6 +50,11 @@ pub struct Facts {
     pub installed_meanwhile: Option<&'static str>,
     /// The network waits for the stop of the person.
     pub slow: bool,
+    /// What the next file requires, and how often that was asked (`needs_fake.rs`).
+    pub needs: Vec<&'static str>,
+    pub asked: usize,
+    /// The signature check says no.
+    pub bad_signature: bool,
 }
 
 #[derive(Clone, Default)]
@@ -170,7 +175,7 @@ impl Fetch for Net {
     }
 }
 
-pub struct Check;
+pub struct Check(pub World);
 
 impl Keyed for Check {
     fn key(&self) -> &'static str {
@@ -180,6 +185,9 @@ impl Keyed for Check {
 
 impl Verifier for Check {
     fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
+        if self.0.get().bad_signature {
+            return Err(VerifyError::Missing);
+        }
         Verified::by(self, request.digest.clone(), "TEST".into()).ok_or(VerifyError::Missing)
     }
 }
@@ -232,8 +240,11 @@ impl SystemFormat for Format {
     }
 }
 
+#[path = "needs_fake.rs"]
+mod needs_fake;
+
 pub struct Machine {
-    world: World,
+    pub world: World,
     native: Native<Format>,
 }
 
@@ -281,5 +292,9 @@ impl OsObject for Machine {
 
     fn targets(&self) -> Vec<TargetId> {
         vec![TargetId::parse(TARGET).unwrap()]
+    }
+
+    fn requirements(&self) -> Option<&dyn fs_os_rpm::Requirements> {
+        Some(self)
     }
 }

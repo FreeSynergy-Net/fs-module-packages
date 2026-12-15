@@ -170,7 +170,7 @@ fn run(
         let mut fetch: Registry<dyn Fetch> = Registry::new();
         fetch.register(Box::new(Net(world.clone()))).unwrap();
         let mut verifiers: Registry<dyn Verifier> = Registry::new();
-        verifiers.register(Box::new(Check)).unwrap();
+        verifiers.register(Box::new(Check(world.clone()))).unwrap();
         let kept = store(&dir.join("p.db")).await;
         let desk = Desk::new(DeskParts {
             records: Records::new(kept.clone()),
