@@ -6,6 +6,7 @@
 #![allow(clippy::assert_is_empty)] // newer lint; the plain form says what is meant
 
 mod meanwhile;
+mod needs;
 mod replay;
 mod world;
 
@@ -56,7 +57,7 @@ fn run(
         let mut fetch: Registry<dyn Fetch> = Registry::new();
         fetch.register(Box::new(Net(world.clone()))).unwrap();
         let mut verifiers: Registry<dyn Verifier> = Registry::new();
-        verifiers.register(Box::new(Check)).unwrap();
+        verifiers.register(Box::new(Check(world.clone()))).unwrap();
         let desk = Desk::new(DeskParts {
             records: Records::new(Arc::new(store)),
             systems: vec![Arc::new(Machine::new(world, &shelf))],

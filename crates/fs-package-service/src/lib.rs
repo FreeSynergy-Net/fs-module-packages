@@ -22,6 +22,7 @@ mod https;
 mod jobs;
 #[cfg(feature = "maker")]
 mod maker;
+mod needs;
 mod neighbour;
 mod order;
 mod pages;

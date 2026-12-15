@@ -1653,7 +1653,7 @@ dependencies = [
 [[package]]
 name = "fs-os-rpm"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-os-rpm?rev=3cb61bab0543cbf59f2d9e8780a07ff488d41357#3cb61bab0543cbf59f2d9e8780a07ff488d41357"
+source = "git+https://github.com/FreeSynergy-Net/fs-os-rpm?rev=9a772cd269b38a87d211d3b21ffe1b2fc93750af#9a772cd269b38a87d211d3b21ffe1b2fc93750af"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",

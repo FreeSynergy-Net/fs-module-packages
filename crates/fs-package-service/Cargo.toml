@@ -24,7 +24,7 @@ fs-kernel-catalogs = { version = "0.6.10", registry = "freesynergy", features = 
 fs-kernel-registry = { version = "0.6.10", registry = "freesynergy" }
 fs-kernel-signing = { version = "0.6.10", registry = "freesynergy", features = ["measure"] }
 # The OS object of the format rpm and the signature check, behind our own traits.
-fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "3cb61bab0543cbf59f2d9e8780a07ff488d41357" }
+fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "9a772cd269b38a87d211d3b21ffe1b2fc93750af" }
 fs-signing-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-signing-openpgp", rev = "b485fb24af17f1284d20176695d845bfdbd92569" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
 fs-rpc = { version = "0.6.7", registry = "freesynergy" }

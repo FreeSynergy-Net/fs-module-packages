@@ -6,6 +6,7 @@ use fs_interfaces::module::Value;
 use fs_interfaces::object::{Host, OsBackend};
 use fs_kernel_catalogs::software::TargetId;
 use fs_kernel_registry::Keyed;
+use fs_os_rpm::Requirements;
 
 /// Pattern: Adapter - what the module asks of ONE OS object: its command door (which also says what the system has,
 /// `package.state`) and the files it takes. [`Keyed::key`] is the key of the backend. Blocking.
@@ -15,6 +16,12 @@ pub trait OsObject: Keyed + Send + Sync {
 
     /// The targets this object installs, best first.
     fn targets(&self) -> Vec<TargetId>;
+
+    /// What a checked file needs of this system and what the system has, asked as the person. `None`: this system
+    /// cannot be asked, and its own package manager is the only judge.
+    fn requirements(&self) -> Option<&dyn Requirements> {
+        None
+    }
 }
 
 /// The objects of `all` whose backend works on `host`.

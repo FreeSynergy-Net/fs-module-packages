@@ -7,7 +7,7 @@ use fs_interfaces::object::OsBackend;
 use fs_kernel_catalogs::software::TargetId;
 use fs_kernel_registry::Keyed;
 use fs_kernel_signing::Stage;
-use fs_os_rpm::Rpm;
+use fs_os_rpm::{Requirements, Rpm};
 
 use crate::system::OsObject;
 
@@ -39,5 +39,9 @@ impl OsObject for RpmSystem {
             .iter()
             .filter_map(|arch| TargetId::parse(&format!("linux-gnu+{arch}+rpm")))
             .collect()
+    }
+
+    fn requirements(&self) -> Option<&dyn Requirements> {
+        Some(&self.0)
     }
 }

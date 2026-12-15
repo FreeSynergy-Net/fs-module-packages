@@ -19,12 +19,15 @@ use fs_types::Utc;
 use tokio::sync::Mutex;
 
 use crate::jobs::{JobId, Stoppable};
+use crate::needs::Ours;
 use crate::records::Records;
 use crate::system::OsObject;
 
 /// The kinds that are installed, and those only announced. Data.
 const INSTALLED_KINDS: [&str; 4] = ["program", "frontend", "component", "theme"];
 const ANNOUNCED_KINDS: [&str; 2] = ["server", "icon-theme"];
+/// The capability names that are ours: a missing one is refused before the person is asked for a password. Data.
+const OUR_PREFIXES: [&str; 2] = ["fs-", "freesynergy-"];
 
 /// What a desk is built of (the composition root names the objects).
 pub struct Parts {
@@ -49,6 +52,7 @@ pub struct Desk {
     fetch: Registry<dyn Fetch>,
     verifiers: Arc<Registry<dyn Verifier>>,
     gates: Gates,
+    pub(crate) ours: Ours,
     shelf: Shelf,
     folder: PathBuf,
     /// The package lock: one change of the system at a time (which also bounds the checked bytes in memory).
@@ -92,6 +96,7 @@ impl Desk {
             fetch: parts.fetch,
             verifiers: parts.verifiers,
             gates,
+            ours: Ours::new(OUR_PREFIXES),
             shelf: parts.shelf,
             folder: parts.folder,
             working: Mutex::new(()),

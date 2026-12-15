@@ -93,6 +93,12 @@ impl Held {
     pub fn cancel(&self) {
         self.staged.withdraw();
     }
+
+    /// The checked bytes with their proof: only a file that passed signature and hash is ever on the shelf.
+    #[must_use]
+    pub fn staged(&self) -> &Staged {
+        &self.staged
+    }
 }
 
 impl Drop for Held {

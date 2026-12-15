@@ -132,6 +132,8 @@ pub(crate) async fn put(
             signer: ready.signer().to_owned(),
             source,
         };
+        // After the check of signature and hash (a `Ready` exists only then), before the person is asked for root.
+        at.desk.needs_met(to.on.as_ref(), &ready)?;
         (to.before)(&at, to.on.as_ref(), &to.machine, ready.version())?;
         at.stop.commit()?;
         Desk::place(to.key, to.activity, ready, to.on.as_ref(), &at.who, at.at)?;
