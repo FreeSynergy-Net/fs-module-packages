@@ -8,6 +8,7 @@ use std::rc::Rc;
 use fs_interfaces::module::{Applied, Page, PageQuery, Refusal};
 use fs_interfaces::object::{Command, Dispatch, Node, Reply, Router, TreeAsk};
 use fs_kernel_catalogs::software::{ByLink, OfferRefusal, Offers};
+use fs_types::contract_name::KindName;
 
 struct Neighbours(Rc<Router>);
 
@@ -16,7 +17,7 @@ impl Dispatch for Neighbours {
         self.0.send(command)
     }
 
-    fn page<'a>(&'a self, kind: &'a str, query: PageQuery) -> Reply<'a, Page> {
+    fn page<'a>(&'a self, kind: &'a KindName, query: PageQuery) -> Reply<'a, Page> {
         self.0.page(kind, query)
     }
 
@@ -34,9 +35,13 @@ pub fn offers_of(links: Rc<Router>) -> Rc<dyn Offers> {
 /// What the caller of a command is told when there is no offer: the one place of these words.
 pub(crate) fn no_offer(why: &OfferRefusal) -> Refusal {
     match why {
-        OfferRefusal::Unknown => Refusal::of("unknown-record", 404, "catalog-offer-unknown"),
-        OfferRefusal::NotRead => Refusal::of("not-ready", 503, "catalog-not-read"),
-        OfferRefusal::Broken(_) => Refusal::of("rejected", 409, "catalog-offer-broken"),
-        _ => Refusal::of("unsupported", 501, "catalog-offer-unreachable"),
+        OfferRefusal::Unknown => {
+            Refusal::from_wire("unknown-record", 404, "catalog-offer-unknown", None)
+        }
+        OfferRefusal::NotRead => Refusal::from_wire("not-ready", 503, "catalog-not-read", None),
+        OfferRefusal::Broken(_) => {
+            Refusal::from_wire("rejected", 409, "catalog-offer-broken", None)
+        }
+        _ => Refusal::from_wire("unsupported", 501, "catalog-offer-unreachable", None),
     }
 }

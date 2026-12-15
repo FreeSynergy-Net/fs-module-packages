@@ -85,7 +85,12 @@ pub(crate) async fn presence(order: &Order, on: Arc<dyn OsObject>) -> Result<Pre
 /// Nothing may be there: no record of ours, and the system surely has nothing.
 pub(crate) async fn absent(order: &Order, on: Arc<dyn OsObject>) -> Result<(), Refusal> {
     if order.desk.records.of(&order.package).await?.is_some() {
-        return Err(Refusal::of("conflict", 409, "already-installed"));
+        return Err(Refusal::from_wire(
+            "conflict",
+            409,
+            "already-installed",
+            None,
+        ));
     }
     let there = presence(order, on).await.map_err(|s| refused(&s))?;
     nothing_there(&there).map_err(|s| refused(&s))

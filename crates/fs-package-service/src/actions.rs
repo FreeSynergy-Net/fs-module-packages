@@ -66,14 +66,19 @@ pub(crate) trait Action: Send + Sync {
 pub(crate) type Later<'a, T> = std::pin::Pin<Box<dyn Future<Output = T> + 'a>>;
 
 pub(crate) fn refused(stop: &Stop) -> Refusal {
-    Refusal::of("rejected", 409, &said(stop))
+    Refusal::from_wire("rejected", 409, &said(stop), None)
 }
 
 /// The offer as the module catalog says it now; an answer to another question is not believed.
 pub(crate) async fn offer(offers: &dyn Offers, asked: &OfferRef) -> Result<Offered, Refusal> {
     let found = offers.offer(asked).await.map_err(|why| no_offer(&why))?;
     if !asked.accepts(&found) {
-        return Err(Refusal::of("rejected", 409, "offer-of-another-package"));
+        return Err(Refusal::from_wire(
+            "rejected",
+            409,
+            "offer-of-another-package",
+            None,
+        ));
     }
     needs_nothing(found.offer()).map_err(|s| refused(&s))?;
     Ok(found)
@@ -86,7 +91,7 @@ async fn own(order: &Order) -> Result<(Installed, Arc<dyn OsObject>), Refusal> {
         .records
         .of(&order.package)
         .await?
-        .ok_or_else(|| Refusal::of("not-installed", 409, "not-installed"))?;
+        .ok_or_else(|| Refusal::from_wire("not-installed", 409, "not-installed", None))?;
     let on = order.desk.system(&record.backend)?;
     Ok((record, on))
 }

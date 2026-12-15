@@ -58,7 +58,7 @@ impl Checked {
         {
             return Err(changed());
         }
-        let signer = staged.verified().fingerprint().to_owned();
+        let signer = staged.verified().fingerprint().as_str().to_owned();
         Ok(Ready {
             package,
             version,

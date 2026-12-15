@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 use fs_kernel_catalogs::registry::Registry;
 use fs_kernel_catalogs::software::{PackageName, Release, SignatureRef};
-use fs_kernel_signing::{Digest, Staged, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_signing::{Digest, Purpose, Staged, Verifier, VerifyError, VerifyRequest};
+use fs_types::contract_name::CheckedName;
 
 use crate::{Downloaded, Reason, Stop, Watch};
 
@@ -60,7 +61,9 @@ impl Downloaded<'_> {
         let object = verifiers
             .get(kind)
             .ok_or_else(|| Reason::new("signature-kind-unknown").with(kind))?;
-        let mut request = VerifyRequest::new(file.path(), admitted.digest());
+        // The installer expects the standard purpose `package`: a signature made for another purpose is refused.
+        let purpose = Purpose::parse("package").map_err(|_| Reason::new("check-failed"))?;
+        let mut request = VerifyRequest::new(file.path(), admitted.digest(), &purpose);
         if let Some(signature) = &signature {
             request = request.with_signature(signature);
         }
@@ -81,8 +84,9 @@ impl Downloaded<'_> {
         if bytes.len() as u64 != size || Digest::of(&bytes) != *verified.digest() {
             return Err(Reason::new("digest-mismatch"));
         }
+        let staged = Staged::new(verified, bytes).map_err(|_| Reason::new("digest-mismatch"))?;
         Ok(Checked {
-            staged: Arc::new(Staged::new(verified, bytes)),
+            staged: Arc::new(staged),
             package: admitted.package().clone(),
             version: admitted.version().clone(),
             digest: admitted.digest().clone(),
@@ -97,7 +101,7 @@ fn refused(error: VerifyError) -> Reason {
         VerifyError::DigestMismatch => Reason::new("digest-mismatch"),
         VerifyError::Missing => Reason::new("signature-missing"),
         VerifyError::Invalid => Reason::new("signature-invalid"),
-        VerifyError::UnknownKey(key) => Reason::new("signature-unknown-key").with(&key),
+        VerifyError::UnknownKey(key) => Reason::new("signature-unknown-key").with(key.as_str()),
         VerifyError::Failed(why) => Reason::new("check-failed").with(&why),
         // A case this version does not know is still a "no".
         _ => Reason::new("check-failed"),

@@ -22,7 +22,7 @@ const MOST: usize = 5000;
 const KEPT_JOBS: usize = 100;
 
 fn broken(why: impl std::fmt::Display) -> Refusal {
-    Refusal::of("internal", 500, &why.to_string())
+    Refusal::from_wire("internal", 500, &why.to_string(), None)
 }
 
 /// What the module installed: the facts of the install, not a claim about the system today.
@@ -75,7 +75,12 @@ impl Records {
             .map_err(broken)?
         {
             Outcome::Done(_) => Ok(()),
-            _ => Err(Refusal::of("conflict", 409, "changed meanwhile")),
+            _ => Err(Refusal::from_wire(
+                "conflict",
+                409,
+                "changed meanwhile",
+                None,
+            )),
         }
     }
 
@@ -162,13 +167,19 @@ impl Records {
             Outcome::Done(done) if done.replayed => {
                 let all = self.of_type(JOB).await?;
                 let old = all.iter().find(|o| o.envelope.id == done.head.object);
-                let old =
-                    old.ok_or_else(|| Refusal::of("conflict", 409, "this step already ran"))?;
+                let old = old.ok_or_else(|| {
+                    Refusal::from_wire("conflict", 409, "this step already ran", None)
+                })?;
                 Ok(Some(job(old)?.id))
             }
             Outcome::Done(_) => Ok(None),
             Outcome::StepReused { .. } => Err(refusal_of(&step_reused())),
-            _ => Err(Refusal::of("conflict", 409, "changed meanwhile")),
+            _ => Err(Refusal::from_wire(
+                "conflict",
+                409,
+                "changed meanwhile",
+                None,
+            )),
         }
     }
 

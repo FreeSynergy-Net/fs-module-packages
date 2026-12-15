@@ -41,7 +41,7 @@ async fn ask(on: Arc<dyn OsObject>, who: Context, name: PackageName) -> Result<P
     let at = Utc::from_millis(i64::try_from(since.as_millis()).unwrap_or(i64::MAX));
     tokio::task::spawn_blocking(move || Desk::presence(on.as_ref(), &name, &who, at))
         .await
-        .map_err(|e| Refusal::of("internal", 500, &e.to_string()))
+        .map_err(|e| Refusal::from_wire("internal", 500, &e.to_string(), None))
 }
 
 /// The row of a record: the version the system names, and whether it is the one this module put there.
@@ -125,7 +125,7 @@ fn window<'a, T>(all: &'a [T], query: &PageQuery) -> Result<(&'a [T], String), R
         query
             .cursor
             .parse()
-            .map_err(|_| Refusal::of("bad-arguments", 400, "not a cursor"))?
+            .map_err(|_| Refusal::from_wire("bad-arguments", 400, "not a cursor", None))?
     };
     let most = match usize::try_from(query.limit) {
         Ok(0) | Err(_) => PAGE,
@@ -189,7 +189,12 @@ impl Drawn for Rows {
                     }
                     Ok(page(views, next, all.len()))
                 }
-                _ => Err(Refusal::of("unknown-scope", 404, "package or job")),
+                _ => Err(Refusal::from_wire(
+                    "unknown-scope",
+                    404,
+                    "package or job",
+                    None,
+                )),
             }
         })
     }

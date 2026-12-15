@@ -207,7 +207,7 @@ impl SystemFormat for Format {
     fn state(&self, name: &PackageName) -> Result<State, Refusal> {
         let facts = self.0.get();
         if facts.unknown {
-            return Err(Refusal::of("internal", 500, "cannot be asked"));
+            return Err(Refusal::from_wire("internal", 500, "cannot be asked", None));
         }
         Ok(facts
             .installed

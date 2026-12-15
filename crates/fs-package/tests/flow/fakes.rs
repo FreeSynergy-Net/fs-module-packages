@@ -6,7 +6,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use fs_kernel_catalogs::registry::Keyed;
-use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_signing::{
+    Digest, Fingerprint, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest,
+};
 use fs_package::{Fetch, FetchError, Watch};
 
 /// What lies behind the addresses; remembers what was asked and where it was written.
@@ -100,7 +102,12 @@ impl Verifier for Check {
             _ => request.digest.clone(),
         };
         let name = Named(self.vouch_as.unwrap_or(SignatureKind::OPENPGP_DETACHED));
-        Ok(Verified::by(&name, digest, "AB12".to_owned()).unwrap())
+        Ok(Verified::by(
+            &name,
+            digest,
+            Fingerprint::parse("abcdefabcdefabcdefabcdefabcdefabcdefabcd").unwrap(),
+        )
+        .unwrap())
     }
 }
 
