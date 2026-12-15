@@ -15,7 +15,9 @@ use fs_kernel_catalogs::software::{
     TrustName, Version,
 };
 use fs_kernel_catalogs::{Line, Seen, SourceId};
-use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_signing::{
+    Digest, Fingerprint, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest,
+};
 use fs_lib_package_command::{Native, Prepared, State, SystemFormat};
 use fs_package::{Fetch, FetchError, Shelf, Watch};
 use fs_package_service::OsObject;
@@ -180,7 +182,12 @@ impl Keyed for Check {
 
 impl Verifier for Check {
     fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
-        Verified::by(self, request.digest.clone(), "TEST".into()).ok_or(VerifyError::Missing)
+        Verified::by(
+            self,
+            request.digest.clone(),
+            Fingerprint::parse("0123456789abcdef0123456789abcdef01234567").unwrap(),
+        )
+        .ok_or(VerifyError::Missing)
     }
 }
 

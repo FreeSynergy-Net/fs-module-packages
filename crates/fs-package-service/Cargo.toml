@@ -24,8 +24,9 @@ fs-kernel-catalogs = { version = "0.7.0", registry = "freesynergy", features = [
 fs-kernel-registry = { version = "0.7.0", registry = "freesynergy" }
 fs-kernel-signing = { version = "0.7.0", registry = "freesynergy", features = ["measure"] }
 # The OS object of the format rpm and the signature check, behind our own traits.
-fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "3cb61bab0543cbf59f2d9e8780a07ff488d41357" }
-fs-signing-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-signing-openpgp", rev = "b485fb24af17f1284d20176695d845bfdbd92569" }
+# DEV-ONLY: the three git revs below are the 0.7.0 ports (unreviewed/pin-070 of each repo); replaced by registry versions once released.
+fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "db678d07f758c759f30de8d1627fef9f4e6e1f4a" }
+fs-signing-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-signing-openpgp", rev = "182464f787cca554540e52013c947a68830ac585" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
 fs-rpc = { version = "0.7.0", registry = "freesynergy" }
 fs-kernel-rights = { version = "0.7.0", registry = "freesynergy" }
@@ -57,8 +58,10 @@ fs-components-words = { git = "https://github.com/FreeSynergy-Net/fs-kernel-comp
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "macros"] }
 # The real command door of a package backend over a pretended system: no test starts a program.
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "901055c8522e0f4478897d9f33425a2da0b9e635" }
+# DEV-ONLY: 0.7.0 port (unreviewed/pin-070).
+fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "dff944d6f99fcd27b0d800cb7041ab4c31044e55" }
 # The real module catalog behind its door, for the end-to-end test over the read link.
 fs-catalog-service = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "ba81bbe0da52a55e37bcc267fb31d19d1b6fa3b5" }
-fs-catalog-appstream = { git = "https://github.com/FreeSynergy-Net/fs-catalog-appstream", rev = "7bd711ef4d559c40d01b6f1b27fbc35e6e96f3c5" }
+# DEV-ONLY: 0.7.0 port (unreviewed/pin-070).
+fs-catalog-appstream = { git = "https://github.com/FreeSynergy-Net/fs-catalog-appstream", rev = "885015900ad7688a18f525980ca6325362b13771" }
 fs-module-catalog = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "ba81bbe0da52a55e37bcc267fb31d19d1b6fa3b5" }

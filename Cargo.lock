@@ -1409,11 +1409,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-catalog-appstream"
+version = "0.2.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-catalog-appstream?rev=885015900ad7688a18f525980ca6325362b13771#885015900ad7688a18f525980ca6325362b13771"
+dependencies = [
+ "fs-kernel-catalogs 0.7.0",
+ "fs-kernel-signing 0.7.0",
+ "fs-lib-appstream",
+ "fs-types",
+ "quick-xml",
+ "rpm-version",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "fs-catalog-service"
 version = "0.2.3"
 source = "git+https://github.com/FreeSynergy-Net/fs-module-catalog?rev=ba81bbe0da52a55e37bcc267fb31d19d1b6fa3b5#ba81bbe0da52a55e37bcc267fb31d19d1b6fa3b5"
 dependencies = [
- "fs-catalog-appstream",
+ "fs-catalog-appstream 0.1.0",
  "fs-interfaces 0.6.19",
  "fs-kernel-catalogs 0.6.19",
  "fs-kernel-registry 0.6.19",
@@ -1749,12 +1763,12 @@ dependencies = [
 
 [[package]]
 name = "fs-lib-package-command"
-version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=901055c8522e0f4478897d9f33425a2da0b9e635#901055c8522e0f4478897d9f33425a2da0b9e635"
+version = "0.2.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=dff944d6f99fcd27b0d800cb7041ab4c31044e55#dff944d6f99fcd27b0d800cb7041ab4c31044e55"
 dependencies = [
- "fs-interfaces 0.6.19",
- "fs-kernel-catalogs 0.6.19",
- "fs-kernel-signing 0.6.19",
+ "fs-interfaces 0.7.0",
+ "fs-kernel-catalogs 0.7.0",
+ "fs-kernel-signing 0.7.0",
 ]
 
 [[package]]
@@ -1800,7 +1814,7 @@ dependencies = [
  "fs-kernel-catalogs 0.6.19",
  "fs-kernel-registry 0.6.19",
  "fs-kernel-signing 0.6.19",
- "fs-signing-openpgp",
+ "fs-signing-openpgp 0.1.0",
  "gix",
  "percent-encoding",
  "serde",
@@ -1843,12 +1857,12 @@ dependencies = [
 
 [[package]]
 name = "fs-os-rpm"
-version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-os-rpm?rev=3cb61bab0543cbf59f2d9e8780a07ff488d41357#3cb61bab0543cbf59f2d9e8780a07ff488d41357"
+version = "0.2.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-os-rpm?rev=db678d07f758c759f30de8d1627fef9f4e6e1f4a#db678d07f758c759f30de8d1627fef9f4e6e1f4a"
 dependencies = [
- "fs-interfaces 0.6.19",
- "fs-kernel-catalogs 0.6.19",
- "fs-kernel-signing 0.6.19",
+ "fs-interfaces 0.7.0",
+ "fs-kernel-catalogs 0.7.0",
+ "fs-kernel-signing 0.7.0",
  "fs-lib-package-command",
  "fs-lib-system-program",
 ]
@@ -1868,7 +1882,7 @@ dependencies = [
 name = "fs-package-service"
 version = "0.1.2"
 dependencies = [
- "fs-catalog-appstream",
+ "fs-catalog-appstream 0.2.0",
  "fs-catalog-service",
  "fs-components-mf2",
  "fs-components-words",
@@ -1887,7 +1901,7 @@ dependencies = [
  "fs-package",
  "fs-person-service 0.7.0",
  "fs-rpc 0.7.0",
- "fs-signing-openpgp",
+ "fs-signing-openpgp 0.2.0",
  "fs-texts-pack",
  "fs-types",
  "os-release",
@@ -2047,6 +2061,18 @@ dependencies = [
  "fs-kernel-registry 0.6.19",
  "fs-kernel-signing 0.6.19",
  "fs-lib-signature",
+]
+
+[[package]]
+name = "fs-signing-openpgp"
+version = "0.2.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-signing-openpgp?rev=182464f787cca554540e52013c947a68830ac585#182464f787cca554540e52013c947a68830ac585"
+dependencies = [
+ "fs-kernel-catalogs 0.7.0",
+ "fs-kernel-registry 0.7.0",
+ "fs-kernel-signing 0.7.0",
+ "fs-lib-signature",
+ "pgp",
 ]
 
 [[package]]

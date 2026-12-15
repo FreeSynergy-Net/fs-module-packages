@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as SyncMutex, MutexGuard, PoisonError};
 
+use crate::keys::{command_key, package_kind};
 use fs_interfaces::module::{Applied, Context, Refusal};
 use fs_interfaces::object::{ARG_DIGEST, ARG_VERSION, Command, PACKAGE_STATE, Presence};
 use fs_kernel_catalogs::registry::Keyed as _;
@@ -17,7 +18,6 @@ use fs_package::{
     Shelf, Stop,
 };
 use fs_types::Utc;
-use fs_types::contract_name::{CheckedName as _, CommandKey, KindName};
 use tokio::sync::Mutex;
 
 use crate::jobs::{JobId, Stoppable};
@@ -72,7 +72,7 @@ pub(crate) async fn blocking<T: Send + 'static>(
 pub(crate) fn reason(code: &'static str, from: &Refusal) -> Stop {
     Reason::new(code)
         .with(from.kind().key())
-        .with(&from.detail())
+        .with(from.detail())
 }
 
 /// One command to one OS object, under the sender of the command that asked for it. Blocking.
@@ -297,14 +297,4 @@ pub(crate) fn needs_nothing(offer: &Offer) -> Result<(), Stop> {
     } else {
         Err(Reason::new("requires-not-resolved"))
     }
-}
-
-/// The kind the package commands are about.
-fn package_kind() -> KindName {
-    KindName::parse("Package").expect("a kind name")
-}
-
-/// A command key of the contract, checked once at the edge.
-fn command_key(text: &str) -> CommandKey {
-    CommandKey::parse(text).expect("a command key")
 }

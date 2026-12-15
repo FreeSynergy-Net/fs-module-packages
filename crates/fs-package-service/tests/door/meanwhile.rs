@@ -12,7 +12,7 @@ fn an_unknown_system_state_is_never_installed_over() {
             .send(command("package.install", NAME))
             .await
             .unwrap_err();
-        assert_eq!(refused.detail, "system-state-unknown");
+        assert_eq!(refused.detail(), "system-state-unknown");
         assert!(rows(link.as_ref(), "job").await.is_empty());
     });
     assert!(world.get().changes.is_empty());

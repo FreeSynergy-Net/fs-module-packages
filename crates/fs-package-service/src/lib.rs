@@ -20,6 +20,7 @@ mod desk;
 mod handlers;
 mod https;
 mod jobs;
+mod keys;
 #[cfg(feature = "maker")]
 mod maker;
 mod neighbour;

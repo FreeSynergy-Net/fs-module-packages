@@ -5,17 +5,20 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the refusal type of the contract
 #![allow(clippy::assert_is_empty)] // newer lint; the plain form says what is meant
 
+mod helpers;
 mod meanwhile;
 mod replay;
 mod world;
+pub use helpers::{command, rows};
 
+use fs_kernel_catalogs::registry::Keyed as _;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use fs_interfaces::module::{PageQuery, RecordView, Refusal};
+use fs_interfaces::module::{RecordView, Refusal};
+use fs_interfaces::object::Dispatch;
 use fs_interfaces::object::Router;
-use fs_interfaces::object::{Command, Dispatch};
 use fs_kernel_catalogs::software::Offers;
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Verifier;
@@ -79,17 +82,6 @@ fn person(world: &World, test: impl AsyncFnOnce(Box<dyn Dispatch>)) {
     run(world, Rc::new(world.clone()), OsUserIsPerson, test);
 }
 
-fn command(key: &str, record: &str) -> Command {
-    Command::new("Package", "Update", key).on(record)
-}
-
-async fn rows(link: &dyn Dispatch, scope: &str) -> Vec<RecordView> {
-    let mut query = PageQuery::default();
-    "rows@1.0.0".clone_into(&mut query.form);
-    scope.clone_into(&mut query.scope);
-    link.page("", query).await.unwrap().records
-}
-
 fn value<'a>(record: &'a RecordView, path: &str) -> &'a str {
     let found = record.values.iter().find(|v| v.path == path);
     found.map_or("", |v| v.text.as_str())
@@ -131,18 +123,18 @@ fn a_person_installs_updates_and_removes() {
             .send(command("package.install", NAME))
             .await
             .unwrap_err();
-        assert_eq!(twice.detail, "already-installed");
+        assert_eq!(twice.detail(), "already-installed");
         let same = link
             .send(command("package.update", NAME))
             .await
             .unwrap_err();
-        assert_eq!(same.detail, "refused no-downgrade not-newer");
+        assert_eq!(same.detail(), "refused no-downgrade not-newer");
         "0.9.0".clone_into(&mut world.get().offered);
         let older = link
             .send(command("package.update", NAME))
             .await
             .unwrap_err();
-        assert_eq!(older.detail, "refused no-downgrade not-newer");
+        assert_eq!(older.detail(), "refused no-downgrade not-newer");
         "2.0.0".clone_into(&mut world.get().offered);
         assert_eq!(job(link, "package.update").await.unwrap(), done());
         assert_eq!(job(link, "package.uninstall").await.unwrap(), done());
@@ -165,7 +157,11 @@ fn nothing_changes_while_it_runs_or_when_that_cannot_be_asked() {
             "2.0.0".clone_into(&mut world.get().offered);
             for key in ["package.update", "package.uninstall"] {
                 let refused = link.send(command(key, NAME)).await.unwrap_err();
-                assert!(refused.detail.starts_with("running"), "{}", refused.detail);
+                assert!(
+                    refused.detail().starts_with("running"),
+                    "{}",
+                    refused.detail()
+                );
             }
         });
         assert_eq!(world.get().changes, ["install tool 1.0.0"]);
@@ -197,13 +193,13 @@ fn only_what_this_module_installed_is_removed() {
     person(&world, async |link| {
         for key in ["package.uninstall", "package.update"] {
             let refused = link.send(command(key, NAME)).await.unwrap_err();
-            assert_eq!(refused.detail, "not-installed");
+            assert_eq!(refused.detail(), "not-installed");
         }
         let there = link
             .send(command("package.install", NAME))
             .await
             .unwrap_err();
-        assert_eq!(there.detail, "already-installed");
+        assert_eq!(there.detail(), "already-installed");
     });
     assert!(world.get().changes.is_empty());
 }
@@ -232,13 +228,13 @@ fn a_stopped_job_never_reaches_the_system() {
             .send(command("package.install", NAME))
             .await
             .unwrap_err();
-        assert_eq!(second.detail, "job-running");
+        assert_eq!(second.detail(), "job-running");
         link.send(command("job.cancel", &started.record))
             .await
             .unwrap();
         assert_eq!(ended(link, &started.record).await.0, "cancelled");
         let gone = link.send(command("job.cancel", &started.record)).await;
-        assert_eq!(gone.unwrap_err().status, 404);
+        assert_eq!(gone.unwrap_err().status().code(), 404);
     });
     assert!(world.get().changes.is_empty());
 }
@@ -252,9 +248,9 @@ fn what_is_not_built_or_not_asked_right_is_refused_without_a_job() {
             .send(command("package.install", NAME))
             .await
             .unwrap_err();
-        assert_eq!(refused.status, 501);
+        assert_eq!(refused.status().code(), 501);
         // The door keeps only word and status of a server-side refusal (fs-rpc 0.6.1); the reason goes to its log.
-        assert_eq!(refused.kind, "unsupported");
+        assert_eq!(refused.kind().key(), "unsupported");
         assert!(rows(link.as_ref(), "job").await.is_empty());
     });
     world.get().requires = true;
@@ -263,12 +259,12 @@ fn what_is_not_built_or_not_asked_right_is_refused_without_a_job() {
             .send(command("package.install", NAME))
             .await
             .unwrap_err();
-        assert_eq!(needs.detail, "requires-not-resolved");
+        assert_eq!(needs.detail(), "requires-not-resolved");
         for bad in [
             command("package.install", "../x"),
             command("package.install", NAME).arg("version", "1.0.0"),
         ] {
-            assert_eq!(link.send(bad).await.unwrap_err().status, 400);
+            assert_eq!(link.send(bad).await.unwrap_err().status().code(), 400);
         }
     });
     assert!(world.get().changes.is_empty());
@@ -285,7 +281,7 @@ fn a_bot_changes_nothing() {
             "job.cancel",
         ] {
             let refused = link.send(command(key, NAME)).await.unwrap_err();
-            assert_eq!(refused.status, 403, "{key}: {}", refused.detail);
+            assert_eq!(refused.status().code(), 403, "{key}: {}", refused.detail());
         }
     });
     assert!(world.get().changes.is_empty());

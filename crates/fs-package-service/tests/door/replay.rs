@@ -4,6 +4,7 @@
 
 use fs_interfaces::module::StepRef;
 use fs_interfaces::object::Command;
+use fs_types::contract_name::{CheckedName as _, KindName};
 
 use crate::world::{NAME, World};
 use crate::{command, done, ended, job, person, rows};
@@ -32,7 +33,7 @@ fn a_repeated_step_does_not_install_twice() {
         assert_eq!(ended(link, &second.record).await, done());
         // The step of the install for another request: refused, nothing removed.
         let other = link.send(stepped("package.uninstall", "2")).await;
-        assert_eq!(other.unwrap_err().status, 422);
+        assert_eq!(other.unwrap_err().status().code(), 422);
     });
     assert_eq!(
         world.get().changes,
@@ -66,7 +67,11 @@ async fn one(
     let mut query = fs_interfaces::module::PageQuery::default();
     "single-record@1.2.0".clone_into(&mut query.form);
     name.clone_into(&mut query.scope);
-    link.page("", query).await.unwrap().records.remove(0)
+    link.page(&KindName::parse("Package").unwrap(), query)
+        .await
+        .unwrap()
+        .records
+        .remove(0)
 }
 
 #[test]
@@ -79,7 +84,7 @@ fn an_absent_package_answers_absent_and_offers_install_only() {
         assert_eq!(row.may, ["package.install"]);
         for key in ["package.update", "package.uninstall"] {
             let refused = link.send(command(key, NAME)).await.unwrap_err();
-            assert_eq!(refused.detail, "not-installed");
+            assert_eq!(refused.detail(), "not-installed");
         }
         // The system has it but this module did not put it there: nothing is offered.
         world.get().installed.insert(NAME.into(), "1.0.0".into());
