@@ -7,16 +7,11 @@ use std::io::Write;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use fs_interfaces::module::{Applied, Refusal};
+use fs_interfaces::module::Applied;
 use fs_interfaces::object::{Host, Keyed, OsBackend, Reply, Stamped};
-use fs_kernel_catalogs::software::{
-    Artifact, Cell, DestinationId, Mirror, MirrorState, Offer, OfferRef, OfferReply, Offered,
-    Offers, OrderKey, PackageName, Provenance, Release, Released, SignatureRef, TargetId,
-    TrustName, Version,
-};
-use fs_kernel_catalogs::{Line, Seen, SourceId};
+use fs_kernel_catalogs::software::TargetId;
 use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
-use fs_lib_package_command::{Native, Prepared, State, SystemFormat};
+use fs_lib_package_command::{Bounds, Native};
 use fs_package::{Fetch, FetchError, Shelf, Watch};
 use fs_package_service::OsObject;
 
@@ -55,6 +50,23 @@ pub struct Facts {
     pub asked: usize,
     /// The signature check says no.
     pub bad_signature: bool,
+    /// The signature check says no to the file of this package.
+    pub bad_signature_of: Option<&'static str>,
+    /// What the catalog says the program requires.
+    pub wants: Vec<Want>,
+    /// The other entries of the catalog, by name.
+    pub others: BTreeMap<&'static str, Other>,
+    /// From this read on the program requires this too.
+    pub wants_more_at: Option<(usize, &'static str)>,
+    /// What installed packages provide beside their own names.
+    pub provided: Vec<&'static str>,
+    /// What the program's file provides.
+    pub provides: Vec<&'static str>,
+    /// Every run of the package manager, with what it was given.
+    pub runs: Vec<Vec<String>>,
+    /// The commit waits until the test lets it go.
+    pub hold_commit: bool,
+    pub committing: bool,
 }
 
 #[derive(Clone, Default)]
@@ -72,60 +84,8 @@ impl World {
         self.0.lock().unwrap()
     }
 
-    pub fn file(version: &str) -> Vec<u8> {
-        format!("{NAME}|{version}").into_bytes()
-    }
-}
-
-impl Offers for World {
-    fn offer<'a>(&'a self, asked: &'a OfferRef) -> OfferReply<'a> {
-        let name = asked.package();
-        let mut state = self.get();
-        state.reads += 1;
-        if let Some((from, version)) = state.changes_at
-            && state.reads >= from
-        {
-            version.clone_into(&mut state.offered);
-        }
-        let version = Release::new(&state.offered).unwrap();
-        let bytes = Self::file(&state.offered);
-        let artifact = Artifact {
-            cell: Cell {
-                package: name.clone(),
-                version: version.clone(),
-                target: TargetId::parse(TARGET).unwrap(),
-            },
-            digest: Digest::of(&bytes),
-            size: bytes.len() as u64,
-            installed_size: None,
-            signature: Some(SignatureRef {
-                kind: SignatureKind::new(SignatureKind::OPENPGP_DETACHED).unwrap(),
-                url: Some(SIGNATURE.to_owned()),
-            }),
-            mirrors: vec![Mirror {
-                destination: DestinationId(String::new()),
-                url: format!("https://example.org/{}", state.offered),
-                state: MirrorState::Live,
-            }],
-        };
-        let mut release = Released::new(version);
-        release.artifacts = vec![artifact];
-        let mut offer = Offer::new(name.clone(), Line::default());
-        offer.releases = vec![release];
-        if state.requires {
-            offer
-                .properties
-                .insert("requires/id".to_owned(), "other".to_owned());
-        }
-        let source = SourceId("reference".to_owned());
-        let accepted = Seen {
-            serial: 1,
-            digest: Digest::of(b"catalog"),
-        };
-        let vouched = vec![TrustName::new("test").unwrap()];
-        let from = Provenance::new(source, accepted, vouched);
-        let offered = Offered::new(offer, OrderKey::new("appstream").unwrap(), from);
-        Box::pin(std::future::ready(Ok(offered)))
+    pub fn file(name: &str, version: &str) -> Vec<u8> {
+        format!("{name}|{version}").into_bytes()
     }
 }
 
@@ -168,7 +128,9 @@ impl Fetch for Net {
         let bytes = if url == SIGNATURE {
             b"good".to_vec()
         } else {
-            World::file(url.rsplit('/').next().unwrap())
+            let mut parts = url.rsplit('/');
+            let version = parts.next().unwrap();
+            World::file(parts.next().unwrap(), version)
         };
         into.write_all(&bytes)
             .map_err(|e| FetchError::Failed(e.to_string()))
@@ -185,63 +147,31 @@ impl Keyed for Check {
 
 impl Verifier for Check {
     fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
-        if self.0.get().bad_signature {
+        let state = self.0.get();
+        let spoiled = state.bad_signature_of.is_some_and(|name| {
+            state
+                .others
+                .get(name)
+                .is_some_and(|o| Digest::of(&World::file(name, o.version)) == *request.digest)
+        });
+        if state.bad_signature || spoiled {
             return Err(VerifyError::Missing);
         }
         Verified::by(self, request.digest.clone(), "TEST".into()).ok_or(VerifyError::Missing)
     }
 }
 
-struct Format(World);
-
-struct File(World, String);
-
-impl Prepared for File {
-    fn holds(&self) -> Result<(String, Option<Version>), Refusal> {
-        let (name, version) = self.1.split_once('|').unwrap();
-        Ok((name.to_owned(), Version::parse(version)))
-    }
-
-    fn install(&self) -> Result<(), Refusal> {
-        let (name, version) = self.1.split_once('|').unwrap();
-        let mut state = self.0.get();
-        state.installed.insert(name.into(), version.into());
-        state.changes.push(format!("install {name} {version}"));
-        Ok(())
-    }
-}
-
-impl SystemFormat for Format {
-    fn state(&self, name: &PackageName) -> Result<State, Refusal> {
-        let facts = self.0.get();
-        if facts.unknown {
-            return Err(Refusal::of("internal", 500, "cannot be asked"));
-        }
-        Ok(facts
-            .installed
-            .get(name.as_str())
-            .map_or(State::Absent, |v| State::Present(Version::parse(v))))
-    }
-
-    fn prepare<'a>(
-        &'a self,
-        _: &PackageName,
-        bytes: &[u8],
-    ) -> Result<Box<dyn Prepared + 'a>, Refusal> {
-        let text = String::from_utf8(bytes.to_vec()).unwrap();
-        Ok(Box::new(File(self.0.clone(), text)))
-    }
-
-    fn remove(&self, name: &PackageName) -> Result<(), Refusal> {
-        let mut state = self.0.get();
-        state.installed.remove(name.as_str());
-        state.changes.push(format!("remove {}", name.as_str()));
-        Ok(())
-    }
-}
-
+#[path = "entries.rs"]
+mod entries;
+#[path = "format.rs"]
+mod format;
 #[path = "needs_fake.rs"]
 mod needs_fake;
+#[path = "offers.rs"]
+mod offers;
+
+pub use entries::{Other, Want};
+use format::Format;
 
 pub struct Machine {
     pub world: World,
@@ -252,7 +182,13 @@ impl Machine {
     pub fn new(world: &World, shelf: &Shelf) -> Self {
         Self {
             world: world.clone(),
-            native: Native::new(Format(world.clone()), Arc::new(shelf.clone())),
+            native: Native::new(Format(world.clone()), Arc::new(shelf.clone())).collecting(
+                Bounds {
+                    packages: 8,
+                    open: 8,
+                    seconds: 600,
+                },
+            ),
         }
     }
 }
@@ -279,6 +215,12 @@ impl OsBackend for Machine {
                 let mut answer = Applied::default();
                 answer.text = self.world.get().running.unwrap_or("unknown").into();
                 return Ok(answer);
+            }
+            if sent.command().what.command == "package.commit" && self.world.get().hold_commit {
+                self.world.get().committing = true;
+                while self.world.get().hold_commit {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
             }
             fs_lib_package_command::run(&self.native, sent)
         })

@@ -4,7 +4,7 @@
 - [ ] PK-10b `package.running` served by fs-lib-package-command / fs-os-rpm (process list in fs-lib-system-program); until then update and removal refuse
 - [ ] PK-10c The os door reads `version` as text of `software::Release` (fs-lib-package-command still parses `MAJOR.MINOR.PATCH`)
 - [x] 2026-12-08 PK-10d `package.state` of the contract (fs-kernel-interfaces `unreviewed/os-package-state`): serve it in fs-lib-package-command / fs-os-rpm, then the module's `OsObject::presence` and its `Presence` give way to the contract's; until then the rpm object never says absent and a first install refuses
-- [ ] PK-10e Transactions and `Offer::requires` (after TX-4, TX-7, RQ-1b); until then an offer with requirements is refused
+- [x] 2026-12-16 PK-10e Transactions and `Offer::requires` (after TX-4, TX-7, RQ-1b); until then an offer with requirements is refused
 - [ ] PK-10f `verify`, `owner`, `relink`, `auto`; import of `installed.toml`, `updates.toml`; source name in the command
 - [ ] PK-10g A VersionOrder of the catalog's standard instead of the strict one; settings profile for limits and kinds
 - [ ] PK-10h Texts for the labels and reason keys
@@ -17,3 +17,6 @@
 - [ ] CO-5c The os door gets a version of `MAJOR.MINOR.PATCH` only from `package.state`; a distribution version reads as unknown and blocks the update
 - [ ] L-2a `may` ignores the caller: an AI/bot seat sees install offered though the door refuses it; compute `may` with the caller's rights, here and in `offered_on`
 - [ ] L-2b The `not-ours` version is a machine fact that AI seats can see; same card as L-2a (what a seat may see follows its rights)
+- [ ] PK-10i Before removal is switched on (A4): `dnf remove` with `--no-autoremove`, show the full removal set first, refuse when something of ours outside the request is in it (fs-os-rpm and here)
+- [ ] PK-10j Updating a package whose catalog entry has requirements (refused now: `update-with-requirements`)
+- [ ] PK-10k The window shows the sentence `packages.why.<code>` for a refusal or a failed job, and `with` before the yes

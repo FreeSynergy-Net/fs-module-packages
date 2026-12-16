@@ -99,7 +99,9 @@ impl ModuleRead for PackagesCore {
 
     async fn page(&self, cx: &Context, query: PageQuery) -> Result<Page, Refusal> {
         let drawn = self.forms.served(&query.form).map_err(|p| refusal_of(&p))?;
-        drawn.page(&self.desk, cx, &query).await
+        drawn
+            .page(&self.desk, self.offers.as_ref(), cx, &query)
+            .await
     }
 
     async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {

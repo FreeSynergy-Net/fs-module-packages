@@ -9,7 +9,7 @@ use fs_kernel_catalogs::software::{OfferRef, Offered, Offers, PackageName};
 use fs_package::{Floor, Machine, Reason, Stop};
 use fs_types::Utc;
 
-use crate::desk::{Desk, blocking, needs_nothing, reason};
+use crate::desk::{Desk, blocking, reason};
 use crate::jobs::{Job, Stoppable, said};
 use crate::neighbour::no_offer;
 use crate::order;
@@ -17,6 +17,7 @@ use crate::placing::{
     Placing, absent, installed, not_running, presence, put, quiet, still_absent, still_older,
 };
 use crate::records::Installed;
+use crate::resolve;
 use crate::system::OsObject;
 
 /// What one job works with. The offers are not part of it: they are asked on the module's thread, never inside the
@@ -29,6 +30,16 @@ pub(crate) struct Order {
     pub(crate) who: Context,
     pub(crate) at: Utc,
     pub(crate) stop: Stoppable,
+}
+
+impl Order {
+    /// The same order about another package of its set.
+    pub(crate) fn about(&self, package: PackageName) -> Self {
+        Self {
+            package,
+            ..self.clone()
+        }
+    }
 }
 
 /// Pattern: Command - one change of one package. Its futures run on the module's thread.
@@ -75,7 +86,6 @@ pub(crate) async fn offer(offers: &dyn Offers, asked: &OfferRef) -> Result<Offer
     if !asked.accepts(&found) {
         return Err(Refusal::of("rejected", 409, "offer-of-another-package"));
     }
-    needs_nothing(found.offer()).map_err(|s| refused(&s))?;
     Ok(found)
 }
 
@@ -106,9 +116,11 @@ impl Action for Install {
     ) -> Later<'a, Result<(), Refusal>> {
         Box::pin(async move {
             let on = order.desk.preferred()?;
-            absent(order, on).await?;
+            absent(order, on.clone()).await?;
             let asked = OfferRef::any_source(order.package.clone());
-            offer(offers, &asked).await.map(|_| ())
+            let first = offer(offers, &asked).await?;
+            let along = resolve::required(order, offers, on, &first).await;
+            along.map(drop).map_err(|s| refused(&s))
         })
     }
 
@@ -133,14 +145,20 @@ impl Action for Install {
                 .await
                 .map_err(|r| reason("catalog", &r))?;
             job.from = Some(first.provenance().clone());
+            let along = resolve::required(order, offers, on.clone(), &first).await?;
+            // The job names every package before the first download.
+            job.with = resolve::names(&along);
+            let noted = order.desk.records.note(order.who.person(), job).await;
+            noted.map_err(|r| reason("job-not-recorded", &r))?;
             let to = Placing {
                 machine: Machine::new(on.targets()),
                 on,
                 key: self.key(),
                 activity: "Create",
                 before: still_absent,
+                came_with: None,
             };
-            put(order, offers, job, first, to).await
+            put(order, offers, job, first, along, to).await
         })
     }
 }
@@ -159,6 +177,10 @@ async fn newer(
     let found = offer(offers, &asked)
         .await
         .map_err(|r| reason("catalog", &r))?;
+    // An update that needs other packages is not built: refused, never done without them.
+    if !found.offer().requires.is_empty() || resolve::unread(&found) {
+        return Err(Reason::new("update-with-requirements"));
+    }
     let by = order::named(found.order()).ok_or_else(|| Reason::new("version-order-unknown"))?;
     let has = installed(&presence(order, on.clone()).await?)?;
     let machine = Machine::new(on.targets()).above(Floor::new(has, by));
@@ -204,9 +226,23 @@ impl Action for Update {
                 key: self.key(),
                 activity: "Update",
                 before: still_older,
+                came_with: record.came_with,
             };
-            put(order, offers, job, first, to).await
+            put(order, offers, job, first, Vec::new(), to).await
         })
+    }
+}
+
+/// `needed-by <program>`: the system would take every package that requires this one away with it.
+async fn not_needed(order: &Order) -> Result<(), Stop> {
+    let all = order.desk.records.installed().await;
+    let all = all.map_err(|r| reason("records", &r))?;
+    let needing = all
+        .iter()
+        .find(|r| r.name != order.package && r.requires.contains(&order.package));
+    match needing {
+        Some(by) => Err(Reason::new("needed-by").with(by.name.as_str())),
+        None => Ok(()),
     }
 }
 
@@ -226,6 +262,7 @@ impl Action for Uninstall {
     fn check<'a>(&'a self, order: &'a Order, _: &'a dyn Offers) -> Later<'a, Result<(), Refusal>> {
         Box::pin(async move {
             let (_, on) = own(order).await?;
+            not_needed(order).await.map_err(|s| refused(&s))?;
             quiet(order, on).await.map_err(|s| refused(&s))
         })
     }
@@ -238,6 +275,7 @@ impl Action for Uninstall {
     ) -> Later<'a, Result<(), Stop>> {
         Box::pin(async move {
             let (_, on) = own(order).await.map_err(|r| reason("refused", &r))?;
+            not_needed(order).await?;
             let at = order.clone();
             blocking(move || {
                 not_running(&at, on.as_ref())?;

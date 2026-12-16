@@ -57,9 +57,9 @@ struct File(Mutex<BTreeMap<String, (u64, &'static str)>>);
 impl File {
     fn text(&self, source: &str) -> Option<(u64, String)> {
         let (serial, version) = *self.0.lock().unwrap().get(source)?;
-        let bytes = World::file(version);
+        let bytes = World::file(NAME, version);
         let text = format!(
-            r#"<?xml version="1.0" encoding="UTF-8"?><components version="1.0" origin="t" fs-serial="{serial}"><component type="desktop-application"><id>{NAME}</id><name>{NAME}</name><summary>s</summary><releases><release version="{version}"><artifacts><artifact type="binary" platform="x86_64-linux-gnu" fs-format="rpm" fs-signature="{SIGNATURE}"><location>https://example.org/{version}</location><checksum type="sha256">{}</checksum><size type="download">{}</size></artifact></artifacts></release></releases><custom><value key="fs:kind">program</value></custom></component></components>"#,
+            r#"<?xml version="1.0" encoding="UTF-8"?><components version="1.0" origin="t" fs-serial="{serial}"><component type="desktop-application"><id>{NAME}</id><name>{NAME}</name><summary>s</summary><releases><release version="{version}"><artifacts><artifact type="binary" platform="x86_64-linux-gnu" fs-format="rpm" fs-signature="{SIGNATURE}"><location>https://example.org/{NAME}/{version}</location><checksum type="sha256">{}</checksum><size type="download">{}</size></artifact></artifacts></release></releases><custom><value key="fs:kind">program</value></custom></component></components>"#,
             Digest::of(&bytes).as_str(),
             bytes.len()
         );

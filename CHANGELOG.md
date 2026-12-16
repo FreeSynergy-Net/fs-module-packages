@@ -2,6 +2,17 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## Unreleased
+
+### English
+
+- Installing a program that needs other packages: everything the catalog's `requires` names (components only, from the same source, at most 8 packages) is checked like a single install and handed to `dnf` in ONE run with one password question. All files pass signature and hash before the system reads any of them; if one thing is not as it must be, nothing changes. The page of the package and the job name what comes along. A connection that ends before the run changes nothing.
+- Changed (behaviour): while the module installs, our own package channel is switched off for that `dnf` run and no weak dependencies are taken. What a file requires of ours must be installed or be part of the run, in the asked version (`needs <name>`, `needs-newer <name>`, `needs-rich`, `requires-unknown`); `freesynergy-form-source` and every other capability counts with what installed packages and the files of the run provide.
+- Changed (behaviour): a component that an installed program requires is not removed (`needed-by <program>`).
+- A limit: updating a package whose catalog entry has requirements is refused (`update-with-requirements`). This also means an installed 0.2.0 refuses to update `fs-module-packages` itself once its catalog entry has requirements, so that one update goes through `dnf`.
+- A limit: the catalog has to fill `Offer::requires` (fs-catalog-appstream after 0.2.0, taken by the module catalog). An offer that only carries the old property is refused (`requires-not-resolved`).
+- AI help: written with Claude (Sonnet 5.5).
+
 ## 0.2.0
 
 ### English

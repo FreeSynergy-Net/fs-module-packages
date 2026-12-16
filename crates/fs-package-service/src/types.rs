@@ -28,12 +28,12 @@ pub fn type_registry() -> TypeRegistry {
         described(
             "Package",
             "AppStream",
-            &["label", "version", "state", "system"],
+            &["label", "version", "state", "system", "with"],
         ),
         described(
             "PackageJob",
             "ActivityStreams 2.0",
-            &["label", "command", "state", "reason"],
+            &["label", "command", "state", "reason", "with"],
         ),
     ] {
         all.add(one).expect("two different types");

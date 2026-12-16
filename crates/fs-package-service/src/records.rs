@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use fs_interfaces::module::Refusal;
-use fs_kernel_catalogs::software::{PackageName, Provenance, Release, TrustName};
-use fs_kernel_catalogs::{Seen, SourceId};
+use fs_kernel_catalogs::SourceId;
+use fs_kernel_catalogs::software::{PackageName, Release};
 use fs_kernel_service_kit::refusal::{refusal_of, step_reused};
 use fs_kernel_signing::Digest;
 use fs_objects::{By, Envelope, Outcome, Query, Store, StoredObject, TursoStore, Write};
@@ -12,16 +12,17 @@ use fs_types::{BasicValue as _, PersonRef};
 use serde_json::json;
 
 use crate::jobs::{Job, JobId, Progress};
+use crate::stored::{job, job_content};
 
 const PACKAGE: &str = "fs:InstalledPackage";
-const JOB: &str = "fs:PackageJob";
+pub(crate) const JOB: &str = "fs:PackageJob";
 const MEDIA_TYPE: &str = "application/activity+json";
 /// A list that reaches this is refused, never cut.
 const MOST: usize = 5000;
 /// Finished jobs that are kept.
 const KEPT_JOBS: usize = 100;
 
-fn broken(why: impl std::fmt::Display) -> Refusal {
+pub(crate) fn broken(why: impl std::fmt::Display) -> Refusal {
     Refusal::of("internal", 500, &why.to_string())
 }
 
@@ -37,6 +38,10 @@ pub(crate) struct Installed {
     pub(crate) signer: String,
     /// The catalog source it came from: an update asks that one only.
     pub(crate) source: SourceId,
+    /// The program it was installed along with; `None`: a person asked for this one.
+    pub(crate) came_with: Option<PackageName>,
+    /// What its offer required: while this record stands, none of these is removed.
+    pub(crate) requires: Vec<PackageName>,
 }
 
 /// The records over one store.
@@ -116,7 +121,7 @@ impl Records {
     }
 
     pub(crate) async fn keep(&self, by: &PersonRef, it: &Installed) -> Result<(), Refusal> {
-        let content = json!({
+        let mut content = json!({
             "type": PACKAGE,
             "name": it.name.as_str(),
             "fs:version": it.version.as_str(),
@@ -124,7 +129,11 @@ impl Records {
             "fs:digest": it.digest.as_str(),
             "fs:signer": it.signer,
             "fs:source": it.source.0,
+            "fs:requires": names_content(&it.requires),
         });
+        if let Some(program) = &it.came_with {
+            content["fs:cameWith"] = json!(program.as_str());
+        }
         self.put(by, PACKAGE, it.name.as_str(), content).await
     }
 
@@ -199,36 +208,30 @@ impl Records {
     }
 }
 
-/// A job as its `ActivityStreams` 2 object.
-fn job_content(it: &Job) -> serde_json::Value {
-    let mut content = json!({
-        "type": JOB,
-        "name": it.id.0,
-        "fs:package": it.package.as_str(),
-        "fs:command": it.command,
-        "fs:state": it.progress.word(),
-        "fs:reason": it.progress.reason(),
-    });
-    if let Some(from) = &it.from {
-        let vouched: Vec<&str> = from.vouched().iter().map(TrustName::as_str).collect();
-        content["fs:from"] = json!({
-            "fs:source": from.source().0,
-            "fs:serial": from.accepted().serial,
-            "fs:catalog": from.accepted().digest.as_str(),
-            "fs:vouched": vouched,
-        });
-    }
-    content
-}
-
-fn text<'a>(object: &'a StoredObject, key: &str) -> Result<&'a str, Refusal> {
+pub(crate) fn text<'a>(object: &'a StoredObject, key: &str) -> Result<&'a str, Refusal> {
     object.content[key]
         .as_str()
         .ok_or_else(|| broken(format!("a record without {key}")))
 }
 
-fn named(object: &StoredObject, key: &str) -> Result<PackageName, Refusal> {
+pub(crate) fn named(object: &StoredObject, key: &str) -> Result<PackageName, Refusal> {
     PackageName::new(text(object, key)?).ok_or_else(|| broken("a record with a bad package name"))
+}
+
+pub(crate) fn names_content(names: &[PackageName]) -> Vec<&str> {
+    names.iter().map(PackageName::as_str).collect()
+}
+
+/// A list of package names; a record from before this field has none.
+pub(crate) fn names(object: &StoredObject, key: &str) -> Result<Vec<PackageName>, Refusal> {
+    let Some(list) = object.content.get(key) else {
+        return Ok(Vec::new());
+    };
+    let bad = || broken("a record with a bad list of packages");
+    let list = list.as_array().ok_or_else(bad)?;
+    list.iter()
+        .map(|n| n.as_str().and_then(PackageName::new).ok_or_else(bad))
+        .collect()
 }
 
 fn package(object: &StoredObject) -> Result<Installed, Refusal> {
@@ -241,31 +244,11 @@ fn package(object: &StoredObject) -> Result<Installed, Refusal> {
             .map_err(|_| broken("a record with a bad digest"))?,
         signer: text(object, "fs:signer")?.to_owned(),
         source: SourceId(text(object, "fs:source")?.to_owned()),
+        came_with: object
+            .content
+            .get("fs:cameWith")
+            .map(|_| named(object, "fs:cameWith"))
+            .transpose()?,
+        requires: names(object, "fs:requires")?,
     })
-}
-
-fn job(object: &StoredObject) -> Result<Job, Refusal> {
-    Ok(Job {
-        id: JobId(text(object, "name")?.to_owned()),
-        package: named(object, "fs:package")?,
-        command: text(object, "fs:command")?.to_owned(),
-        progress: Progress::read(text(object, "fs:state")?, text(object, "fs:reason")?),
-        from: object.content.get("fs:from").map(provenance).transpose()?,
-    })
-}
-
-fn provenance(from: &serde_json::Value) -> Result<Provenance, Refusal> {
-    let bad = || broken("a job with a bad provenance");
-    let text = |key: &str| from[key].as_str().ok_or_else(bad);
-    let names = from["fs:vouched"].as_array().ok_or_else(bad)?;
-    let vouched = names
-        .iter()
-        .map(|n| n.as_str().and_then(TrustName::new).ok_or_else(bad))
-        .collect::<Result<Vec<_>, _>>()?;
-    let accepted = Seen {
-        serial: from["fs:serial"].as_u64().ok_or_else(bad)?,
-        digest: Digest::parse(text("fs:catalog")?).map_err(|_| bad())?,
-    };
-    let source = SourceId(text("fs:source")?.to_owned());
-    Ok(Provenance::new(source, accepted, vouched))
 }

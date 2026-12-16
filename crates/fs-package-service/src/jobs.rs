@@ -72,6 +72,8 @@ pub(crate) struct Job {
     pub(crate) progress: Progress,
     /// Where the offer came from, once the catalog answered. For audit; it proves nothing.
     pub(crate) from: Option<Provenance>,
+    /// The packages installed along with it, known once the catalog answered.
+    pub(crate) with: Vec<PackageName>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

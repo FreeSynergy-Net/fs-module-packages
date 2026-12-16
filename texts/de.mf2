@@ -11,3 +11,15 @@ packages.cmd.package-install = Installieren
 packages.cmd.package-update = Aktualisieren
 packages.cmd.package-uninstall = Entfernen
 packages.cmd.job-cancel = Auftrag abbrechen
+packages.with = Installiert auch
+# Why a job or a command was refused: the reason is `code name ...`, the code selects the sentence.
+packages.why.needs = Zuerst { $name } installieren.
+packages.why.needs-newer = Zuerst { $name } aktualisieren, dann erneut versuchen.
+packages.why.needs-rich = Dieses Paket hat eine Bedingung, die nicht geprüft werden kann: { $name }
+packages.why.required-not-found = { $name } wird gebraucht, der Katalog bietet es aber nicht an.
+packages.why.required-not-offered = { $name } wird gebraucht, aber für diesen Rechner gibt es keine passende Version.
+packages.why.required-other-kind = { $name } wird verlangt, ist aber keine Komponente.
+packages.why.too-many-required = Zu viele Pakete wären nötig (abgebrochen bei { $name }).
+packages.why.needed-by = { $name } braucht dieses Paket. Zuerst das Programm entfernen.
+packages.why.update-with-requirements = Diese Aktualisierung braucht weitere Pakete. Das geht noch nicht.
+packages.why.requires-not-resolved = Es ist nicht bekannt, was dieses Paket braucht.

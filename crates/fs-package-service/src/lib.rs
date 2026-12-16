@@ -7,7 +7,7 @@
 //! built from `fs_package::Ready` and from nothing else.
 //!
 //! Not here: catalogs (the module catalog; see [`offers_of`]), package formats and system programs (the OS objects behind
-//! [`OsObject`]), transactions (waits for TX-4 and TX-7).
+//! [`OsObject`]).
 //!
 //! Pattern: Facade - this file only declares modules and re-exports.
 #![deny(missing_docs)]
@@ -28,8 +28,11 @@ mod order;
 mod pages;
 mod placing;
 mod records;
+mod resolve;
 mod rpm;
 mod start;
+mod stored;
+mod switch;
 mod system;
 mod types;
 

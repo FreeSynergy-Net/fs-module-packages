@@ -93,6 +93,7 @@ impl Handler<Unit> for Change {
                 command: self.0.key().to_owned(),
                 progress: Progress::Running,
                 from: None,
+                with: Vec::new(),
             };
             match order.desk.records.open(&by, &job).await {
                 Ok(None) => {}

@@ -5,29 +5,26 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the refusal type of the contract
 #![allow(clippy::assert_is_empty)] // newer lint; the plain form says what is meant
 
+mod harness;
 mod meanwhile;
 mod needs;
 mod replay;
+mod set;
+mod set_needs;
 mod world;
 
 use std::rc::Rc;
-use std::sync::Arc;
 use std::time::Duration;
 
 use fs_interfaces::module::{PageQuery, RecordView, Refusal};
 use fs_interfaces::object::Router;
 use fs_interfaces::object::{Command, Dispatch};
-use fs_kernel_catalogs::software::Offers;
-use fs_kernel_registry::Registry;
-use fs_kernel_signing::Verifier;
-use fs_objects::{OpenOptions, TursoStore};
-use fs_package::{Fetch, Shelf, ShelfLimits};
-use fs_package_service::{Desk, DeskParts, PackagesCore, Records, offers_of};
-use fs_rpc::handled::Handled;
-use fs_rpc::{ActorOfConnection, AllBots, Caller, Guarded, OsUserIsPerson, Start, own_user_id};
+use fs_package_service::offers_of;
+use fs_rpc::{AllBots, OsUserIsPerson};
 use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
-use world::{Check, Machine, NAME, Net, World};
+use harness::{connections, run};
+use world::{NAME, World};
 
 fn me() -> PersonRef {
     PersonRef {
@@ -35,45 +32,6 @@ fn me() -> PersonRef {
         art: PersonArt::Person,
         abzug: None,
     }
-}
-
-fn run(
-    world: &World,
-    offers: Rc<dyn Offers>,
-    actor: impl ActorOfConnection + 'static,
-    test: impl AsyncFnOnce(Box<dyn Dispatch>),
-) {
-    let dir = tempfile::tempdir().unwrap();
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .unwrap();
-    tokio::task::LocalSet::new().block_on(&rt, async {
-        let options = OpenOptions::default().with_owner(me());
-        let store = TursoStore::open_with(dir.path().join("p.db"), options)
-            .await
-            .unwrap();
-        let shelf = Shelf::new(ShelfLimits::default());
-        let mut fetch: Registry<dyn Fetch> = Registry::new();
-        fetch.register(Box::new(Net(world.clone()))).unwrap();
-        let mut verifiers: Registry<dyn Verifier> = Registry::new();
-        verifiers.register(Box::new(Check(world.clone()))).unwrap();
-        let desk = Desk::new(DeskParts {
-            records: Records::new(Arc::new(store)),
-            systems: vec![Arc::new(Machine::new(world, &shelf))],
-            fetch,
-            verifiers: Arc::new(verifiers),
-            shelf,
-            folder: dir.path().to_owned(),
-        })
-        .unwrap();
-        let start = Start::new(dir.path().join("data"), actor).with_owner(me());
-        let core = Handled::new(PackagesCore::new(desk, offers, me(), start.underway())).unwrap();
-        let door = Guarded::new(core, start.ports().unwrap());
-        let caller = Caller::new(own_user_id().unwrap(), None);
-        let seat = door.ports().seat(&caller, None).map(Rc::new);
-        test(Box::new(door.linked(seat))).await;
-    });
 }
 
 fn person(world: &World, test: impl AsyncFnOnce(Box<dyn Dispatch>)) {

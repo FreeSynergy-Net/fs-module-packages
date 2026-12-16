@@ -7,13 +7,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use fs_interfaces::module::{Context, Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::Presence;
 use fs_interfaces::object::Reply;
-use fs_kernel_catalogs::software::PackageName;
+use fs_kernel_catalogs::software::{OfferRef, Offers, PackageName};
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_types::Utc;
 
+use crate::actions::{Order, offer};
 use crate::desk::Desk;
 use crate::handlers::{offered_on, offered_on_absent, offered_on_job};
+use crate::jobs::Stoppable;
 use crate::records::Installed;
+use crate::resolve;
 use crate::system::OsObject;
 
 /// The most records of one page.
@@ -35,10 +38,7 @@ async fn system_says(desk: &Desk, who: &Context, record: &Installed) -> Result<P
 }
 
 async fn ask(on: Arc<dyn OsObject>, who: Context, name: PackageName) -> Result<Presence, Refusal> {
-    let since = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default();
-    let at = Utc::from_millis(i64::try_from(since.as_millis()).unwrap_or(i64::MAX));
+    let at = now();
     tokio::task::spawn_blocking(move || Desk::presence(on.as_ref(), &name, &who, at))
         .await
         .map_err(|e| Refusal::of("internal", 500, &e.to_string()))
@@ -71,7 +71,12 @@ async fn package_view(
 }
 
 /// The row of a package this module has no record of: the system's answer, never a 404. `absent` offers install only.
-async fn missing_view(desk: &Desk, who: &Context, name: &PackageName) -> RecordView {
+async fn missing_view(
+    desk: &Arc<Desk>,
+    offers: &dyn Offers,
+    who: &Context,
+    name: &PackageName,
+) -> RecordView {
     let now = match desk.preferred() {
         Ok(on) => ask(on, who.clone(), name.clone())
             .await
@@ -92,7 +97,46 @@ async fn missing_view(desk: &Desk, who: &Context, name: &PackageName) -> RecordV
         ],
     );
     row.may = offered_on_absent(&now);
+    // Before the person says yes, the page names everything that comes along. An install that cannot be resolved
+    // says why when it is asked for, and installs nothing.
+    if matches!(now, Presence::Absent)
+        && let Some(with) = comes_along(desk, offers, who, name).await
+    {
+        row.values.push(Value::new("with", &with));
+    }
     row
+}
+
+async fn comes_along(
+    desk: &Arc<Desk>,
+    offers: &dyn Offers,
+    who: &Context,
+    name: &PackageName,
+) -> Option<String> {
+    let order = Order {
+        desk: desk.clone(),
+        package: name.clone(),
+        who: who.clone(),
+        at: now(),
+        stop: Stoppable::new(),
+    };
+    let asked = OfferRef::any_source(name.clone());
+    let first = offer(offers, &asked).await.ok()?;
+    let on = desk.preferred().ok()?;
+    let along = resolve::required(&order, offers, on, &first).await.ok()?;
+    (!along.is_empty()).then(|| listed(&resolve::names(&along)))
+}
+
+fn listed(names: &[PackageName]) -> String {
+    let names: Vec<&str> = names.iter().map(PackageName::as_str).collect();
+    names.join(", ")
+}
+
+fn now() -> Utc {
+    let since = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    Utc::from_millis(i64::try_from(since.as_millis()).unwrap_or(i64::MAX))
 }
 
 async fn jobs(desk: &Desk) -> Result<Vec<RecordView>, Refusal> {
@@ -109,6 +153,7 @@ async fn jobs(desk: &Desk) -> Result<Vec<RecordView>, Refusal> {
                     Value::new("command", &job.command),
                     Value::new("state", job.progress.word()),
                     Value::new("reason", job.progress.reason()),
+                    Value::new("with", &listed(&job.with)),
                 ],
             );
             row.may = offered_on_job(&job);
@@ -154,7 +199,8 @@ pub(crate) trait Drawn: Send + Sync {
     /// The page of this form.
     fn page<'a>(
         &'a self,
-        desk: &'a Desk,
+        desk: &'a Arc<Desk>,
+        offers: &'a dyn Offers,
         who: &'a Context,
         query: &'a PageQuery,
     ) -> Reply<'a, Page>;
@@ -168,7 +214,8 @@ struct One;
 impl Drawn for Rows {
     fn page<'a>(
         &'a self,
-        desk: &'a Desk,
+        desk: &'a Arc<Desk>,
+        _: &'a dyn Offers,
         who: &'a Context,
         query: &'a PageQuery,
     ) -> Reply<'a, Page> {
@@ -198,7 +245,8 @@ impl Drawn for Rows {
 impl Drawn for One {
     fn page<'a>(
         &'a self,
-        desk: &'a Desk,
+        desk: &'a Arc<Desk>,
+        offers: &'a dyn Offers,
         who: &'a Context,
         query: &'a PageQuery,
     ) -> Reply<'a, Page> {
@@ -207,7 +255,7 @@ impl Drawn for One {
             if let Some(name) = PackageName::new(&query.scope) {
                 match desk.records.of(&name).await? {
                     Some(record) => found.push(package_view(desk, who, &record).await?),
-                    None => found.push(missing_view(desk, who, &name).await),
+                    None => found.push(missing_view(desk, offers, who, &name).await),
                 }
             }
             let total = found.len();

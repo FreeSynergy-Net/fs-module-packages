@@ -7,8 +7,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as SyncMutex, MutexGuard, PoisonError};
 
 use fs_interfaces::module::{Applied, Context, Refusal};
-use fs_interfaces::object::{ARG_DIGEST, ARG_VERSION, Command, PACKAGE_STATE, Presence};
-use fs_kernel_catalogs::software::{Offer, PackageName};
+use fs_interfaces::object::{Command, PACKAGE_STATE, Presence};
+use fs_kernel_catalogs::software::{Offer, PackageName, Release};
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Verifier;
 use fs_package::{
@@ -76,7 +76,12 @@ pub(crate) fn reason(code: &'static str, from: &Refusal) -> Stop {
 }
 
 /// One command to one OS object, under the sender of the command that asked for it. Blocking.
-fn send(on: &dyn OsObject, who: &Context, at: Utc, command: Command) -> Result<Applied, Refusal> {
+pub(crate) fn send(
+    on: &dyn OsObject,
+    who: &Context,
+    at: Utc,
+    command: Command,
+) -> Result<Applied, Refusal> {
     let sent = command.stamped_by_connection(who.clone(), at);
     tokio::runtime::Handle::current().block_on(on.backend().run(&sent))
 }
@@ -167,6 +172,12 @@ impl Desk {
         }
     }
 
+    /// The release the gates choose for this machine.
+    pub(crate) fn admitted(&self, offer: &Offer, machine: &Machine) -> Result<Release, Stop> {
+        let admitted = self.gates.judge(offer, machine).map_err(|r| gated(&r))?;
+        Ok(admitted.version().clone())
+    }
+
     /// Whether the gates let this offer onto this machine.
     pub(crate) fn admits(&self, offer: &Offer, machine: &Machine) -> Result<(), Stop> {
         self.gates
@@ -200,7 +211,6 @@ impl Desk {
         now: &Offer,
         machine: &Machine,
     ) -> Result<Ready, Stop> {
-        needs_nothing(now)?;
         checked.confirm(now, &self.gates, machine, &self.shelf)
     }
 
@@ -217,25 +227,6 @@ impl Desk {
         }
         let command = Command::new("Package", "Question", PACKAGE_STATE).on(package.as_str());
         send(on, who, at, command).map_or(Presence::Unknown, |a| Presence::answered(&a))
-    }
-
-    /// The ONLY place that builds `package.install` / `package.update`: from a [`Ready`], which it holds until the
-    /// system answered. Blocking.
-    #[allow(clippy::needless_pass_by_value)] // by value: a `Ready` serves once
-    pub(crate) fn place(
-        key: &str,
-        activity: &str,
-        ready: Ready,
-        on: &dyn OsObject,
-        who: &Context,
-        at: Utc,
-    ) -> Result<(), Stop> {
-        let command = Command::new("Package", activity, key)
-            .on(ready.package().as_str())
-            .arg(ARG_VERSION, ready.version().as_str())
-            .arg(ARG_DIGEST, ready.digest().as_str());
-        send(on, who, at, command).map_err(|r| reason("system", &r))?;
-        Ok(())
     }
 
     /// The way of removal, with the record of the module as the only source of the name. Blocking.
@@ -279,13 +270,4 @@ fn gated(refusals: &Refusals) -> Stop {
         || Reason::new("refused"),
         |r| Reason::new("refused").with(&r.gate).with(r.reason.code()),
     )
-}
-
-/// A requirement of another package needs a transaction, which is not built: refused, never installed without it.
-pub(crate) fn needs_nothing(offer: &Offer) -> Result<(), Stop> {
-    if offer.requires.is_empty() && !offer.properties.contains_key("requires/id") {
-        Ok(())
-    } else {
-        Err(Reason::new("requires-not-resolved"))
-    }
 }

@@ -22,13 +22,14 @@
     "map": {
       "item": "Package",
       "label": "label",
-      "fields": ["version", "state", "system"]
+      "fields": ["version", "state", "system", "with"]
     },
     "fields": {
       "label": "text",
       "version": "text",
       "state": "text",
-      "system": "text"
+      "system": "text",
+      "with": "text"
     }
   },
   {
@@ -38,13 +39,14 @@
     "map": {
       "items": "PackageJob",
       "label": "label",
-      "columns": ["command", "state", "reason"]
+      "columns": ["command", "state", "reason", "with"]
     },
     "fields": {
       "label": "text",
       "command": "text",
       "state": "text",
-      "reason": "text"
+      "reason": "text",
+      "with": "text"
     }
   }
 ]

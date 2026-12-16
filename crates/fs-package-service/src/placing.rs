@@ -1,12 +1,13 @@
-//! Pattern: Template Method - the way every file takes onto the system (fetch, read the offer again, ask the system
-//! again, command, record), and the questions to the system around it. What differs is handed in as [`Placing`].
+//! Pattern: Template Method - the way every set of files takes onto the system (fetch, read the offers again, ask the
+//! system again, command, record), and the questions to the system around it. What differs is handed in as [`Placing`].
 
 use std::sync::Arc;
 
 use fs_interfaces::module::Refusal;
 use fs_interfaces::object::Presence;
-use fs_kernel_catalogs::software::{OfferRef, Offered, Offers, Release};
-use fs_package::{Machine, Reason, Ruling, Stop};
+use fs_kernel_catalogs::SourceId;
+use fs_kernel_catalogs::software::{OfferRef, Offered, Offers, PackageName, Release};
+use fs_package::{Machine, Ready, Reason, Ruling, Stop};
 
 use crate::actions::{Order, offer, refused};
 use crate::desk::{Desk, blocking, reason};
@@ -91,55 +92,114 @@ pub(crate) async fn absent(order: &Order, on: Arc<dyn OsObject>) -> Result<(), R
     nothing_there(&there).map_err(|s| refused(&s))
 }
 
-/// One change that brings a file onto the system: what it is judged against and what it asks before the switch.
+/// One change that brings files onto the system: what they are judged against and what it asks before the switch.
 pub(crate) struct Placing {
     pub(crate) on: Arc<dyn OsObject>,
     pub(crate) machine: Machine,
     pub(crate) key: &'static str,
     pub(crate) activity: &'static str,
     pub(crate) before: Before,
+    /// What the record of the asked package says it came with (an update keeps it).
+    pub(crate) came_with: Option<PackageName>,
 }
 
-/// Fetches and checks the file, reads the offer AGAIN from the same source, and places it. The record is written only
-/// after the system said yes.
+/// Whether the offer read again still says what the first reading said about order and needs.
+fn unchanged(first: &Offered, now: &Offered) -> bool {
+    let (a, b) = (first.offer(), now.offer());
+    now.order() == first.order()
+        && a.requires == b.requires
+        && a.properties.get("requires/id") == b.properties.get("requires/id")
+}
+
+/// The record of one file of the set, `asked` being the package the person asked for.
+fn record(
+    asked: &PackageName,
+    now: &Offered,
+    ready: &Ready,
+    to: &Placing,
+    source: &SourceId,
+) -> Installed {
+    let name = ready.package().clone();
+    let came_with = if name == *asked {
+        to.came_with.clone()
+    } else {
+        Some(asked.clone())
+    };
+    Installed {
+        name,
+        version: ready.version().clone(),
+        backend: to.on.key().to_owned(),
+        digest: ready.digest().clone(),
+        signer: ready.signer().to_owned(),
+        source: source.clone(),
+        came_with,
+        requires: now
+            .offer()
+            .requires
+            .iter()
+            .map(|r| r.name.clone())
+            .collect(),
+    }
+}
+
+/// Fetches and checks every file of the set, reads every offer AGAIN from the same source, and places them in one run.
+/// No file is read by the system before all of them passed signature and hash. The records are written only after the
+/// system said yes.
 pub(crate) async fn put(
     order: &Order,
     offers: &dyn Offers,
     job: &mut Job,
     first: Offered,
+    along: Vec<Offered>,
     to: Placing,
 ) -> Result<(), Stop> {
     let source = first.provenance().source().clone();
-    let again = OfferRef::from_source(source.clone(), order.package.clone());
-    let (at, machine) = (order.clone(), to.machine.clone());
-    let wanted = first.offer().clone();
-    let checked = blocking(move || at.desk.fetch(&wanted, &machine, &at.stop)).await?;
-    let now = offer(offers, &again)
-        .await
-        .map_err(|r| reason("catalog-changed", &r))?;
-    if now.order() != first.order() {
-        return Err(Reason::new("catalog-changed"));
+    let mut fetched = Vec::with_capacity(along.len() + 1);
+    for first in std::iter::once(first).chain(along) {
+        let (at, machine) = (order.clone(), to.machine.clone());
+        let wanted = first.offer().clone();
+        let checked = blocking(move || at.desk.fetch(&wanted, &machine, &at.stop)).await?;
+        fetched.push((first, checked));
     }
-    job.from = Some(now.provenance().clone());
-    let at = order.clone();
-    let record = blocking(move || {
-        let ready = at.desk.confirm(checked, now.offer(), &to.machine)?;
-        let record = Installed {
-            name: ready.package().clone(),
-            version: ready.version().clone(),
-            backend: to.on.key().to_owned(),
-            digest: ready.digest().clone(),
-            signer: ready.signer().to_owned(),
-            source,
-        };
-        // After the check of signature and hash (a `Ready` exists only then), before the person is asked for root.
-        at.desk.needs_met(to.on.as_ref(), &ready)?;
-        (to.before)(&at, to.on.as_ref(), &to.machine, ready.version())?;
-        at.stop.commit()?;
-        Desk::place(to.key, to.activity, ready, to.on.as_ref(), &at.who, at.at)?;
-        Ok(record)
+    let mut read = Vec::with_capacity(fetched.len());
+    for (first, checked) in fetched {
+        let name = first.offer().name.clone();
+        let again = OfferRef::from_source(source.clone(), name);
+        let now = offer(offers, &again)
+            .await
+            .map_err(|r| reason("catalog-changed", &r))?;
+        if !unchanged(&first, &now) {
+            return Err(Reason::new("catalog-changed"));
+        }
+        if now.offer().name == order.package {
+            job.from = Some(now.provenance().clone());
+        }
+        read.push((now, checked));
+    }
+    let (at, run) = (order.clone(), job.id.0.clone());
+    let records = blocking(move || {
+        let mut set = Vec::with_capacity(read.len());
+        let mut records = Vec::with_capacity(read.len());
+        for (now, checked) in read {
+            let ready = at.desk.confirm(checked, now.offer(), &to.machine)?;
+            records.push(record(&at.package, &now, &ready, &to, &source));
+            set.push(ready);
+        }
+        // After every check of signature and hash (a `Ready` exists only then), before the person is asked for root.
+        at.desk.needs_met(to.on.as_ref(), &set)?;
+        for ready in &set {
+            let about = at.about(ready.package().clone());
+            (to.before)(&about, to.on.as_ref(), &to.machine, ready.version())?;
+        }
+        Desk::switch(to.key, to.activity, &run, set, to.on.as_ref(), &at)?;
+        Ok(records)
     })
     .await?;
-    let kept = order.desk.records.keep(order.who.person(), &record).await;
-    kept.map_err(|r| reason("installed-but-not-recorded", &r))
+    let mut kept = Ok(());
+    for one in &records {
+        // Every one is tried: a record that fails does not hide the others.
+        let written = order.desk.records.keep(order.who.person(), one).await;
+        kept = kept.and(written.map_err(|r| reason("installed-but-not-recorded", &r)));
+    }
+    kept
 }
