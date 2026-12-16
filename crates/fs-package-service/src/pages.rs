@@ -12,10 +12,11 @@ use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_package::{Machine, Reason, Stop};
 use fs_types::Utc;
 
-use crate::actions::{Order, offer};
+use crate::actions::Order;
 use crate::desk::Desk;
 use crate::handlers::{offered_on, offered_on_absent, offered_on_job};
 use crate::jobs::Stoppable;
+use crate::neighbour;
 use crate::records::Installed;
 use crate::resolve;
 use crate::shown::{self, listed};
@@ -136,9 +137,10 @@ async fn comes_along(
         expect: None,
     };
     let asked = OfferRef::any_source(name.clone());
-    let first = offer(offers, &asked)
+    let first = offers
+        .offer(&asked)
         .await
-        .map_err(|_| Reason::new("catalog"))?;
+        .map_err(|why| Reason::new(neighbour::word(&why)))?;
     let on = desk.preferred().map_err(|_| Reason::new("unresolved"))?;
     let along = resolve::required(&order, offers, on.clone(), &first).await?;
     let machine = Machine::new(on.targets());

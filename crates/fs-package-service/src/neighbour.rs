@@ -2,13 +2,31 @@
 //!
 //! Pattern: Proxy (the shared [`Router`] as one [`Dispatch`]) under the contract's Adapter `ByLink`. Without a read
 //! link the router serves no kind and every offer is refused "unreachable": nothing is installed. Nothing here dials.
+//! What is read at the neighbour is declared HERE once, for a linked program ([`fs_rpc::Maker::reads`]) and for the
+//! service of its own (`DoorStart::reads_at`).
 
 use std::rc::Rc;
+use std::sync::LazyLock;
 
 use fs_interfaces::module::{Applied, Page, PageQuery, Refusal};
 use fs_interfaces::object::{Command, Dispatch, Node, Reply, Router, TreeAsk};
-use fs_kernel_catalogs::software::{ByLink, OfferRefusal, Offers};
-use fs_types::KindName;
+use fs_kernel_catalogs::software::{ByLink, OFFER_KIND, OfferRefusal, Offers};
+use fs_rpc::{KindSet, ReadsAt};
+use fs_types::{CheckedName as _, KindName, ProviderName};
+
+/// The module the offers are read from.
+pub(crate) const NEIGHBOUR: &str = "catalog";
+
+/// What is read there: the published offers and nothing else.
+pub(crate) static READS: LazyLock<KindSet> = LazyLock::new(|| {
+    KindSet::of([KindName::parse(OFFER_KIND).expect("the kind of the contract is a name")])
+});
+
+/// The same, as the module of its own declares it to its shell.
+pub(crate) fn reads_at() -> Vec<ReadsAt> {
+    let module = ProviderName::parse(NEIGHBOUR).expect("a module name");
+    vec![ReadsAt::new(module, READS.clone())]
+}
 
 struct Neighbours(Rc<Router>);
 
@@ -32,16 +50,25 @@ pub fn offers_of(links: Rc<Router>) -> Rc<dyn Offers> {
     Rc::new(ByLink::new(Neighbours(links)))
 }
 
+/// The word of a way the offer failed: the code of a command's refusal and of the sentence on the page
+/// (`packages.why.<word>`). The three a person can tell apart: the catalog is not running or does not answer, it has
+/// not been read yet, it holds no such package.
+pub(crate) fn word(why: &OfferRefusal) -> &'static str {
+    match why {
+        OfferRefusal::Unknown => "catalog-offer-unknown",
+        OfferRefusal::NotRead => "catalog-not-read",
+        OfferRefusal::Broken(_) => "catalog-offer-broken",
+        _ => "catalog-offer-unreachable",
+    }
+}
+
 /// What the caller of a command is told when there is no offer: the one place of these words.
 pub(crate) fn no_offer(why: &OfferRefusal) -> Refusal {
-    match why {
-        OfferRefusal::Unknown => {
-            Refusal::from_wire("unknown-record", 404, "catalog-offer-unknown", None)
-        }
-        OfferRefusal::NotRead => Refusal::from_wire("not-ready", 503, "catalog-not-read", None),
-        OfferRefusal::Broken(_) => {
-            Refusal::from_wire("rejected", 409, "catalog-offer-broken", None)
-        }
-        _ => Refusal::from_wire("unsupported", 501, "catalog-offer-unreachable", None),
-    }
+    let (problem, status) = match why {
+        OfferRefusal::Unknown => ("unknown-record", 404),
+        OfferRefusal::NotRead => ("not-ready", 503),
+        OfferRefusal::Broken(_) => ("rejected", 409),
+        _ => ("unsupported", 501),
+    };
+    Refusal::from_wire(problem, status, word(why), None)
 }

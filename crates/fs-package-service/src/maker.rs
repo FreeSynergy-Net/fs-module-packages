@@ -5,20 +5,13 @@
 
 use std::io;
 use std::pin::Pin;
-use std::sync::LazyLock;
 
 use fs_interfaces::object::Keyed;
-use fs_kernel_catalogs::software::OFFER_KIND;
 use fs_kernel_rights::KindSet;
 use fs_rpc::{CatalogFile, Made, Maker, Start};
-use fs_types::{CheckedName, KindName};
 
 use crate::catalog::FILES;
-
-/// What is read at the neighbours.
-static READS: LazyLock<KindSet> = LazyLock::new(|| {
-    KindSet::of([KindName::parse(OFFER_KIND).expect("the kind of the contract is a name")])
-});
+use crate::neighbour::{NEIGHBOUR, READS};
 
 /// The maker of the module `packages`.
 #[derive(Clone, Copy, Debug, Default)]
@@ -38,7 +31,7 @@ impl Keyed for PackagesMaker {
 
 impl Maker for PackagesMaker {
     fn needs(&self) -> &[&str] {
-        &["person", "catalog"]
+        &["person", NEIGHBOUR]
     }
 
     fn reads(&self) -> &KindSet {

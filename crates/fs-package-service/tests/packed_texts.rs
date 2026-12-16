@@ -88,6 +88,14 @@ fn every_declared_word_is_said_in_both_languages() {
     }
     // a refusal with a sentence of its own, never the general one
     words.insert("packages.why.signature-purpose".to_owned());
+    for way in [
+        "offer-unreachable",
+        "not-read",
+        "offer-unknown",
+        "offer-broken",
+    ] {
+        words.insert(format!("packages.why.catalog-{way}"));
+    }
     for tag in ["en", "de"] {
         assert!(files.iter().any(|(n, _)| n.starts_with(&format!("{tag}."))));
         let locale = Locale::parse(tag).unwrap();

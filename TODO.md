@@ -28,3 +28,4 @@
 - [ ] One kit again: fs-person-service and the module catalog on fs-rpc 0.9; then the `fs-rpc-07` / `fs-kernel-rights-07` dev pins of tests/catalog_link.rs go
 - [ ] Check that the channel's package signatures name the purpose `package` (fs-signing-openpgp 0.2.0 refuses the others) before a release of this line
 - [ ] N4 (advisor): a removal drops `with`, the window says 'brings nothing else'; before removal is switched on the full removal set must be shown.
+- [ ] Flaky CI test `the_module_waits_for_its_owner_and_opens_after_it` (tests/waits_for_owner.rs): find the timing cause and make it stable

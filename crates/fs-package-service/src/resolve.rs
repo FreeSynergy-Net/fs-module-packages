@@ -7,12 +7,13 @@ use std::sync::Arc;
 
 use fs_interfaces::object::Presence;
 use fs_kernel_catalogs::software::{
-    OfferRef, Offered, Offers, PackageName, Release, Requirement, VersionOrder,
+    OfferRef, OfferRefusal, Offered, Offers, PackageName, Release, Requirement, VersionOrder,
 };
 use fs_lib_package_command::Bounds;
 use fs_package::{Machine, Reason, Stop};
 
-use crate::actions::{Order, offer};
+use crate::actions::Order;
+use crate::neighbour::word;
 use crate::order;
 use crate::placing::presence;
 use crate::system::OsObject;
@@ -51,9 +52,10 @@ async fn component(
     asked: &OfferRef,
 ) -> Result<(Offered, Release), Stop> {
     let name = asked.package();
-    let found = offer(offers, asked).await.map_err(|why| {
-        let stop = not("required-not-found", name);
-        stop.with(why.detail())
+    // A catalog that is away or unread says so; only a package it does not hold is "not found".
+    let found = offers.offer(asked).await.map_err(|why| match why {
+        OfferRefusal::Unknown => not("required-not-found", name).with(word(&why)),
+        _ => Reason::new(word(&why)),
     })?;
     if found.offer().properties.get("fs:kind").map(String::as_str) != Some(REQUIRED_KIND) {
         return Err(not("required-other-kind", name));
