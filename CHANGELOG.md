@@ -13,6 +13,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - After a successful install the page still shows Install until the row is selected again.
 - The system's real password question was not tried yet (a test rule allowed the install).
 - Remove is offered, but every removal is refused.
+- A program that needs a module you do not have is refused, and a program's frontend is not installed with it; install those with dnf for now.
 
 - A `noarch` package (`any+any+rpm`) is offered for install; before, its button stayed disabled.
 
