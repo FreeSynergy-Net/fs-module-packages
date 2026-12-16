@@ -1,18 +1,13 @@
-//! Pattern: Value Object - the set of packages a person was shown as coming along: written on the page, sent back with
-//! the install command (the carried argument `with`), and compared with what would be installed now.
+//! Pattern: Value Object - what the person is shown before the yes: the names on the page, and the revision of the row of
+//! an absent package, which stands for exactly that set (name, release and source of everything that would be
+//! installed). The install command sends the revision back as `Invocation.expect`.
 
-use std::collections::BTreeSet;
-
-use fs_interfaces::module::{Refusal, Value};
+use fs_interfaces::module::RevisionToken;
 use fs_kernel_catalogs::software::{Offered, PackageName};
-use fs_package::{Reason, Stop};
+use fs_kernel_signing::Digest;
+use fs_package::{Machine, Reason, Stop};
 
-/// The one name of the value on the page and of the argument of the command.
-pub(crate) const WITH: &str = "with";
-
-/// The names, without order. Empty: the person was shown nothing that comes along.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Shown(BTreeSet<String>);
+use crate::desk::Desk;
 
 /// Names as one line, as a page or a job writes them.
 pub(crate) fn listed(names: &[PackageName]) -> String {
@@ -20,37 +15,36 @@ pub(crate) fn listed(names: &[PackageName]) -> String {
     names.join(", ")
 }
 
-fn bad(why: &str) -> Refusal {
-    Refusal::of("bad-arguments", 400, why)
+/// The revision of the set of `first` and what comes `along` on this machine. The order does not count.
+///
+/// # Errors
+/// `refused ...` when the gates let one of them not onto the machine.
+pub(crate) fn revision(
+    desk: &Desk,
+    machine: &Machine,
+    first: &Offered,
+    along: &[Offered],
+) -> Result<RevisionToken, Stop> {
+    let mut lines = Vec::with_capacity(along.len() + 1);
+    for one in std::iter::once(first).chain(along) {
+        let release = desk.admitted(one.offer(), machine)?;
+        lines.push(format!(
+            "{}\0{}\0{}",
+            one.offer().name.as_str(),
+            release.as_str(),
+            one.provenance().source().0,
+        ));
+    }
+    lines.sort_unstable();
+    let digest = Digest::of(lines.join("\n").as_bytes());
+    Ok(RevisionToken::from_wire(digest.to_string()))
 }
 
-impl Shown {
-    /// What the arguments of an install say was shown: the line of the page, unchanged. No argument = nothing shown.
-    ///
-    /// # Errors
-    /// `bad-arguments` for any other argument, a second `with`, or a word that is not a package name.
-    pub(crate) fn read(args: &[Value]) -> Result<Self, Refusal> {
-        let line = match args {
-            [] => return Ok(Self::default()),
-            [one] if one.path == WITH => one.text.as_str(),
-            _ => return Err(bad("this command takes only `with`")),
-        };
-        let words = line.split(',').map(str::trim).filter(|w| !w.is_empty());
-        let names = words.map(|w| {
-            let name = PackageName::new(w).filter(|n| n.as_str() == w);
-            name.map(|n| n.as_str().to_owned())
-                .ok_or_else(|| bad("not a package name"))
-        });
-        names.collect::<Result<_, _>>().map(Self)
-    }
-
-    /// `set-changed` unless exactly these come along.
-    pub(crate) fn holds(&self, along: &[Offered]) -> Result<(), Stop> {
-        let now = along.iter().map(|o| o.offer().name.as_str());
-        if now.collect::<BTreeSet<_>>() == self.0.iter().map(String::as_str).collect() {
-            Ok(())
-        } else {
-            Err(Reason::new("set-changed"))
-        }
+/// `set-changed` unless the sender saw exactly `now`; saying nothing is having seen nothing.
+pub(crate) fn seen(expected: Option<&str>, now: &RevisionToken) -> Result<(), Stop> {
+    if expected == Some(now.wire()) {
+        Ok(())
+    } else {
+        Err(Reason::new("set-changed"))
     }
 }

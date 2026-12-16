@@ -61,7 +61,7 @@ impl PackagesCore {
         owner: PersonRef,
         underway: Underway,
     ) -> Self {
-        let commands = read_commands(COMMANDS, |_| CommandKind::Set)
+        let commands = read_commands(COMMANDS, |_| CommandKind::Record)
             .expect("the embedded commands.json reads");
         Self {
             desk,

@@ -3,20 +3,12 @@
 //!
 //! Pattern: black-box test over the pretended machine (`world`).
 
-use fs_interfaces::module::{PageQuery, RecordView};
-use fs_interfaces::object::Dispatch;
+use fs_interfaces::module::RecordView;
 use fs_types::{BasicValue as _, Language, LanguageChain};
 
-use crate::set::{DEP, sent, simple, untouched, world, yes};
+use crate::set::{DEP, sent, simple, untouched, world};
 use crate::world::{NAME, Other, World};
-use crate::{command, done, person, value};
-
-async fn page(link: &dyn Dispatch) -> RecordView {
-    let mut query = PageQuery::default();
-    "single-record@1.2.0".clone_into(&mut query.form);
-    NAME.clone_into(&mut query.scope);
-    link.page("", query).await.unwrap().records.remove(0)
-}
+use crate::{command, done, page, person, seen, value};
 
 fn in_language(row: &RecordView, tag: &str) -> String {
     let reason = row.values.iter().find(|v| v.path == "reason").unwrap();
@@ -75,7 +67,7 @@ fn nothing_comes_along_is_neither_a_set_nor_a_reason() {
 }
 
 #[test]
-fn the_line_of_the_page_sent_back_installs_that_set() {
+fn the_revision_of_the_page_sent_back_installs_that_set() {
     let world = world(
         &[("fs-module-a", None), (DEP, None)],
         vec![
@@ -85,34 +77,63 @@ fn the_line_of_the_page_sent_back_installs_that_set() {
     );
     person(&world, async |link| {
         let link = link.as_ref();
-        let row = page(link).await;
-        let back = command("package.install", NAME).arg("with", value(&row, "with"));
-        assert_eq!(sent(link, back).await, done());
+        let install = seen(link, command("package.install", NAME)).await;
+        assert_eq!(sent(link, install).await, done());
     });
     assert_eq!(world.get().runs.len(), 1);
 }
 
+/// The row of a package that needs nothing has a revision too, or a host refuses to send its install at all.
 #[test]
-fn another_set_than_the_one_shown_installs_nothing() {
-    let changed = ("refused".to_owned(), "set-changed".to_owned());
-    let world = simple();
+fn the_row_of_a_package_without_requirements_has_a_revision() {
+    let world = World::new("1.0.0");
+    person(&world, async |link| {
+        assert!(page(link.as_ref()).await.revision.is_some());
+    });
+}
+
+fn changed() -> (String, String) {
+    ("refused".to_owned(), "set-changed".to_owned())
+}
+
+#[test]
+fn an_install_that_does_not_say_what_was_seen_installs_nothing() {
+    for world in [simple(), World::new("1.0.0")] {
+        person(&world, async |link| {
+            let link = link.as_ref();
+            let mut install = command("package.install", NAME);
+            assert_eq!(sent(link, install.clone()).await, changed());
+            install.what.expect = Some("0".repeat(64));
+            assert_eq!(sent(link, install).await, changed());
+        });
+        assert_eq!(world.get().asked, 0);
+        untouched(&world);
+    }
+}
+
+#[test]
+fn another_release_than_the_one_shown_installs_nothing() {
+    let world = World::new("1.0.0");
     person(&world, async |link| {
         let link = link.as_ref();
-        let install = || command("package.install", NAME);
-        // Nothing said, nothing shown: a component is never installed unseen.
-        assert_eq!(sent(link, install()).await, changed);
-        for line in ["", "fs-module-other", "fs-module-dep, fs-module-other"] {
-            assert_eq!(sent(link, install().arg("with", line)).await, changed);
-        }
-        for bad in [
-            install().arg("with", "../x"),
-            install().arg("with", DEP).arg("with", DEP),
-        ] {
-            assert_eq!(link.send(bad).await.unwrap_err().status, 400);
+        let install = seen(link, command("package.install", NAME)).await;
+        "1.0.1".clone_into(&mut world.get().offered);
+        assert_eq!(sent(link, install).await, changed());
+    });
+    untouched(&world);
+}
+
+#[test]
+fn only_an_install_takes_an_expectation() {
+    let world = World::new("1.0.0");
+    person(&world, async |link| {
+        for key in ["package.update", "package.uninstall", "job.cancel"] {
+            let mut asked = command(key, NAME);
+            asked.what.expect = Some("0".repeat(64));
+            let refused = link.send(asked).await.unwrap_err();
+            assert_eq!(refused.status, 501, "{key}: {}", refused.detail);
         }
     });
-    assert_eq!(world.get().asked, 0);
-    untouched(&world);
 }
 
 #[test]
@@ -124,15 +145,14 @@ fn a_set_that_grows_after_the_check_installs_nothing() {
             ("fs-module-late", Other::component("1.0.0")),
         ],
     );
-    let shown = command("package.install", NAME).arg("with", DEP);
-    // Read 1: the check; 2: its component; 3: the job reads the program again.
-    world.get().wants_more_at = Some((3, "fs-module-late"));
+    // Reads 1-2: the page (program, component); 3-4: the check; 5: the job reads the program again.
+    world.get().wants_more_at = Some((5, "fs-module-late"));
     person(&world, async |link| {
-        let end = sent(link.as_ref(), shown.clone()).await;
+        let link = link.as_ref();
+        let install = seen(link, command("package.install", NAME)).await;
+        let end = sent(link, install).await;
         assert_eq!(end, ("failed".to_owned(), "set-changed".to_owned()));
     });
     assert_eq!(world.get().asked, 0);
     untouched(&world);
-    // the helper of the other rows sends what a page of this catalog would show
-    assert_eq!(yes(&world).what.args.len(), 1);
 }

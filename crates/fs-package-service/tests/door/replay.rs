@@ -6,7 +6,7 @@ use fs_interfaces::module::StepRef;
 use fs_interfaces::object::Command;
 
 use crate::world::{NAME, World};
-use crate::{command, done, ended, job, person, rows};
+use crate::{command, done, ended, job, person, rows, seen};
 
 fn stepped(key: &str, step: &str) -> Command {
     let mut command = command(key, NAME);
@@ -19,16 +19,25 @@ fn a_repeated_step_does_not_install_twice() {
     let world = World::new("1.0.0");
     person(&world, async |link| {
         let link = link.as_ref();
-        let first = link.send(stepped("package.install", "1")).await.unwrap();
+        let first = link
+            .send(seen(link, stepped("package.install", "1")).await)
+            .await
+            .unwrap();
         assert_eq!(ended(link, &first.record).await, done());
         assert_eq!(job(link, "package.uninstall").await.unwrap(), done());
         // Removed since: the old step does not install again, it names its job.
-        let again = link.send(stepped("package.install", "1")).await.unwrap();
+        let again = link
+            .send(seen(link, stepped("package.install", "1")).await)
+            .await
+            .unwrap();
         assert_eq!(
             (again.record, again.text.as_str()),
             (first.record, "repeated")
         );
-        let second = link.send(stepped("package.install", "2")).await.unwrap();
+        let second = link
+            .send(seen(link, stepped("package.install", "2")).await)
+            .await
+            .unwrap();
         assert_eq!(ended(link, &second.record).await, done());
         // The step of the install for another request: refused, nothing removed.
         let other = link.send(stepped("package.uninstall", "2")).await;

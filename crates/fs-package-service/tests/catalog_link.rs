@@ -116,7 +116,15 @@ async fn publish(
 }
 
 async fn job(packages: &dyn Dispatch, key: &str) -> (String, String) {
-    let command = Command::new("Package", "Update", key).on(NAME);
+    let mut command = Command::new("Package", "Update", key).on(NAME);
+    if key == "package.install" {
+        // as a host does after the yes: the revision of the row it shows
+        let mut query = PageQuery::default();
+        "single-record@1.2.0".clone_into(&mut query.form);
+        NAME.clone_into(&mut query.scope);
+        let row = packages.page("", query).await.unwrap().records.remove(0);
+        command.what.expect = row.revision.map(|r| r.wire().to_owned());
+    }
     let id = packages.send(command).await.unwrap().record;
     for _ in 0..500 {
         let mut query = PageQuery::default();

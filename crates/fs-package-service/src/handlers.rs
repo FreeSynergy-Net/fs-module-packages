@@ -20,11 +20,18 @@ use crate::core::Unit;
 use crate::jobs::{Job, JobId, Progress, Stoppable};
 use crate::removal::Uninstall;
 
-/// The record of a command. No command here takes a version expectation: refused, never ignored. The arguments are
-/// read by the change itself ([`Action::arguments`]).
-fn record(sent: &Stamped) -> Result<&str, Refusal> {
+/// The record of a command. No command here takes an argument, and a version expectation only where `expects`:
+/// refused, never ignored.
+fn record(sent: &Stamped, expects: bool) -> Result<&str, Refusal> {
     let asked = &sent.command().what;
-    if asked.expect.is_some() {
+    if !asked.args.is_empty() {
+        return Err(Refusal::of(
+            "bad-arguments",
+            400,
+            "this command takes no argument",
+        ));
+    }
+    if !expects && asked.expect.is_some() {
         return Err(Refusal::of("unsupported", 501, "no expect here"));
     }
     asked
@@ -67,7 +74,7 @@ impl Keyed for Change {
 impl Handler<Unit> for Change {
     fn run<'a>(&'a self, unit: &'a Unit, sent: &'a Stamped) -> Reply<'a, Applied> {
         Box::pin(async move {
-            let name = record(sent)?;
+            let name = record(sent, self.0.expects())?;
             let by = writer(sent)?;
             let package = PackageName::new(name)
                 .filter(|n| n.as_str() == name)
@@ -78,7 +85,7 @@ impl Handler<Unit> for Change {
                 who: sent.who().clone(),
                 at: sent.at(),
                 stop: Stoppable::new(),
-                shown: self.0.arguments(&sent.command().what.args)?,
+                expect: sent.command().what.expect.clone(),
             };
             self.0.check(&order, unit.offers.as_ref()).await?;
             let (id, stop) = order.desk.open_job(&order.package, order.at)?;
@@ -142,14 +149,7 @@ impl Keyed for Cancel {
 impl Handler<Unit> for Cancel {
     fn run<'a>(&'a self, unit: &'a Unit, sent: &'a Stamped) -> Reply<'a, Applied> {
         Box::pin(async move {
-            let id = JobId(record(sent)?.to_owned());
-            if !sent.command().what.args.is_empty() {
-                return Err(Refusal::of(
-                    "bad-arguments",
-                    400,
-                    "this command takes no argument",
-                ));
-            }
+            let id = JobId(record(sent, false)?.to_owned());
             unit.desk.stop_job(&id)?;
             Ok(done(&id.0, "stopping"))
         })

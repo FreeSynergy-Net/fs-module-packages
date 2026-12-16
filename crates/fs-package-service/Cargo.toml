@@ -57,6 +57,8 @@ required-features = ["maker"]
 fs-kernel-service-shell = { version = "0.6.7", registry = "freesynergy", features = ["kit"] }
 # tests/packed_texts.rs: the packer of `fs-blueprint package module` and the loader a linked program reads the words with.
 fs-texts-pack = { git = "https://github.com/FreeSynergy-Net/fs-tool-release", rev = "d4eb70c626d126e06057d2fd66dd697a3b1e840e" }
+# The `commands.json` reader the starter has (tests/declared.rs).
+fs-kernel-module = { version = "0.7.0", registry = "freesynergy" }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "macros"] }
 # The real command door of a package backend over a pretended system: no test starts a program.

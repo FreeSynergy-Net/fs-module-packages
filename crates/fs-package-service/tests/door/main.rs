@@ -55,9 +55,28 @@ fn value<'a>(record: &'a RecordView, path: &str) -> &'a str {
     found.map_or("", |v| v.text.as_str())
 }
 
+/// The page of the one package.
+async fn page(link: &dyn Dispatch) -> RecordView {
+    let mut query = PageQuery::default();
+    "single-record@1.2.0".clone_into(&mut query.form);
+    NAME.clone_into(&mut query.scope);
+    link.page("", query).await.unwrap().records.remove(0)
+}
+
+/// `command` as a host sends it after the yes: with the revision of the row it shows now.
+async fn seen(link: &dyn Dispatch, mut command: Command) -> Command {
+    let row = page(link).await;
+    command.what.expect = row.revision.map(|r| r.wire().to_owned());
+    command
+}
+
 /// Sends a change and waits for its job: state and reason.
 async fn job(link: &dyn Dispatch, key: &str) -> Result<(String, String), Refusal> {
-    let answer = link.send(command(key, NAME)).await?;
+    let mut asked = command(key, NAME);
+    if key == "package.install" {
+        asked = seen(link, asked).await;
+    }
+    let answer = link.send(asked).await?;
     assert_eq!(answer.text, "started");
     Ok(ended(link, &answer.record).await)
 }
@@ -171,8 +190,8 @@ fn only_what_this_module_installed_is_removed() {
 #[test]
 fn a_catalog_that_changed_during_the_download_installs_nothing() {
     let world = World::new("1.0.0");
-    // Read 1: the check of the command; 2: the job; 3: right before the command.
-    world.get().changes_at = Some((3, "1.0.1"));
+    // Read 1: the page; 2: the check of the command; 3: the job; 4: right before the command.
+    world.get().changes_at = Some((4, "1.0.1"));
     person(&world, async |link| {
         let (state, why) = job(link.as_ref(), "package.install").await.unwrap();
         assert_eq!(state, "failed");
@@ -187,11 +206,10 @@ fn a_stopped_job_never_reaches_the_system() {
     world.get().slow = true;
     person(&world, async |link| {
         let link = link.as_ref();
-        let started = link.send(command("package.install", NAME)).await.unwrap();
-        let second = link
-            .send(command("package.install", NAME))
-            .await
-            .unwrap_err();
+        let install = seen(link, command("package.install", NAME)).await;
+        let started = link.send(install).await.unwrap();
+        let twice = seen(link, command("package.install", NAME)).await;
+        let second = link.send(twice).await.unwrap_err();
         assert_eq!(second.detail, "job-running");
         link.send(command("job.cancel", &started.record))
             .await

@@ -11,7 +11,7 @@ use fs_interfaces::object::{Command, Dispatch};
 use fs_rpc::OsUserIsPerson;
 
 use crate::world::{NAME, Other, Want, World};
-use crate::{command, connections, done, ended, failed, job, person, rows, value};
+use crate::{command, connections, done, ended, failed, job, person, rows, seen, value};
 
 pub const DEP: &str = "fs-module-dep";
 
@@ -27,20 +27,13 @@ pub fn simple() -> World {
     world(&[(DEP, None)], vec![(DEP, Other::component("2.0.0"))])
 }
 
-/// The install as a host sends it after the yes: with what the page showed, here every other entry of the pretended
-/// catalog that the machine does not have.
-pub fn yes(world: &World) -> Command {
-    let state = world.get();
-    let shown: Vec<&str> = state
-        .others
-        .keys()
-        .copied()
-        .filter(|name| !state.installed.contains_key(*name))
-        .collect();
-    command("package.install", NAME).arg("with", &shown.join(", "))
+/// Sends an install as a host does after the yes and waits for its job; a refusal before the job reads as `refused`.
+pub async fn yes(link: &dyn Dispatch) -> (String, String) {
+    let install = seen(link, command("package.install", NAME)).await;
+    sent(link, install).await
 }
 
-/// Sends an install and waits for its job; the refusal before the job reads as `refused`.
+/// Sends a command and waits for its job.
 pub async fn sent(link: &dyn Dispatch, command: Command) -> (String, String) {
     match link.send(command).await {
         Ok(answer) => ended(link, &answer.record).await,
@@ -50,10 +43,9 @@ pub async fn sent(link: &dyn Dispatch, command: Command) -> (String, String) {
 
 /// How an install ends: the refusal before the job, or the state and reason of the job.
 pub fn install(world: &World) -> (String, String) {
-    let yes = yes(world);
     let mut end = None;
     person(world, async |link| {
-        end = Some(sent(link.as_ref(), yes.clone()).await);
+        end = Some(yes(link.as_ref()).await);
     });
     end.unwrap()
 }
@@ -83,7 +75,7 @@ fn two_files_are_one_run_and_both_are_recorded() {
         let page = link.page("", query).await.unwrap().records;
         assert_eq!(value(&page[0], "with"), DEP, "named before the yes");
 
-        assert_eq!(sent(link, yes(&world)).await, done());
+        assert_eq!(yes(link).await, done());
         assert_eq!(value(&rows(link, "job").await[0], "with"), DEP);
         assert_eq!(rows(link, "package").await.len(), 2);
         // the program itself may go; its component may then follow
@@ -102,7 +94,7 @@ fn a_component_that_a_program_needs_is_not_removed() {
     let world = simple();
     person(&world, async |link| {
         let link = link.as_ref();
-        assert_eq!(sent(link, yes(&world)).await, done());
+        assert_eq!(yes(link).await, done());
         let refused = link.send(command("package.uninstall", DEP)).await;
         assert_eq!(refused.unwrap_err().detail, "needed-by tool");
     });
@@ -218,8 +210,8 @@ fn what_is_there_is_left_alone_and_what_is_too_old_is_named() {
 #[test]
 fn needs_that_change_while_downloading_install_nothing() {
     let world = simple();
-    // Read 1: the check; 2: its component; 3: the job; 4: its component; 5: right before the run.
-    world.get().wants_more_at = Some((5, "fs-module-late"));
+    // Reads 1-2: the page (program, component); 3-4: the check; 5-6: the job; 7: right before the run.
+    world.get().wants_more_at = Some((7, "fs-module-late"));
     assert_eq!(install(&world), failed("catalog-changed"));
     untouched(&world);
 }
@@ -248,7 +240,8 @@ fn a_connection_that_ends_between_the_notes_and_the_commit_changes_nothing() {
         OsUserIsPerson,
         async |connect| {
             let asking: Box<dyn Dispatch> = connect();
-            let started = asking.send(yes(&world)).await.unwrap();
+            let install = seen(asking.as_ref(), command("package.install", NAME)).await;
+            let started = asking.send(install).await.unwrap();
             while !world.get().committing {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }

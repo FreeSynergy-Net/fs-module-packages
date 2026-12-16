@@ -4,12 +4,12 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use fs_interfaces::module::{Context, Page, PageQuery, RecordView, Refusal, Value};
+use fs_interfaces::module::{Context, Page, PageQuery, RecordView, Refusal, RevisionToken, Value};
 use fs_interfaces::object::Presence;
 use fs_interfaces::object::Reply;
 use fs_kernel_catalogs::software::{OfferRef, Offers, PackageName};
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
-use fs_package::{Reason, Stop};
+use fs_package::{Machine, Reason, Stop};
 use fs_types::Utc;
 
 use crate::actions::{Order, offer};
@@ -18,7 +18,7 @@ use crate::handlers::{offered_on, offered_on_absent, offered_on_job};
 use crate::jobs::Stoppable;
 use crate::records::Installed;
 use crate::resolve;
-use crate::shown::{Shown, WITH, listed};
+use crate::shown::{self, listed};
 use crate::system::OsObject;
 use crate::why;
 
@@ -100,12 +100,17 @@ async fn missing_view(
         ],
     );
     row.may = offered_on_absent(&now);
-    // Before the person says yes, the page names everything that comes along. When that cannot be worked out, the
-    // page says why and offers no install: silence would read as "nothing comes along".
+    // Before the person says yes, the page names everything that comes along, and the revision of the row stands for
+    // that set. When it cannot be worked out, the page says why and offers no install: silence would read as "nothing
+    // comes along".
     if matches!(now, Presence::Absent) {
         match comes_along(desk, offers, who, name).await {
-            Ok(along) if along.is_empty() => {}
-            Ok(along) => row.values.push(Value::new(WITH, &listed(&along))),
+            Ok((along, revision)) => {
+                if !along.is_empty() {
+                    row.values.push(Value::new("with", &listed(&along)));
+                }
+                row.revision = Some(revision);
+            }
             Err(stop) => {
                 row.may.clear();
                 row.values.push(why::reason(&stop, name.as_str()));
@@ -115,28 +120,30 @@ async fn missing_view(
     row
 }
 
-/// The names of what an install of `name` would bring along now.
+/// What an install of `name` would bring along now, and the revision of that set.
 async fn comes_along(
     desk: &Arc<Desk>,
     offers: &dyn Offers,
     who: &Context,
     name: &PackageName,
-) -> Result<Vec<PackageName>, Stop> {
+) -> Result<(Vec<PackageName>, RevisionToken), Stop> {
     let order = Order {
         desk: desk.clone(),
         package: name.clone(),
         who: who.clone(),
         at: now(),
         stop: Stoppable::new(),
-        shown: Shown::default(),
+        expect: None,
     };
     let asked = OfferRef::any_source(name.clone());
     let first = offer(offers, &asked)
         .await
         .map_err(|_| Reason::new("catalog"))?;
     let on = desk.preferred().map_err(|_| Reason::new("unresolved"))?;
-    let along = resolve::required(&order, offers, on, &first).await?;
-    Ok(resolve::names(&along))
+    let along = resolve::required(&order, offers, on.clone(), &first).await?;
+    let machine = Machine::new(on.targets());
+    let revision = shown::revision(desk, &machine, &first, &along)?;
+    Ok((resolve::names(&along), revision))
 }
 
 fn now() -> Utc {

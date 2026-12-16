@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use fs_interfaces::module::{Context, Refusal, Value};
+use fs_interfaces::module::{Context, Refusal};
 use fs_interfaces::object::Presence;
 use fs_kernel_catalogs::software::{OfferRef, Offered, Offers, PackageName};
 use fs_package::{Floor, Machine, Reason, Stop};
@@ -16,7 +16,7 @@ use crate::order;
 use crate::placing::{Placing, absent, installed, presence, put, quiet, still_absent, still_older};
 use crate::records::Installed;
 use crate::resolve;
-use crate::shown::Shown;
+use crate::shown;
 use crate::system::OsObject;
 
 /// What one job works with. The offers are not part of it: they are asked on the module's thread, never inside the
@@ -29,8 +29,8 @@ pub(crate) struct Order {
     pub(crate) who: Context,
     pub(crate) at: Utc,
     pub(crate) stop: Stoppable,
-    /// What the sender says the person was shown as coming along.
-    pub(crate) shown: Shown,
+    /// The revision of the row the sender saw (`Invocation.expect`).
+    pub(crate) expect: Option<String>,
 }
 
 impl Order {
@@ -58,16 +58,9 @@ pub(crate) trait Action: Send + Sync {
         false
     }
 
-    /// What this change reads from the arguments of its command: none, unless it says so.
-    fn arguments(&self, args: &[Value]) -> Result<Shown, Refusal> {
-        if args.is_empty() {
-            return Ok(Shown::default());
-        }
-        Err(Refusal::of(
-            "bad-arguments",
-            400,
-            "this command takes no argument",
-        ))
+    /// Whether the command carries the revision its sender saw; a change that does not refuses one.
+    fn expects(&self) -> bool {
+        false
     }
 
     /// What can be refused before a job is opened. Changes nothing.
@@ -114,6 +107,18 @@ pub(crate) async fn own(order: &Order) -> Result<(Installed, Arc<dyn OsObject>),
     Ok((record, on))
 }
 
+/// `set-changed` unless what would be installed now is what the sender saw.
+fn as_shown(
+    order: &Order,
+    on: &dyn OsObject,
+    first: &Offered,
+    along: &[Offered],
+) -> Result<(), Stop> {
+    let machine = Machine::new(on.targets());
+    let now = shown::revision(&order.desk, &machine, first, along)?;
+    shown::seen(order.expect.as_deref(), &now)
+}
+
 /// `package.install`.
 pub(crate) struct Install;
 
@@ -132,15 +137,15 @@ impl Action for Install {
             absent(order, on.clone()).await?;
             let asked = OfferRef::any_source(order.package.clone());
             let first = offer(offers, &asked).await?;
-            let along = resolve::required(order, offers, on, &first).await;
+            let along = resolve::required(order, offers, on.clone(), &first).await;
             let along = along.map_err(|s| refused(&s))?;
-            order.shown.holds(&along).map_err(|s| refused(&s))
+            as_shown(order, on.as_ref(), &first, &along).map_err(|s| refused(&s))
         })
     }
 
-    /// The set the person was shown comes with the command (`with`, carried from the page).
-    fn arguments(&self, args: &[Value]) -> Result<Shown, Refusal> {
-        Shown::read(args)
+    /// The revision of the row stands for the set the person was shown.
+    fn expects(&self) -> bool {
+        true
     }
 
     /// Install is the one change of a package that is not there (and not ours): the system surely has nothing.
@@ -166,7 +171,7 @@ impl Action for Install {
             job.from = Some(first.provenance().clone());
             let along = resolve::required(order, offers, on.clone(), &first).await?;
             // Never more, fewer or others than the person was shown.
-            order.shown.holds(&along)?;
+            as_shown(order, on.as_ref(), &first, &along)?;
             // The job names every package before the first download.
             job.with = resolve::names(&along);
             let noted = order.desk.records.note(order.who.person(), job).await;

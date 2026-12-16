@@ -15,13 +15,8 @@
       "human_only": true,
       "label": "packages.cmd.package-install",
       "object": "Package",
-      "params": [
-        {
-          "carried": true,
-          "path": "with",
-          "type": "text"
-        }
-      ]
+      "params": [],
+      "expect": "required"
     }
 ,
     {
