@@ -29,3 +29,7 @@
 - [ ] Check that the channel's package signatures name the purpose `package` (fs-signing-openpgp 0.2.0 refuses the others) before a release of this line
 - [ ] N4 (advisor): a removal drops `with`, the window says 'brings nothing else'; before removal is switched on the full removal set must be shown.
 - [ ] Flaky CI test `the_module_waits_for_its_owner_and_opens_after_it` (tests/waits_for_owner.rs): find the timing cause and make it stable
+- [ ] Two-process read-link test needs a Windows twin.
+- [ ] The two-process test passes the socket path in directly; cover the shell's own socket lookup here too.
+- [ ] The `Expired` refusal detail is a bare English string; make it a text object.
+- [ ] Gate refusals have no text of their own (the window shows no sentence, also after a cancel).

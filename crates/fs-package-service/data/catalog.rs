@@ -3,7 +3,7 @@
     CatalogFile::new("commands.json", include_bytes!("../../../catalog/commands.json")),
     CatalogFile::new("forms.json", include_bytes!("../../../catalog/forms.json")),
     CatalogFile::new("types.bin", include_bytes!("../../../catalog/types.bin")),
-    CatalogFile::new("de.0769d4de3a19397e.mf2b", include_bytes!("texts/de.0769d4de3a19397e.mf2b")),
-    CatalogFile::new("en.640107152d3f785e.mf2b", include_bytes!("texts/en.640107152d3f785e.mf2b")),
+    CatalogFile::new("de.1ee5799abbcba700.mf2b", include_bytes!("texts/de.1ee5799abbcba700.mf2b")),
+    CatalogFile::new("en.b53a82da58cf6844.mf2b", include_bytes!("texts/en.b53a82da58cf6844.mf2b")),
     CatalogFile::new("manifest.mf2m", include_bytes!("texts/manifest.mf2m")),
 ]

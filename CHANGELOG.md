@@ -4,6 +4,12 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## Unreleased
 
+## 0.3.0
+
+- Working version, only lightly tested, may change.
+- The module reads the module catalog over its own read link when it runs as its own process (V1: it still reads on the person's seat).
+- Removal is still refused; installing a program with requirements was not yet tried end to end.
+
 - A `noarch` package (`any+any+rpm`) is offered for install; before, its button stayed disabled.
 
 ### English
