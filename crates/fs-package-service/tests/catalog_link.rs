@@ -19,7 +19,7 @@ use std::time::Duration;
 use fs_catalog_appstream::AppStreamCollection;
 use fs_catalog_service::{CatalogCore, Reading, door};
 use fs_interfaces::module::{PageQuery, Value};
-use fs_interfaces::object::{Command, Dispatch, Keyed, Router};
+use fs_interfaces::object::{Dispatch, Keyed, Router};
 use fs_kernel_catalogs::{Exchange, Fetched, Source, SourceTrust, TrustRefusal, Vouched};
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::{Digest, Verifier};
@@ -28,7 +28,7 @@ use fs_objects::{OpenOptions, Query, Store, TursoStore};
 use fs_package::{Fetch, Shelf, ShelfLimits};
 use fs_package_service::{Desk, DeskParts, PackagesCore, PackagesMaker, Records, offers_of};
 use fs_rpc::handled::Handled;
-use fs_rpc::{Caller, Guarded, Made, Maker, OsUserIsPerson, ProviderName, Start, own_user_id};
+use fs_rpc::{Caller, Guarded, Maker, OsUserIsPerson, Start, own_user_id};
 use fs_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Reference};
 
 use world::{Check, Machine, NAME, Net, SIGNATURE, World};
@@ -110,27 +110,36 @@ async fn publish(
 ) {
     let held = (serial, version);
     file.0.lock().unwrap().insert(source.to_owned(), held);
-    let mut refresh = Command::new("CatalogSource", "Update", "source.refresh");
+    let mut refresh = world::command_of("CatalogSource", "source.refresh");
     refresh.what.args = vec![Value::new("id", source)];
     catalog.send(refresh).await.unwrap();
 }
 
 async fn job(packages: &dyn Dispatch, key: &str) -> (String, String) {
-    let mut command = Command::new("Package", "Update", key).on(NAME);
+    let mut command = world::command_of("Package", key).on(NAME);
     if key == "package.install" {
         // as a host does after the yes: the revision of the row it shows
         let mut query = PageQuery::default();
         "single-record@1.2.0".clone_into(&mut query.form);
         NAME.clone_into(&mut query.scope);
-        let row = packages.page("", query).await.unwrap().records.remove(0);
-        command.what.expect = row.revision.map(|r| r.wire().to_owned());
+        let row = packages
+            .page(&world::kind_of("package"), query)
+            .await
+            .unwrap()
+            .records
+            .remove(0);
+        command.what.expect = row.revision;
     }
     let id = packages.send(command).await.unwrap().record;
     for _ in 0..500 {
         let mut query = PageQuery::default();
         "rows@1.0.0".clone_into(&mut query.form);
         "job".clone_into(&mut query.scope);
-        let rows = packages.page("", query).await.unwrap().records;
+        let rows = packages
+            .page(&world::kind_of("job"), query)
+            .await
+            .unwrap()
+            .records;
         let one = rows.iter().find(|r| r.id == id).expect("listed");
         let value = |path: &str| {
             let found = one.values.iter().find(|v| v.path == path);
@@ -158,8 +167,11 @@ fn run(
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
         let file: Arc<File> = Arc::default();
-        let caller = Caller::new(own_user_id().unwrap(), None);
-        let start = Start::new(dir.join("catalog"), OsUserIsPerson).with_owner(me());
+        // The released module catalog serves its door with fs-rpc 0.7: its half of this composition uses that kit, and
+        // only the contract's `Link` crosses to the packages half. One kit again when the catalog is on 0.9.
+        let caller = fs_rpc_07::Caller::new(fs_rpc_07::own_user_id().unwrap(), None);
+        let start =
+            fs_rpc_07::Start::new(dir.join("catalog"), fs_rpc_07::OsUserIsPerson).with_owner(me());
         let records = fs_catalog_service::Records::new(store(&dir.join("c.db")).await);
         let core = CatalogCore::new(records, file.clone(), me(), start.underway());
         let catalog = door(core, start.ports().unwrap()).await.unwrap();
@@ -168,12 +180,14 @@ fn run(
         // The link as a composition root makes it from the maker: its needs, its key, what it reads.
         let maker = PackagesMaker;
         assert!(maker.needs().contains(&"catalog"));
-        let holder = ProviderName::parse(maker.key()).unwrap();
-        let readable = Made::readable(&catalog).expect("the catalog publishes");
-        let reader = readable.reader_for(&holder, maker.reads(), &caller);
+        let holder = fs_rpc_07::ProviderName::parse(maker.key()).unwrap();
+        let readable = fs_rpc_07::Made::readable(&catalog).expect("the catalog publishes");
+        let reads = fs_kernel_rights_07::KindSet::of(maker.reads().iter().cloned());
+        let reader = readable.reader_for(&holder, &reads, &caller);
         let mut neighbours = Router::new();
         neighbours.add(Box::new(reader)).unwrap();
 
+        let caller = Caller::new(own_user_id().unwrap(), None);
         let shelf = Shelf::new(ShelfLimits::default());
         let mut fetch: Registry<dyn Fetch> = Registry::new();
         fetch.register(Box::new(Net(world.clone()))).unwrap();
@@ -237,7 +251,7 @@ fn an_offer_of_the_real_catalog_is_installed_over_the_read_link() {
 }
 
 async fn change(catalog: &dyn Dispatch, key: &str, args: &[(&str, &str)]) {
-    let mut command = Command::new("CatalogSource", "Update", key);
+    let mut command = world::command_of("CatalogSource", key);
     command.what.args = args.iter().map(|(p, t)| Value::new(p, t)).collect();
     catalog.send(command).await.unwrap();
 }
@@ -258,7 +272,7 @@ fn an_update_takes_only_the_source_the_package_came_from() {
         let on = [("id", REFERENCE), ("enabled", "true")];
         change(owner, "source.enable", &on).await;
         publish(owner, file, REFERENCE, 1, "2.0.0").await;
-        let update = Command::new("Package", "Update", "package.update").on(NAME);
+        let update = world::command_of("Package", "package.update").on(NAME);
         assert!(packages.send(update).await.is_err());
 
         publish(owner, file, OTHER, 2, "1.1.0").await;

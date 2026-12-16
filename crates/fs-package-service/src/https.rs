@@ -17,7 +17,7 @@ impl Default for Https {
             .max_redirects(5)
             .timeout_connect(Some(Duration::from_secs(30)))
             .timeout_recv_response(Some(Duration::from_secs(60)))
-            .timeout_recv_body(Some(Duration::from_secs(15 * 60)))
+            .timeout_recv_body(Some(Duration::from_mins(15)))
             .build();
         Self(config.into())
     }

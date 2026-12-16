@@ -8,9 +8,12 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use fs_interfaces::module::Applied;
+use fs_interfaces::object::{CheckedName as _, Command, CommandKey, KindName};
 use fs_interfaces::object::{Host, Keyed, OsBackend, Reply, Stamped};
 use fs_kernel_catalogs::software::TargetId;
-use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_signing::{
+    Digest, Fingerprint, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest,
+};
 use fs_lib_package_command::{Bounds, Native};
 use fs_package::{Fetch, FetchError, Shelf, Watch};
 use fs_package_service::OsObject;
@@ -157,7 +160,12 @@ impl Verifier for Check {
         if state.bad_signature || spoiled {
             return Err(VerifyError::Missing);
         }
-        Verified::by(self, request.digest.clone(), "TEST".into()).ok_or(VerifyError::Missing)
+        Verified::by(
+            self,
+            request.digest.clone(),
+            Fingerprint::parse(&"7e57".repeat(10)).expect("a fingerprint"),
+        )
+        .ok_or(VerifyError::Missing)
     }
 }
 
@@ -239,4 +247,23 @@ impl OsObject for Machine {
     fn requirements(&self) -> Option<&dyn fs_os_rpm::Requirements> {
         Some(self)
     }
+}
+
+/// The command `key` for the object of `kind` named nowhere yet.
+pub fn command_of(kind: &str, key: &str) -> Command {
+    Command::new(
+        KindName::parse(kind).expect("a kind"),
+        "Update",
+        &CommandKey::parse(key).expect("a command key"),
+    )
+}
+
+/// The kind the rows of `scope` are.
+pub fn kind_of(scope: &str) -> KindName {
+    let kind = if scope == "job" {
+        "PackageJob"
+    } else {
+        "Package"
+    };
+    KindName::parse(kind).expect("a kind")
 }

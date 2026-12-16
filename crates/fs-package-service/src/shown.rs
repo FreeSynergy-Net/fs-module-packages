@@ -37,12 +37,12 @@ pub(crate) fn revision(
     }
     lines.sort_unstable();
     let digest = Digest::of(lines.join("\n").as_bytes());
-    Ok(RevisionToken::from_wire(digest.to_string()))
+    RevisionToken::from_wire_text(&digest.to_string()).ok_or_else(|| Reason::new("check-failed"))
 }
 
 /// `set-changed` unless the sender saw exactly `now`; saying nothing is having seen nothing.
-pub(crate) fn seen(expected: Option<&str>, now: &RevisionToken) -> Result<(), Stop> {
-    if expected == Some(now.wire()) {
+pub(crate) fn seen(expected: Option<&RevisionToken>, now: &RevisionToken) -> Result<(), Stop> {
+    if expected == Some(now) {
         Ok(())
     } else {
         Err(Reason::new("set-changed"))

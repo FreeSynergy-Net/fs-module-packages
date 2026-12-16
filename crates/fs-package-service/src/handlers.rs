@@ -25,19 +25,25 @@ use crate::removal::Uninstall;
 fn record(sent: &Stamped, expects: bool) -> Result<&str, Refusal> {
     let asked = &sent.command().what;
     if !asked.args.is_empty() {
-        return Err(Refusal::of(
+        return Err(Refusal::from_wire(
             "bad-arguments",
             400,
             "this command takes no argument",
+            None,
         ));
     }
     if !expects && asked.expect.is_some() {
-        return Err(Refusal::of("unsupported", 501, "no expect here"));
+        return Err(Refusal::from_wire(
+            "unsupported",
+            501,
+            "no expect here",
+            None,
+        ));
     }
     asked
         .record
         .as_deref()
-        .ok_or_else(|| Refusal::of("bad-arguments", 400, "no record"))
+        .ok_or_else(|| Refusal::from_wire("bad-arguments", 400, "no record", None))
 }
 
 fn done(record: &str, word: &str) -> Applied {
@@ -78,7 +84,9 @@ impl Handler<Unit> for Change {
             let by = writer(sent)?;
             let package = PackageName::new(name)
                 .filter(|n| n.as_str() == name)
-                .ok_or_else(|| Refusal::of("bad-arguments", 400, "not a package name"))?;
+                .ok_or_else(|| {
+                    Refusal::from_wire("bad-arguments", 400, "not a package name", None)
+                })?;
             let mut order = Order {
                 desk: unit.desk.clone(),
                 package,

@@ -4,6 +4,7 @@
 //! Pattern: black-box test over the pretended machine (`world`).
 
 use fs_interfaces::module::RecordView;
+use fs_interfaces::module::RevisionToken;
 use fs_types::{BasicValue as _, Language, LanguageChain};
 
 use crate::set::{DEP, sent, simple, untouched, world};
@@ -103,7 +104,7 @@ fn an_install_that_does_not_say_what_was_seen_installs_nothing() {
             let link = link.as_ref();
             let mut install = command("package.install", NAME);
             assert_eq!(sent(link, install.clone()).await, changed());
-            install.what.expect = Some("0".repeat(64));
+            install.what.expect = RevisionToken::from_wire_text(&"0".repeat(64));
             assert_eq!(sent(link, install).await, changed());
         });
         assert_eq!(world.get().asked, 0);
@@ -129,9 +130,9 @@ fn only_an_install_takes_an_expectation() {
     person(&world, async |link| {
         for key in ["package.update", "package.uninstall", "job.cancel"] {
             let mut asked = command(key, NAME);
-            asked.what.expect = Some("0".repeat(64));
+            asked.what.expect = RevisionToken::from_wire_text(&"0".repeat(64));
             let refused = link.send(asked).await.unwrap_err();
-            assert_eq!(refused.status, 501, "{key}: {}", refused.detail);
+            assert_eq!(refused.status().code(), 501, "{key}: {}", refused.detail());
         }
     });
 }

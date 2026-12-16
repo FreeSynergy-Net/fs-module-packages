@@ -53,7 +53,7 @@ async fn component(
     let name = asked.package();
     let found = offer(offers, asked).await.map_err(|why| {
         let stop = not("required-not-found", name);
-        stop.with(&why.detail)
+        stop.with(why.detail())
     })?;
     if found.offer().properties.get("fs:kind").map(String::as_str) != Some(REQUIRED_KIND) {
         return Err(not("required-other-kind", name));

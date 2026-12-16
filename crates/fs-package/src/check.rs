@@ -6,9 +6,14 @@ use std::sync::Arc;
 
 use fs_kernel_catalogs::registry::Registry;
 use fs_kernel_catalogs::software::{PackageName, Release, SignatureRef};
-use fs_kernel_signing::{Digest, Staged, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_signing::{
+    CheckedName, Digest, Purpose, Staged, Verifier, VerifyError, VerifyRequest,
+};
 
 use crate::{Downloaded, Reason, Stop, Watch};
+
+/// The standard purpose a signature of a package file must name (data of the contract, `purposes.txt`).
+const PURPOSE: &str = "package";
 
 /// The checked bytes of an [`Admitted`], with their proof. Not copyable, used once by
 /// [`Checked::confirm`](crate::Checked::confirm). The temporary file is already gone.
@@ -60,7 +65,9 @@ impl Downloaded<'_> {
         let object = verifiers
             .get(kind)
             .ok_or_else(|| Reason::new("signature-kind-unknown").with(kind))?;
-        let mut request = VerifyRequest::new(file.path(), admitted.digest());
+        let purpose = Purpose::parse(PURPOSE)
+            .map_err(|_| Reason::new("check-failed").with("no purpose of a package"))?;
+        let mut request = VerifyRequest::new(file.path(), admitted.digest(), &purpose);
         if let Some(signature) = &signature {
             request = request.with_signature(signature);
         }
@@ -82,7 +89,10 @@ impl Downloaded<'_> {
             return Err(Reason::new("digest-mismatch"));
         }
         Ok(Checked {
-            staged: Arc::new(Staged::new(verified, bytes)),
+            // the bytes were measured above; the contract measures them again
+            staged: Arc::new(
+                Staged::new(verified, bytes).map_err(|_| Reason::new("digest-mismatch"))?,
+            ),
             package: admitted.package().clone(),
             version: admitted.version().clone(),
             digest: admitted.digest().clone(),
@@ -97,7 +107,10 @@ fn refused(error: VerifyError) -> Reason {
         VerifyError::DigestMismatch => Reason::new("digest-mismatch"),
         VerifyError::Missing => Reason::new("signature-missing"),
         VerifyError::Invalid => Reason::new("signature-invalid"),
-        VerifyError::UnknownKey(key) => Reason::new("signature-unknown-key").with(&key),
+        VerifyError::UnknownKey(key) => Reason::new("signature-unknown-key").with(key.as_str()),
+        VerifyError::Expired => {
+            Reason::new("check-failed").with("signature refused: SignatureExpired")
+        }
         VerifyError::Failed(why) => Reason::new("check-failed").with(&why),
         // A case this version does not know is still a "no".
         _ => Reason::new("check-failed"),

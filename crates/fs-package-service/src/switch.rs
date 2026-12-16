@@ -5,13 +5,13 @@ use fs_interfaces::object::{ARG_DIGEST, ARG_TRANSACTION, ARG_VERSION, Command};
 use fs_package::{Ready, Stop};
 
 use crate::actions::Order;
-use crate::desk::{Desk, reason, send};
+use crate::desk::{Desk, package_command, reason, send};
 use crate::system::OsObject;
 
 impl Desk {
     /// The ONLY place that builds `package.install` / `package.update`: from a [`Ready`].
     fn command(key: &str, activity: &str, ready: &Ready) -> Command {
-        Command::new("Package", activity, key)
+        package_command(activity, key)
             .on(ready.package().as_str())
             .arg(ARG_VERSION, ready.version().as_str())
             .arg(ARG_DIGEST, ready.digest().as_str())
@@ -34,7 +34,7 @@ impl Desk {
             order.stop.commit()?;
             return run(Self::command(key, activity, ready)).map(drop);
         }
-        let commit = || Command::new("Package", "Update", "package.commit").on(name);
+        let commit = || package_command("Update", "package.commit").on(name);
         let noted = set
             .iter()
             .try_for_each(|ready| {

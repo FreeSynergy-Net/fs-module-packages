@@ -23,4 +23,7 @@
 - [ ] O1 After a set commit compare the installed names of our prefixes before and after and fail (put back) when a package of ours arrived that is not in the set; the channel id list (`CHANNEL` in fs-os-rpm) becomes data of the settings profile, several ids allowed (also fs-os-rpm)
 - [ ] O2 fs-lib-package-command: root dnf reads the private file from a folder the person can write between the check and dnf; a root-owned copy or a digest check inside the root run (older than the set install)
 - [ ] O5 A command line sender that disconnects right after the command gets no set installed (`no-connection`): document it or keep the connection open in the command line
-- [ ] The sealed run (fs-os-rpm d216282c: channel off, no weak dependencies, `provides`, `versions`) must reach fs-os-rpm main; this repo pins that commit (tag `keep/packages-0.3.0`)
+- [ ] The sealed run (fs-os-rpm d216282c: channel off, no weak dependencies, `provides`, `versions`) must reach fs-os-rpm main; this repo pins eed5ccd4 on `unreviewed/sealed-on-main` until it is landed there
+- [ ] V1 gate: the read link to the catalog reads on the person's seat until step 2 (neighbour seat, rights given away at the door).
+- [ ] One kit again: fs-person-service and the module catalog on fs-rpc 0.9; then the `fs-rpc-07` / `fs-kernel-rights-07` dev pins of tests/catalog_link.rs go
+- [ ] Check that the channel's package signatures name the purpose `package` (fs-signing-openpgp 0.2.0 refuses the others) before a release of this line

@@ -37,7 +37,7 @@ pub async fn yes(link: &dyn Dispatch) -> (String, String) {
 pub async fn sent(link: &dyn Dispatch, command: Command) -> (String, String) {
     match link.send(command).await {
         Ok(answer) => ended(link, &answer.record).await,
-        Err(refused) => ("refused".into(), refused.detail),
+        Err(refused) => ("refused".into(), refused.detail().to_owned()),
     }
 }
 
@@ -72,7 +72,11 @@ fn two_files_are_one_run_and_both_are_recorded() {
         let mut query = PageQuery::default();
         "single-record@1.2.0".clone_into(&mut query.form);
         NAME.clone_into(&mut query.scope);
-        let page = link.page("", query).await.unwrap().records;
+        let page = link
+            .page(&crate::world::kind_of("package"), query)
+            .await
+            .unwrap()
+            .records;
         assert_eq!(value(&page[0], "with"), DEP, "named before the yes");
 
         assert_eq!(yes(link).await, done());
@@ -96,7 +100,7 @@ fn a_component_that_a_program_needs_is_not_removed() {
         let link = link.as_ref();
         assert_eq!(yes(link).await, done());
         let refused = link.send(command("package.uninstall", DEP)).await;
-        assert_eq!(refused.unwrap_err().detail, "needed-by tool");
+        assert_eq!(refused.unwrap_err().detail(), "needed-by tool");
     });
     assert!(world.get().installed.contains_key(DEP));
 }
@@ -225,7 +229,7 @@ fn an_update_that_needs_other_packages_is_refused() {
         "2.0.0".clone_into(&mut world.get().offered);
         world.get().wants = vec![(DEP, None)];
         let refused = link.send(command("package.update", NAME)).await;
-        assert_eq!(refused.unwrap_err().detail, "update-with-requirements");
+        assert_eq!(refused.unwrap_err().detail(), "update-with-requirements");
     });
     assert_eq!(world.get().changes, ["install tool 1.0.0"]);
 }

@@ -13,6 +13,6 @@ publish = false
 # The private temporary file of a download (exclusive, 0600, gone on drop).
 tempfile = "3"
 # The contract crates, from the registry (all at the same version: one copy of each in the graph).
-fs-kernel-registry = { version = "0.6.10", registry = "freesynergy" }
-fs-kernel-catalogs = { version = "0.6.10", registry = "freesynergy" }
-fs-kernel-signing = { version = "0.6.10", registry = "freesynergy", features = ["measure"] }
+fs-kernel-registry = { version = "0.7.8", registry = "freesynergy" }
+fs-kernel-catalogs = { version = "0.7.8", registry = "freesynergy" }
+fs-kernel-signing = { version = "0.7.8", registry = "freesynergy", features = ["measure"] }

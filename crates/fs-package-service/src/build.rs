@@ -77,6 +77,6 @@ pub async fn build(start: &Start) -> io::Result<Guarded<Handled<PackagesCore>>> 
         owner.clone(),
         start.underway(),
     );
-    let core = Handled::new(parts).map_err(|r| io::Error::other(r.detail))?;
+    let core = Handled::new(parts).map_err(|r| io::Error::other(r.detail()))?;
     Ok(Guarded::new(core, door_ports))
 }

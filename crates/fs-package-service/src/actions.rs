@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use fs_interfaces::module::{Context, Refusal};
+use fs_interfaces::module::{Context, Refusal, RevisionToken};
 use fs_interfaces::object::Presence;
 use fs_kernel_catalogs::software::{OfferRef, Offered, Offers, PackageName};
 use fs_package::{Floor, Machine, Reason, Stop};
@@ -30,7 +30,7 @@ pub(crate) struct Order {
     pub(crate) at: Utc,
     pub(crate) stop: Stoppable,
     /// The revision of the row the sender saw (`Invocation.expect`).
-    pub(crate) expect: Option<String>,
+    pub(crate) expect: Option<RevisionToken>,
 }
 
 impl Order {
@@ -83,14 +83,19 @@ pub(crate) trait Action: Send + Sync {
 pub(crate) type Later<'a, T> = std::pin::Pin<Box<dyn Future<Output = T> + 'a>>;
 
 pub(crate) fn refused(stop: &Stop) -> Refusal {
-    Refusal::of("rejected", 409, &said(stop))
+    Refusal::from_wire("rejected", 409, &said(stop), None)
 }
 
 /// The offer as the module catalog says it now; an answer to another question is not believed.
 pub(crate) async fn offer(offers: &dyn Offers, asked: &OfferRef) -> Result<Offered, Refusal> {
     let found = offers.offer(asked).await.map_err(|why| no_offer(&why))?;
     if !asked.accepts(&found) {
-        return Err(Refusal::of("rejected", 409, "offer-of-another-package"));
+        return Err(Refusal::from_wire(
+            "rejected",
+            409,
+            "offer-of-another-package",
+            None,
+        ));
     }
     Ok(found)
 }
@@ -102,7 +107,7 @@ pub(crate) async fn own(order: &Order) -> Result<(Installed, Arc<dyn OsObject>),
         .records
         .of(&order.package)
         .await?
-        .ok_or_else(|| Refusal::of("not-installed", 409, "not-installed"))?;
+        .ok_or_else(|| Refusal::from_wire("not-installed", 409, "not-installed", None))?;
     let on = order.desk.system(&record.backend)?;
     Ok((record, on))
 }
@@ -116,7 +121,7 @@ fn as_shown(
 ) -> Result<(), Stop> {
     let machine = Machine::new(on.targets());
     let now = shown::revision(&order.desk, &machine, first, along)?;
-    shown::seen(order.expect.as_deref(), &now)
+    shown::seen(order.expect.as_ref(), &now)
 }
 
 /// `package.install`.

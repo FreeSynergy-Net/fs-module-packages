@@ -2,7 +2,7 @@
 //! catalog as it is NOW still says the same. A download takes time; a release may have been withdrawn meanwhile.
 
 use fs_kernel_catalogs::software::{Offer, PackageName, Release};
-use fs_kernel_signing::Digest;
+use fs_kernel_signing::{Digest, Fingerprint};
 
 use crate::{Checked, Gates, Held, Machine, Reason, Shelf, Stop};
 
@@ -21,7 +21,7 @@ pub struct Ready {
     package: PackageName,
     version: Release,
     digest: Digest,
-    signer: String,
+    signer: Fingerprint,
     held: Held,
 }
 
@@ -58,7 +58,7 @@ impl Checked {
         {
             return Err(changed());
         }
-        let signer = staged.verified().fingerprint().to_owned();
+        let signer = staged.verified().fingerprint().clone();
         Ok(Ready {
             package,
             version,
@@ -91,7 +91,7 @@ impl Ready {
     /// Fingerprint of the key that signed the file.
     #[must_use]
     pub fn signer(&self) -> &str {
-        &self.signer
+        self.signer.as_str()
     }
 
     /// The checked bytes: what may be read before the system gets the command (`fs-os-rpm`'s requires question).

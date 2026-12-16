@@ -7,7 +7,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as SyncMutex, MutexGuard, PoisonError};
 
 use fs_interfaces::module::{Applied, Context, Refusal};
-use fs_interfaces::object::{Command, PACKAGE_STATE, Presence};
+use fs_interfaces::object::Keyed as _;
+use fs_interfaces::object::{CheckedName, Command, CommandKey, KindName, PACKAGE_STATE, Presence};
 use fs_kernel_catalogs::software::{Offer, PackageName, Release};
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Verifier;
@@ -70,9 +71,20 @@ pub(crate) async fn blocking<T: Send + 'static>(
         .map_err(|e| Reason::new("internal").with(&e.to_string()))?
 }
 
+/// The command `key` for an object of the kind `Package`; the one place the two names become the contract's objects.
+pub(crate) fn package_command(activity: &str, key: &str) -> Command {
+    Command::new(
+        KindName::parse("Package").expect("the kind is a name"),
+        activity,
+        &CommandKey::parse(key).expect("the key of a package command is a name"),
+    )
+}
+
 /// A refusal of another object as the reason of a job.
 pub(crate) fn reason(code: &'static str, from: &Refusal) -> Stop {
-    Reason::new(code).with(&from.kind).with(&from.detail)
+    Reason::new(code)
+        .with(from.kind().key())
+        .with(from.detail())
 }
 
 /// One command to one OS object, under the sender of the command that asked for it. Blocking.
@@ -94,7 +106,7 @@ impl Desk {
     pub fn new(parts: Parts) -> Result<Arc<Self>, Refusal> {
         let kinds = Kinds::new(INSTALLED_KINDS, ANNOUNCED_KINDS);
         let gates = Gates::standard(kinds, parts.verifiers.clone())
-            .map_err(|e| Refusal::of("internal", 500, &format!("{e:?}")))?;
+            .map_err(|e| Refusal::from_wire("internal", 500, &format!("{e:?}"), None))?;
         Ok(Arc::new(Self {
             records: parts.records,
             systems: parts.systems,
@@ -113,18 +125,24 @@ impl Desk {
     /// The OS object under `key`: an update or removal goes to the one that HAS the package.
     pub(crate) fn system(&self, key: &str) -> Result<Arc<dyn OsObject>, Refusal> {
         let found = self.systems.iter().find(|s| s.key() == key);
-        found
-            .cloned()
-            .ok_or_else(|| Refusal::of("unsupported", 501, "the system that has it is not here"))
+        found.cloned().ok_or_else(|| {
+            Refusal::from_wire(
+                "unsupported",
+                501,
+                "the system that has it is not here",
+                None,
+            )
+        })
     }
 
     /// The first OS object of this host.
     pub(crate) fn preferred(&self) -> Result<Arc<dyn OsObject>, Refusal> {
         self.systems.first().cloned().ok_or_else(|| {
-            Refusal::of(
+            Refusal::from_wire(
                 "unsupported",
                 501,
                 "no-system: no package system fits this machine",
+                None,
             )
         })
     }
@@ -141,7 +159,7 @@ impl Desk {
     ) -> Result<(JobId, Stoppable), Refusal> {
         let mut running = self.running();
         if running.values().any(|(name, _)| name == package) {
-            return Err(Refusal::of("conflict", 409, "job-running"));
+            return Err(Refusal::from_wire("conflict", 409, "job-running", None));
         }
         let number = self.made.fetch_add(1, Ordering::Relaxed);
         // Sorts by time; the number tells jobs of one millisecond apart.
@@ -158,16 +176,17 @@ impl Desk {
     /// Stops a running job, as far as the system has not got the command yet.
     pub(crate) fn stop_job(&self, id: &JobId) -> Result<(), Refusal> {
         let running = self.running();
-        let (_, stop) = running
-            .get(id)
-            .ok_or_else(|| Refusal::of("unknown-record", 404, "no running job of this name"))?;
+        let (_, stop) = running.get(id).ok_or_else(|| {
+            Refusal::from_wire("unknown-record", 404, "no running job of this name", None)
+        })?;
         if stop.stop() {
             Ok(())
         } else {
-            Err(Refusal::of(
+            Err(Refusal::from_wire(
                 "rejected",
                 409,
                 "too-late: the system is working",
+                None,
             ))
         }
     }
@@ -225,7 +244,7 @@ impl Desk {
         if !on.backend().serves(PACKAGE_STATE) {
             return Presence::Unknown;
         }
-        let command = Command::new("Package", "Question", PACKAGE_STATE).on(package.as_str());
+        let command = package_command("Question", PACKAGE_STATE).on(package.as_str());
         send(on, who, at, command).map_or(Presence::Unknown, |a| Presence::answered(&a))
     }
 
@@ -236,7 +255,7 @@ impl Desk {
         who: &Context,
         at: Utc,
     ) -> Result<(), Stop> {
-        let command = Command::new("Package", "Delete", "package.uninstall").on(package.as_str());
+        let command = package_command("Delete", "package.uninstall").on(package.as_str());
         send(on, who, at, command).map_err(|r| reason("system", &r))?;
         Ok(())
     }
@@ -253,7 +272,7 @@ impl Desk {
         if !on.backend().serves(RUNNING) {
             return Err(Reason::new("running-unknown").with("this system cannot be asked"));
         }
-        let command = Command::new("Package", "Question", RUNNING).on(package.as_str());
+        let command = package_command("Question", RUNNING).on(package.as_str());
         let answer = send(on, who, at, command).map_err(|r| reason("running-unknown", &r))?;
         // The wire edge of the contract: yes, no, unknown.
         match answer.text.as_str() {
