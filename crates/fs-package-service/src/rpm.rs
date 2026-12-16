@@ -35,19 +35,37 @@ impl Keyed for RpmSystem {
     }
 }
 
+/// What an rpm system takes, the closest first: this machine's arch, any arch, then a `noarch` package (`any+any`).
+fn targets_of(arch: &str) -> Vec<TargetId> {
+    [("linux-gnu", arch), ("linux-gnu", "any"), ("any", "any")]
+        .iter()
+        .filter_map(|(os, arch)| TargetId::parse(&format!("{os}+{arch}+rpm")))
+        .collect()
+}
+
 impl OsObject for RpmSystem {
     fn backend(&self) -> &dyn OsBackend {
         &self.0
     }
 
     fn targets(&self) -> Vec<TargetId> {
-        [std::env::consts::ARCH, "any"]
-            .iter()
-            .filter_map(|arch| TargetId::parse(&format!("linux-gnu+{arch}+rpm")))
-            .collect()
+        targets_of(std::env::consts::ARCH)
     }
 
     fn requirements(&self) -> Option<&dyn Requirements> {
         Some(&self.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{TargetId, targets_of};
+
+    #[test]
+    fn a_noarch_offer_is_a_candidate_after_the_closer_ones() {
+        let all = targets_of("x86_64");
+        let noarch = TargetId::parse("any+any+rpm").expect("a target");
+        assert_eq!(all.len(), 3);
+        assert_eq!(all.last(), Some(&noarch));
     }
 }

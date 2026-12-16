@@ -4,6 +4,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## Unreleased
 
+- A `noarch` package (`any+any+rpm`) is offered for install; before, its button stayed disabled.
+
 ### English
 
 - Port to the released line (pins and calls, no new function): fs-rpc and the module kit 0.9.1, contracts 0.7.8, fs-signing-openpgp 0.2.0 from the registry, fs-os-rpm eed5ccd4 (branch `unreviewed/sealed-on-main`), fs-lib-package-command dff944d6 (DEV-ONLY git rev), rust-version 1.95, workflow pins on fs-tool-release d2a5b2da (release signing names the purpose `package`); `catalog/types.bin` written again. fs-person-service (0.7.2) still brings the 0.7 kit beside 0.9 for the one question for the owner.
