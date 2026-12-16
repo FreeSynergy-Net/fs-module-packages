@@ -27,3 +27,4 @@
 - [ ] V1 gate: the read link to the catalog reads on the person's seat until step 2 (neighbour seat, rights given away at the door).
 - [ ] One kit again: fs-person-service and the module catalog on fs-rpc 0.9; then the `fs-rpc-07` / `fs-kernel-rights-07` dev pins of tests/catalog_link.rs go
 - [ ] Check that the channel's package signatures name the purpose `package` (fs-signing-openpgp 0.2.0 refuses the others) before a release of this line
+- [ ] N4 (advisor): a removal drops `with`, the window says 'brings nothing else'; before removal is switched on the full removal set must be shown.
