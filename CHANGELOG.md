@@ -11,6 +11,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - Changed (behaviour): a component that an installed program requires is not removed (`needed-by <program>`).
 - A limit: updating a package whose catalog entry has requirements is refused (`update-with-requirements`). This also means an installed 0.2.0 refuses to update `fs-module-packages` itself once its catalog entry has requirements, so that one update goes through `dnf`.
 - A limit: the catalog has to fill `Offer::requires` (fs-catalog-appstream after 0.2.0, taken by the module catalog). An offer that only carries the old property is refused (`requires-not-resolved`).
+- Changed (behaviour): `package.install` takes the carried argument `with`, the line the page of the package shows; when what would be installed now is another set, it is refused with `set-changed` and nothing is installed. A sender that says nothing was shown nothing, so an install that brings packages along is refused without it; an install of one package needs no argument.
+- Changed (behaviour): when what comes along cannot be worked out, the page of an absent package offers no install and carries `reason`, one sentence in English and German (before: no `with` and install offered).
 - AI help: written with Claude (Sonnet 5.5).
 
 ## 0.2.0

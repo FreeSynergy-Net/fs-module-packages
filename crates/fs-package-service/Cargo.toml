@@ -38,6 +38,9 @@ fs-interfaces = { version = "0.6.17", registry = "freesynergy" }
 fs-module = { version = "0.6.1", registry = "freesynergy" }
 fs-objects = { version = "0.2", registry = "freesynergy" }
 fs-types = { version = "0.1.3", registry = "freesynergy" }
+# The loader of the packed words: a page says why in every language the module ships.
+fs-components-mf2 = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "777256ff4c00ecdc749a7ca67257786a845875a7", default-features = false }
+fs-components-words = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "777256ff4c00ecdc749a7ca67257786a845875a7" }
 # `ID`/`ID_LIKE` of /etc/os-release.
 os-release = "0.1"
 serde_json = "1"
@@ -54,8 +57,6 @@ required-features = ["maker"]
 fs-kernel-service-shell = { version = "0.6.7", registry = "freesynergy", features = ["kit"] }
 # tests/packed_texts.rs: the packer of `fs-blueprint package module` and the loader a linked program reads the words with.
 fs-texts-pack = { git = "https://github.com/FreeSynergy-Net/fs-tool-release", rev = "d4eb70c626d126e06057d2fd66dd697a3b1e840e" }
-fs-components-mf2 = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "777256ff4c00ecdc749a7ca67257786a845875a7", default-features = false }
-fs-components-words = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "777256ff4c00ecdc749a7ca67257786a845875a7" }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "macros"] }
 # The real command door of a package backend over a pretended system: no test starts a program.
