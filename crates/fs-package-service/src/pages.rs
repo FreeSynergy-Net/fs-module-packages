@@ -9,6 +9,7 @@ use fs_interfaces::object::Presence;
 use fs_interfaces::object::Reply;
 use fs_kernel_catalogs::software::{OfferRef, Offers, PackageName};
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
+use fs_package::{Reason, Stop};
 use fs_types::Utc;
 
 use crate::actions::{Order, offer};
@@ -17,7 +18,9 @@ use crate::handlers::{offered_on, offered_on_absent, offered_on_job};
 use crate::jobs::Stoppable;
 use crate::records::Installed;
 use crate::resolve;
+use crate::shown::{Shown, WITH, listed};
 use crate::system::OsObject;
+use crate::why;
 
 /// The most records of one page.
 const PAGE: usize = 200;
@@ -97,39 +100,43 @@ async fn missing_view(
         ],
     );
     row.may = offered_on_absent(&now);
-    // Before the person says yes, the page names everything that comes along. An install that cannot be resolved
-    // says why when it is asked for, and installs nothing.
-    if matches!(now, Presence::Absent)
-        && let Some(with) = comes_along(desk, offers, who, name).await
-    {
-        row.values.push(Value::new("with", &with));
+    // Before the person says yes, the page names everything that comes along. When that cannot be worked out, the
+    // page says why and offers no install: silence would read as "nothing comes along".
+    if matches!(now, Presence::Absent) {
+        match comes_along(desk, offers, who, name).await {
+            Ok(along) if along.is_empty() => {}
+            Ok(along) => row.values.push(Value::new(WITH, &listed(&along))),
+            Err(stop) => {
+                row.may.clear();
+                row.values.push(why::reason(&stop, name.as_str()));
+            }
+        }
     }
     row
 }
 
+/// The names of what an install of `name` would bring along now.
 async fn comes_along(
     desk: &Arc<Desk>,
     offers: &dyn Offers,
     who: &Context,
     name: &PackageName,
-) -> Option<String> {
+) -> Result<Vec<PackageName>, Stop> {
     let order = Order {
         desk: desk.clone(),
         package: name.clone(),
         who: who.clone(),
         at: now(),
         stop: Stoppable::new(),
+        shown: Shown::default(),
     };
     let asked = OfferRef::any_source(name.clone());
-    let first = offer(offers, &asked).await.ok()?;
-    let on = desk.preferred().ok()?;
-    let along = resolve::required(&order, offers, on, &first).await.ok()?;
-    (!along.is_empty()).then(|| listed(&resolve::names(&along)))
-}
-
-fn listed(names: &[PackageName]) -> String {
-    let names: Vec<&str> = names.iter().map(PackageName::as_str).collect();
-    names.join(", ")
+    let first = offer(offers, &asked)
+        .await
+        .map_err(|_| Reason::new("catalog"))?;
+    let on = desk.preferred().map_err(|_| Reason::new("unresolved"))?;
+    let along = resolve::required(&order, offers, on, &first).await?;
+    Ok(resolve::names(&along))
 }
 
 fn now() -> Utc {

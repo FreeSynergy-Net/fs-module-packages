@@ -13,13 +13,12 @@ use fs_kernel_rights::KindSet;
 use fs_rpc::{CatalogFile, Made, Maker, Start};
 use fs_types::{CheckedName, KindName};
 
+use crate::catalog::FILES;
+
 /// What is read at the neighbours.
 static READS: LazyLock<KindSet> = LazyLock::new(|| {
     KindSet::of([KindName::parse(OFFER_KIND).expect("the kind of the contract is a name")])
 });
-
-/// The files of an installed module, with its packed words. The list is generated (`tests/packed_texts.rs`).
-const CATALOG: &[CatalogFile] = &include!("../data/catalog.rs");
 
 /// The maker of the module `packages`.
 #[derive(Clone, Copy, Debug, Default)]
@@ -47,7 +46,7 @@ impl Maker for PackagesMaker {
     }
 
     fn catalog(&self) -> &'static [CatalogFile] {
-        CATALOG
+        FILES
     }
 
     fn make(&self, start: Start) -> Pin<Box<dyn Future<Output = io::Result<Box<dyn Made>>> + '_>> {

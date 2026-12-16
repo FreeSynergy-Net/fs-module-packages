@@ -15,6 +15,7 @@
 
 mod actions;
 mod build;
+mod catalog;
 mod core;
 mod desk;
 mod handlers;
@@ -28,13 +29,16 @@ mod order;
 mod pages;
 mod placing;
 mod records;
+mod removal;
 mod resolve;
 mod rpm;
+mod shown;
 mod start;
 mod stored;
 mod switch;
 mod system;
 mod types;
+mod why;
 
 pub use build::build;
 pub use core::PackagesCore;

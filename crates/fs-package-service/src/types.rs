@@ -28,7 +28,7 @@ pub fn type_registry() -> TypeRegistry {
         described(
             "Package",
             "AppStream",
-            &["label", "version", "state", "system", "with"],
+            &["label", "version", "state", "system", "with", "reason"],
         ),
         described(
             "PackageJob",

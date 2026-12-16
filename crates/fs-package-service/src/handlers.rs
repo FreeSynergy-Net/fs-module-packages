@@ -15,20 +15,15 @@ use fs_kernel_service_kit::refusal::refusal_of;
 use fs_objects::By;
 use fs_types::BasicValue as _;
 
-use crate::actions::{Action, Install, Order, Uninstall, Update};
+use crate::actions::{Action, Install, Order, Update};
 use crate::core::Unit;
 use crate::jobs::{Job, JobId, Progress, Stoppable};
+use crate::removal::Uninstall;
 
-/// The record of a command. No command here takes an argument or a version expectation: refused, never ignored.
+/// The record of a command. No command here takes a version expectation: refused, never ignored. The arguments are
+/// read by the change itself ([`Action::arguments`]).
 fn record(sent: &Stamped) -> Result<&str, Refusal> {
     let asked = &sent.command().what;
-    if !asked.args.is_empty() {
-        return Err(Refusal::of(
-            "bad-arguments",
-            400,
-            "this command takes no argument",
-        ));
-    }
     if asked.expect.is_some() {
         return Err(Refusal::of("unsupported", 501, "no expect here"));
     }
@@ -83,6 +78,7 @@ impl Handler<Unit> for Change {
                 who: sent.who().clone(),
                 at: sent.at(),
                 stop: Stoppable::new(),
+                shown: self.0.arguments(&sent.command().what.args)?,
             };
             self.0.check(&order, unit.offers.as_ref()).await?;
             let (id, stop) = order.desk.open_job(&order.package, order.at)?;
@@ -147,6 +143,13 @@ impl Handler<Unit> for Cancel {
     fn run<'a>(&'a self, unit: &'a Unit, sent: &'a Stamped) -> Reply<'a, Applied> {
         Box::pin(async move {
             let id = JobId(record(sent)?.to_owned());
+            if !sent.command().what.args.is_empty() {
+                return Err(Refusal::of(
+                    "bad-arguments",
+                    400,
+                    "this command takes no argument",
+                ));
+            }
             unit.desk.stop_job(&id)?;
             Ok(done(&id.0, "stopping"))
         })

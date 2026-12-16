@@ -11,6 +11,7 @@ mod needs;
 mod replay;
 mod set;
 mod set_needs;
+mod shown;
 mod world;
 
 use std::rc::Rc;

@@ -3,21 +3,20 @@
 
 use std::sync::Arc;
 
-use fs_interfaces::module::{Context, Refusal};
+use fs_interfaces::module::{Context, Refusal, Value};
 use fs_interfaces::object::Presence;
 use fs_kernel_catalogs::software::{OfferRef, Offered, Offers, PackageName};
 use fs_package::{Floor, Machine, Reason, Stop};
 use fs_types::Utc;
 
-use crate::desk::{Desk, blocking, reason};
+use crate::desk::{Desk, reason};
 use crate::jobs::{Job, Stoppable, said};
 use crate::neighbour::no_offer;
 use crate::order;
-use crate::placing::{
-    Placing, absent, installed, not_running, presence, put, quiet, still_absent, still_older,
-};
+use crate::placing::{Placing, absent, installed, presence, put, quiet, still_absent, still_older};
 use crate::records::Installed;
 use crate::resolve;
+use crate::shown::Shown;
 use crate::system::OsObject;
 
 /// What one job works with. The offers are not part of it: they are asked on the module's thread, never inside the
@@ -30,6 +29,8 @@ pub(crate) struct Order {
     pub(crate) who: Context,
     pub(crate) at: Utc,
     pub(crate) stop: Stoppable,
+    /// What the sender says the person was shown as coming along.
+    pub(crate) shown: Shown,
 }
 
 impl Order {
@@ -55,6 +56,18 @@ pub(crate) trait Action: Send + Sync {
     /// Whether it is offered on a package this module has NO record of, when the system answers `now` for it.
     fn offered_absent(&self, _now: &Presence) -> bool {
         false
+    }
+
+    /// What this change reads from the arguments of its command: none, unless it says so.
+    fn arguments(&self, args: &[Value]) -> Result<Shown, Refusal> {
+        if args.is_empty() {
+            return Ok(Shown::default());
+        }
+        Err(Refusal::of(
+            "bad-arguments",
+            400,
+            "this command takes no argument",
+        ))
     }
 
     /// What can be refused before a job is opened. Changes nothing.
@@ -90,7 +103,7 @@ pub(crate) async fn offer(offers: &dyn Offers, asked: &OfferRef) -> Result<Offer
 }
 
 /// The record of this module: nothing else is ever updated or removed.
-async fn own(order: &Order) -> Result<(Installed, Arc<dyn OsObject>), Refusal> {
+pub(crate) async fn own(order: &Order) -> Result<(Installed, Arc<dyn OsObject>), Refusal> {
     let record = order
         .desk
         .records
@@ -120,8 +133,14 @@ impl Action for Install {
             let asked = OfferRef::any_source(order.package.clone());
             let first = offer(offers, &asked).await?;
             let along = resolve::required(order, offers, on, &first).await;
-            along.map(drop).map_err(|s| refused(&s))
+            let along = along.map_err(|s| refused(&s))?;
+            order.shown.holds(&along).map_err(|s| refused(&s))
         })
+    }
+
+    /// The set the person was shown comes with the command (`with`, carried from the page).
+    fn arguments(&self, args: &[Value]) -> Result<Shown, Refusal> {
+        Shown::read(args)
     }
 
     /// Install is the one change of a package that is not there (and not ours): the system surely has nothing.
@@ -146,6 +165,8 @@ impl Action for Install {
                 .map_err(|r| reason("catalog", &r))?;
             job.from = Some(first.provenance().clone());
             let along = resolve::required(order, offers, on.clone(), &first).await?;
+            // Never more, fewer or others than the person was shown.
+            order.shown.holds(&along)?;
             // The job names every package before the first download.
             job.with = resolve::names(&along);
             let noted = order.desk.records.note(order.who.person(), job).await;
@@ -229,66 +250,6 @@ impl Action for Update {
                 came_with: record.came_with,
             };
             put(order, offers, job, first, Vec::new(), to).await
-        })
-    }
-}
-
-/// `needed-by <program>`: the system would take every package that requires this one away with it.
-async fn not_needed(order: &Order) -> Result<(), Stop> {
-    let all = order.desk.records.installed().await;
-    let all = all.map_err(|r| reason("records", &r))?;
-    let needing = all
-        .iter()
-        .find(|r| r.name != order.package && r.requires.contains(&order.package));
-    match needing {
-        Some(by) => Err(Reason::new("needed-by").with(by.name.as_str())),
-        None => Ok(()),
-    }
-}
-
-/// `package.uninstall`: only what this module installed, while it does not run.
-pub(crate) struct Uninstall;
-
-impl Action for Uninstall {
-    fn key(&self) -> &'static str {
-        "package.uninstall"
-    }
-
-    /// Whatever this module installed, also when the system cannot be asked now.
-    fn offered(&self, _: &Presence) -> bool {
-        true
-    }
-
-    fn check<'a>(&'a self, order: &'a Order, _: &'a dyn Offers) -> Later<'a, Result<(), Refusal>> {
-        Box::pin(async move {
-            let (_, on) = own(order).await?;
-            not_needed(order).await.map_err(|s| refused(&s))?;
-            quiet(order, on).await.map_err(|s| refused(&s))
-        })
-    }
-
-    fn work<'a>(
-        &'a self,
-        order: &'a Order,
-        _: &'a dyn Offers,
-        _: &'a mut Job,
-    ) -> Later<'a, Result<(), Stop>> {
-        Box::pin(async move {
-            let (_, on) = own(order).await.map_err(|r| reason("refused", &r))?;
-            not_needed(order).await?;
-            let at = order.clone();
-            blocking(move || {
-                not_running(&at, on.as_ref())?;
-                at.stop.commit()?;
-                Desk::remove(on.as_ref(), &at.package, &at.who, at.at)
-            })
-            .await?;
-            let gone = order
-                .desk
-                .records
-                .forget(order.who.person(), &order.package)
-                .await;
-            gone.map_err(|r| reason("removed-but-still-recorded", &r))
         })
     }
 }

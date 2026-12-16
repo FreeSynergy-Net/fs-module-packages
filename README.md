@@ -23,7 +23,7 @@ The module behind the module kit: `rows` (scope `package` or `job`), `single-rec
 - Update and removal only for what this module installed, only while it does not run; "cannot be asked" counts as running. An update only goes to a newer `MAJOR.MINOR.PATCH`.
 - The offer comes from the module catalog over the read link a linked program hands in (`needs` catalog, `reads` `SoftwareOffer`), is read again right before the commit, and passes the gates `cell-matches-offer` and `no-downgrade`. Each job records where its offer came from. What the system has is asked with `package.state`.
 - Today the real build still refuses in places: as its own service it has no read link (`catalog-offer-unreachable`), and the rpm object does not answer `package.running` yet (`running-unknown`).
-- A first install brings what the catalog's `requires` names (components, same source, at most 8 packages) in ONE `dnf` run with our channel off and no weak dependencies; every file passes signature and hash before the system reads one. Not built: updating a package that has requirements.
+- A first install brings what the catalog's `requires` names (components, same source, at most 8 packages) in ONE `dnf` run with our channel off and no weak dependencies; every file passes signature and hash before the system reads one. The page of an absent package names that set (`with`), or says why it cannot (`reason`); the command sends the line back as the argument `with`, and another set is refused (`set-changed`). Not built: updating a package that has requirements.
 
 Not here: network, signature algorithms, trust of the catalog file, installing, release channels, texts, rights.
 

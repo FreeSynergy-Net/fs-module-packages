@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use fs_interfaces::module::PageQuery;
-use fs_interfaces::object::Dispatch;
+use fs_interfaces::object::{Command, Dispatch};
 use fs_rpc::OsUserIsPerson;
 
 use crate::world::{NAME, Other, Want, World};
@@ -27,14 +27,33 @@ pub fn simple() -> World {
     world(&[(DEP, None)], vec![(DEP, Other::component("2.0.0"))])
 }
 
+/// The install as a host sends it after the yes: with what the page showed, here every other entry of the pretended
+/// catalog that the machine does not have.
+pub fn yes(world: &World) -> Command {
+    let state = world.get();
+    let shown: Vec<&str> = state
+        .others
+        .keys()
+        .copied()
+        .filter(|name| !state.installed.contains_key(*name))
+        .collect();
+    command("package.install", NAME).arg("with", &shown.join(", "))
+}
+
+/// Sends an install and waits for its job; the refusal before the job reads as `refused`.
+pub async fn sent(link: &dyn Dispatch, command: Command) -> (String, String) {
+    match link.send(command).await {
+        Ok(answer) => ended(link, &answer.record).await,
+        Err(refused) => ("refused".into(), refused.detail),
+    }
+}
+
 /// How an install ends: the refusal before the job, or the state and reason of the job.
 pub fn install(world: &World) -> (String, String) {
+    let yes = yes(world);
     let mut end = None;
     person(world, async |link| {
-        end = Some(match job(link.as_ref(), "package.install").await {
-            Ok(end) => end,
-            Err(refused) => ("refused".into(), refused.detail),
-        });
+        end = Some(sent(link.as_ref(), yes.clone()).await);
     });
     end.unwrap()
 }
@@ -64,7 +83,7 @@ fn two_files_are_one_run_and_both_are_recorded() {
         let page = link.page("", query).await.unwrap().records;
         assert_eq!(value(&page[0], "with"), DEP, "named before the yes");
 
-        assert_eq!(job(link, "package.install").await.unwrap(), done());
+        assert_eq!(sent(link, yes(&world)).await, done());
         assert_eq!(value(&rows(link, "job").await[0], "with"), DEP);
         assert_eq!(rows(link, "package").await.len(), 2);
         // the program itself may go; its component may then follow
@@ -83,7 +102,7 @@ fn a_component_that_a_program_needs_is_not_removed() {
     let world = simple();
     person(&world, async |link| {
         let link = link.as_ref();
-        assert_eq!(job(link, "package.install").await.unwrap(), done());
+        assert_eq!(sent(link, yes(&world)).await, done());
         let refused = link.send(command("package.uninstall", DEP)).await;
         assert_eq!(refused.unwrap_err().detail, "needed-by tool");
     });
@@ -229,7 +248,7 @@ fn a_connection_that_ends_between_the_notes_and_the_commit_changes_nothing() {
         OsUserIsPerson,
         async |connect| {
             let asking: Box<dyn Dispatch> = connect();
-            let started = asking.send(command("package.install", NAME)).await.unwrap();
+            let started = asking.send(yes(&world)).await.unwrap();
             while !world.get().committing {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }

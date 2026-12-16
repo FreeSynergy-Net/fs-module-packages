@@ -22,14 +22,15 @@
     "map": {
       "item": "Package",
       "label": "label",
-      "fields": ["version", "state", "system", "with"]
+      "fields": ["version", "state", "system", "with", "reason"]
     },
     "fields": {
       "label": "text",
       "version": "text",
       "state": "text",
       "system": "text",
-      "with": "text"
+      "with": "text",
+      "reason": "text"
     }
   },
   {
