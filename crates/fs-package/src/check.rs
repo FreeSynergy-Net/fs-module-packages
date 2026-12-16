@@ -40,7 +40,7 @@ impl Downloaded<'_> {
     ///
     /// # Errors
     /// `unsigned`, `signature-kind-unknown`, `digest-mismatch`, `signature-missing`, `signature-invalid`,
-    /// `signature-unknown-key`, `check-failed`, `cancelled`. The temporary file goes in every case.
+    /// `signature-unknown-key`, `signature-purpose`, `check-failed`, `cancelled`. The temporary file goes in every case.
     pub fn check(
         self,
         verifiers: &Registry<dyn Verifier>,
@@ -110,6 +110,10 @@ fn refused(error: VerifyError) -> Reason {
         VerifyError::UnknownKey(key) => Reason::new("signature-unknown-key").with(key.as_str()),
         VerifyError::Expired => {
             Reason::new("check-failed").with("signature refused: SignatureExpired")
+        }
+        // no purpose (signed before purposes existed), another one, or several: none of them is a package signature
+        VerifyError::WrongPurpose { .. } | VerifyError::SeveralPurposes { .. } => {
+            Reason::new("signature-purpose")
         }
         VerifyError::Failed(why) => Reason::new("check-failed").with(&why),
         // A case this version does not know is still a "no".

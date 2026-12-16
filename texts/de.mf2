@@ -13,6 +13,7 @@ packages.cmd.package-uninstall = Entfernen
 packages.cmd.job-cancel = Auftrag abbrechen
 packages.with = Installiert auch
 # Why a job or a command was refused: the reason is `code name ...`, the code selects the sentence.
+packages.why.signature-purpose = Dieses Paket wurde signiert, bevor es Verwendungszwecke gab. Eine neuere Version ist nötig.
 packages.why.needs = Zuerst { $name } installieren.
 packages.why.needs-newer = Zuerst { $name } aktualisieren, dann erneut versuchen.
 packages.why.needs-rich = Dieses Paket hat eine Bedingung, die nicht geprüft werden kann: { $name }

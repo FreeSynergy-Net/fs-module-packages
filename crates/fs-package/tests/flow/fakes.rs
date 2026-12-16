@@ -67,6 +67,8 @@ pub struct Check {
     pub then: Option<&'static [u8]>,
     pub vouch_then: bool,
     pub vouch_as: Option<&'static str>,
+    /// What the verifier answers instead of a proof.
+    pub refuse: Option<VerifyError>,
     pub seen: Arc<Mutex<Option<std::path::PathBuf>>>,
 }
 
@@ -84,6 +86,9 @@ impl Verifier for Check {
             use std::os::unix::fs::PermissionsExt;
             let mode = std::fs::metadata(request.artifact).unwrap().permissions();
             assert_eq!(mode.mode() & 0o777, 0o600, "private file");
+        }
+        if let Some(no) = &self.refuse {
+            return Err(no.clone());
         }
         let bytes = std::fs::read(request.artifact).unwrap();
         if Digest::of(&bytes) != *request.digest {

@@ -86,6 +86,8 @@ fn every_declared_word_is_said_in_both_languages() {
             words.extend(p["label"].as_str().map(str::to_owned));
         }
     }
+    // a refusal with a sentence of its own, never the general one
+    words.insert("packages.why.signature-purpose".to_owned());
     for tag in ["en", "de"] {
         assert!(files.iter().any(|(n, _)| n.starts_with(&format!("{tag}."))));
         let locale = Locale::parse(tag).unwrap();

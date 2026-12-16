@@ -1,7 +1,7 @@
 //! What the check refuses: other bytes, other kinds, a proof about something else.
 
 use fs_kernel_catalogs::registry::Registry;
-use fs_kernel_signing::{Digest, SignatureKind, Stage};
+use fs_kernel_signing::{CheckedName, Digest, Purpose, SignatureKind, Stage, VerifyError};
 use fs_package::Shelf;
 
 use crate::common::{gates, machine};
@@ -59,6 +59,33 @@ fn a_proof_about_something_else_stages_nothing() {
         assert_eq!(stop.code(), "check-failed");
         assert!(shelf.staged(&Digest::of(BYTES)).is_none());
         assert!(shelf.staged(&Digest::of(b"The Package")).is_none());
+        assert!(empty(setup.folder.path()));
+    }
+}
+
+#[test]
+fn a_signature_without_the_purpose_of_a_package_is_its_own_refusal() {
+    let of = |name| Purpose::parse(name).unwrap();
+    let expected = of("package");
+    for no in [
+        VerifyError::WrongPurpose {
+            expected: expected.clone(),
+            found: None,
+        },
+        VerifyError::WrongPurpose {
+            expected: expected.clone(),
+            found: Some(of("catalog")),
+        },
+        VerifyError::SeveralPurposes {
+            expected: expected.clone(),
+            first: of("catalog"),
+        },
+    ] {
+        let setup = Setup::with(Check {
+            refuse: Some(no),
+            ..Check::default()
+        });
+        assert_eq!(setup.stop(&offered(artifact())), "signature-purpose");
         assert!(empty(setup.folder.path()));
     }
 }
