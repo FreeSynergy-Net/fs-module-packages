@@ -6,6 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- Working version, only lightly tested, may change. Limits: an offer that needs other packages is refused; update and removal are refused until `package.running` is served; installing from the window was never tried end to end.
 - Changed (behaviour): the one-package page of a name this module has no record of answers a row, never an empty page: state `absent` (install offered, nothing else), `not-ours` (the system has it, nothing offered) or `not-confirmed`. Update and uninstall of such a package are refused with `not-installed` (409; before: `unknown-record` 404 `not-installed-by-this-module`).
 - Changed (behaviour): before the root dialog, a file that requires a `fs-*` or `freesynergy-*` capability the system lacks is refused with `needs <name>`, every missing one named; if this cannot be asked or read, it is refused with `requires-unknown`. The question is asked on the checked bytes, as the person (signature and hash first). Pin: fs-os-rpm 9a772cd2.
 - Who must move: a caller that expects an empty page or `unknown-record` for a package without a record.
