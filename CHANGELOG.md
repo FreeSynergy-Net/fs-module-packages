@@ -11,6 +11,11 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - Working version, only lightly tested, may change.
 - The module reads the module catalog over its own read link when it runs as its own process (V1: it still reads on the person's seat).
 - Removal is still refused; installing a program with requirements was not yet tried end to end.
+- After a cancel or a denied authorisation nothing is installed, but the window says nothing.
+- After a successful install the page still shows Install until the row is selected again.
+- The system's real password question was not tried yet (a test rule allowed the install).
+- Remove is offered, but every removal is refused.
+- Updating a program that has requirements is refused in the window (`update-with-requirements`); update with dnf for now.
 
 - A `noarch` package (`any+any+rpm`) is offered for install; before, its button stayed disabled.
 
