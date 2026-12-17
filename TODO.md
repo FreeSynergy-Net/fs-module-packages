@@ -33,3 +33,4 @@
 - [ ] The two-process test passes the socket path in directly; cover the shell's own socket lookup here too.
 - [ ] The `Expired` refusal detail is a bare English string; make it a text object.
 - [ ] Gate refusals have no text of their own (the window shows no sentence, also after a cancel).
+- [ ] Contract card (fs-kernel-interfaces): a maker for the same sender on another connection (`&Context`, `&Connection`); then `switch.rs` `job_sender` is deleted.

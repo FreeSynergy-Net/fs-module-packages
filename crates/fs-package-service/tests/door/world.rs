@@ -70,6 +70,11 @@ pub struct Facts {
     /// The commit waits until the test lets it go.
     pub hold_commit: bool,
     pub committing: bool,
+    /// The first note waits until the test lets it go.
+    pub hold_note: bool,
+    pub noted: bool,
+    /// How each `package.commit` ended: "done" or the refusal's detail.
+    pub commits: Vec<String>,
 }
 
 #[derive(Clone, Default)]
@@ -230,7 +235,22 @@ impl OsBackend for Machine {
                     std::thread::sleep(Duration::from_millis(5));
                 }
             }
-            fs_lib_package_command::run(&self.native, sent)
+            let commit = sent.command().what.command == "package.commit";
+            let answer = fs_lib_package_command::run(&self.native, sent);
+            if commit {
+                let end = match &answer {
+                    Ok(_) => "done".to_owned(),
+                    Err(why) => why.detail().to_owned(),
+                };
+                self.world.get().commits.push(end);
+            } else if sent.command().what.command == "package.install" && self.world.get().hold_note
+            {
+                self.world.get().noted = true;
+                while self.world.get().hold_note {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+            }
+            answer
         })
     }
 }

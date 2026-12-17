@@ -3,15 +3,11 @@
 //!
 //! Pattern: black-box test over the pretended machine (`world`).
 
-use std::rc::Rc;
-use std::time::Duration;
-
 use fs_interfaces::module::PageQuery;
 use fs_interfaces::object::{Command, Dispatch};
-use fs_rpc::OsUserIsPerson;
 
 use crate::world::{NAME, Other, Want, World};
-use crate::{command, connections, done, ended, failed, job, person, rows, seen, value};
+use crate::{command, done, ended, failed, job, person, rows, seen, value};
 
 pub const DEP: &str = "fs-module-dep";
 
@@ -232,29 +228,4 @@ fn an_update_that_needs_other_packages_is_refused() {
         assert_eq!(refused.unwrap_err().detail(), "update-with-requirements");
     });
     assert_eq!(world.get().changes, ["install tool 1.0.0"]);
-}
-
-#[test]
-fn a_connection_that_ends_between_the_notes_and_the_commit_changes_nothing() {
-    let world = simple();
-    world.get().hold_commit = true;
-    connections(
-        &world,
-        Rc::new(world.clone()),
-        OsUserIsPerson,
-        async |connect| {
-            let asking: Box<dyn Dispatch> = connect();
-            let install = seen(asking.as_ref(), command("package.install", NAME)).await;
-            let started = asking.send(install).await.unwrap();
-            while !world.get().committing {
-                tokio::time::sleep(Duration::from_millis(5)).await;
-            }
-            drop(asking);
-            world.get().hold_commit = false;
-            let (state, why) = ended(connect().as_ref(), &started.record).await;
-            assert_eq!(state, "failed", "{why}");
-            assert!(why.contains("no-connection"), "{why}");
-        },
-    );
-    untouched(&world);
 }

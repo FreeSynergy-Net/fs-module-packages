@@ -6,6 +6,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## 0.3.0
 
+- Closing the window does not stop a running install.
+- Installing several packages works when the window closes its connection after the command: the job holds its own connection (before: `no-connection`, nothing installed). Cancelling the job still stops it before the switch.
 - Working version, only lightly tested, may change.
 - The module reads the module catalog over its own read link when it runs as its own process (V1: it still reads on the person's seat).
 - Removal is still refused; installing a program with requirements was not yet tried end to end.

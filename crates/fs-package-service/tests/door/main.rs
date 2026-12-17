@@ -10,6 +10,7 @@ mod meanwhile;
 mod needs;
 mod replay;
 mod set;
+mod set_job;
 mod set_needs;
 mod shown;
 mod world;
@@ -25,7 +26,7 @@ use fs_package_service::offers_of;
 use fs_rpc::{AllBots, OsUserIsPerson};
 use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
-use harness::{connections, run};
+use harness::run;
 use world::{NAME, World, command_of, kind_of};
 
 fn me() -> PersonRef {

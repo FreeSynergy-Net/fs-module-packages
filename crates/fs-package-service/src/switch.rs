@@ -1,8 +1,9 @@
 //! Pattern: Unit of Work - the files of one set go to the system under one name and are switched by ONE commit, or
 //! not at all; a single file goes as it is. The one place that builds `package.install` / `package.update`.
 
+use fs_interfaces::module::{Connection, Context};
 use fs_interfaces::object::{ARG_DIGEST, ARG_TRANSACTION, ARG_VERSION, Command};
-use fs_package::{Ready, Stop};
+use fs_package::{Ready, Reason, Stop};
 
 use crate::actions::Order;
 use crate::desk::{Desk, package_command, reason, send};
@@ -28,8 +29,11 @@ impl Desk {
         on: &dyn OsObject,
         order: &Order,
     ) -> Result<(), Stop> {
-        let run =
-            |command| send(on, &order.who, order.at, command).map_err(|r| reason("system", &r));
+        // The job's own living connection: the sender's ends once the command answered, and the system takes a
+        // transaction only over one that lives. Person and actor stay the sender's; this one lives as long as the job.
+        let own = Connection::new();
+        let who = job_sender(&order.who, &own)?;
+        let run = |command| send(on, &who, order.at, command).map_err(|r| reason("system", &r));
         if let [ready] = set.as_slice() {
             order.stop.commit()?;
             return run(Self::command(key, activity, ready)).map(drop);
@@ -50,3 +54,25 @@ impl Desk {
         run(commit()).map(drop)
     }
 }
+
+/// The sender of work that outlives its connection: the person who sent the command, over `own`. A context keeps an old
+/// tie, so it is built new. Only a person in person gets one: a run or a module seat is refused, never copied.
+fn job_sender(sender: &Context, own: &Connection) -> Result<Context, Stop> {
+    if !sender.in_person() {
+        return Err(Reason::new("refused").with("human-only"));
+    }
+    let mut context = Context::from_connection(
+        sender.caller().clone(),
+        sender.actor(),
+        sender.person().clone(),
+    )
+    .with_claimed(sender.claimed().clone());
+    if let Some(program) = sender.program() {
+        context = context.of_program(program.clone());
+    }
+    Ok(context.over(own))
+}
+
+#[cfg(test)]
+#[path = "switch_tests.rs"]
+mod tests;
