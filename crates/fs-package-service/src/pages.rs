@@ -169,6 +169,7 @@ async fn jobs(desk: &Desk) -> Result<Vec<RecordView>, Refusal> {
                     Value::new("command", &job.command),
                     Value::new("state", job.progress.word()),
                     Value::new("reason", job.progress.reason()),
+                    why::of_job(&job.progress, job.package.as_str()),
                     Value::new("with", &listed(&job.with)),
                 ],
             );

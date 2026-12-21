@@ -19,7 +19,7 @@
 - [ ] L-2b The `not-ours` version is a machine fact that AI seats can see; same card as L-2a (what a seat may see follows its rights)
 - [ ] PK-10i Before removal is switched on (A4): `dnf remove` with `--no-autoremove`, show the full removal set first, refuse when something of ours outside the request is in it (fs-os-rpm and here)
 - [ ] PK-10j Updating a package whose catalog entry has requirements (refused now: `update-with-requirements`)
-- [ ] PK-10k The window shows the sentence `packages.why.<code>` for a refusal or a failed job, and `with` before the yes
+- [ ] PK-10k The window shows the sentence `packages.why.<code>` for a refusal or a failed job, and `with` before the yes (module side done 2026-12-21: the job row carries `why`, a sentence in en and de; the window must show the column `why`; a refused COMMAND still gives only the code line in its detail)
 - [ ] O1 After a set commit compare the installed names of our prefixes before and after and fail (put back) when a package of ours arrived that is not in the set; the channel id list (`CHANNEL` in fs-os-rpm) becomes data of the settings profile, several ids allowed (also fs-os-rpm)
 - [ ] O2 fs-lib-package-command: root dnf reads the private file from a folder the person can write between the check and dnf; a root-owned copy or a digest check inside the root run (older than the set install)
 - [ ] O5 A command line sender that disconnects right after the command gets no set installed (`no-connection`): document it or keep the connection open in the command line
@@ -32,5 +32,5 @@
 - [ ] Two-process read-link test needs a Windows twin.
 - [ ] The two-process test passes the socket path in directly; cover the shell's own socket lookup here too.
 - [ ] The `Expired` refusal detail is a bare English string; make it a text object.
-- [ ] Gate refusals have no text of their own (the window shows no sentence, also after a cancel).
+- [x] Gate refusals have no text of their own (the window shows no sentence, also after a cancel). Done 2026-12-21: every code has `packages.why.<code>` in en and de; the job row carries it as `why`.
 - [ ] Contract card (fs-kernel-interfaces): a maker for the same sender on another connection (`&Context`, `&Connection`); then `switch.rs` `job_sender` is deleted.

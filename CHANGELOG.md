@@ -4,6 +4,11 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## Unreleased
 
+- Every refusal, failure and cancel of an install, update or removal has a plain sentence of its own in English and German (`packages.why.<code>`): the gates (`coming-soon`, `needs-store`, `no-file-for-this-machine`, `not-supported`, `unsigned`, `file-mismatch`, `not-newer`, ...), the download and the signature check, a cancelled job, and the password question (closed: `authorisation-dismissed`, refused: `authorisation-denied`, read from the exit code of the root helper).
+- Added (additive): the job row has a new value `why` with the sentence in every language (`text_map`) beside `reason`, which stays the code line; the form `rows` is 1.1.0 and shows `why` instead of `reason`. A failed gate now also carries the first value of its reason (`refused <gate> <code> <value>`).
+- Test: every code written in the sources has a sentence of its own in both languages (a missing text fails).
+- AI help: written with Claude (Sonnet 5.5).
+
 ## 0.3.0
 
 - Closing the window does not stop a running install.
