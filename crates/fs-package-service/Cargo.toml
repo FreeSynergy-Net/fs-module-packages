@@ -24,9 +24,9 @@ fs-kernel-catalogs = { version = "0.7.8", registry = "freesynergy", features = [
 fs-kernel-registry = { version = "0.7.8", registry = "freesynergy" }
 fs-kernel-signing = { version = "0.7.8", registry = "freesynergy", features = ["measure"] }
 # The OS object of the format rpm and the signature check, behind our own traits.
-fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "eed5ccd4ca0db4ef1d9d84fbb0fc16e570d97510" }
+fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "f8a26b8f846f7d7b7ab22ec502af1f88e1d8dec6" }
 # The numbers of a transaction (`Bounds`), the same pin as fs-os-rpm takes.
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "dff944d6f99fcd27b0d800cb7041ab4c31044e55" }
+fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "ca3ffe0762cfed36d71295b573a9aad1d70a42ab" }
 fs-signing-openpgp = { version = "0.2.0", registry = "freesynergy" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
 fs-rpc = { version = "0.9.2", registry = "freesynergy" }
@@ -65,7 +65,7 @@ fs-kernel-module = { version = "0.7.8", registry = "freesynergy" }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "macros"] }
 # The real command door of a package backend over a pretended system: no test starts a program.
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "dff944d6f99fcd27b0d800cb7041ab4c31044e55" }
+fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "ca3ffe0762cfed36d71295b573a9aad1d70a42ab" }
 # The real module catalog behind its door, for the end-to-end test over the read link and, as a process of its own
 # (tests/two_processes.rs), over the socket.
 fs-kernel-service-shell-07 = { package = "fs-kernel-service-shell", version = "0.7.0", registry = "freesynergy" }
