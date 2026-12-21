@@ -1,0 +1,100 @@
+# Open work – fs-module-packages
+
+Open items for this repo. Done = tick the line in the same commit that does the work.
+
+- [ ] 21.12. Announced kinds list as data · the list of announced kinds (server, icon-theme) is a constructor argument, not catalog data; the catalog file cannot yet carry it
+- [ ] 21.12. Backend choice and machine targets not built · the choice of backend by profile order and the machine target list are designed, not built
+- [ ] 21.12. BLOCKER: process module gets no read link to modules it requires · a process module gets no read link to the modules it requires, so the packages module cannot work out a set when run as the installed service; blocks the installer
+- [ ] 21.12. Capability provided by a file of the set · A missing capability of ours is met when a file of the set provides it with a version, not only by package name
+- [ ] 21.12. Catalog -simple sub-packages are split before the switch-over (card FL-1) · open
+- [ ] 21.12. Catalog generator must list system sub-packages as own offers · a release with a main and a "-simple" package has two files for one target; the catalog model cannot express sub-packages; 7 of 15 entries of the real catalog would lose their files; generator fix required before the switch
+- [ ] 21.12. Catalog must not carry requirements before the packages release · Requirements go into the published catalog only together with the packages release that has the job, because needs-nothing refuses every offer with a requirement
+- [ ] 21.12. Catalog offer refusals carry the reason in the detail · Refusals with status 500 and above drop their detail after fs-rpc 0.6.1; put the reason in the word, as a plain word with status 503
+- [ ] 21.12. catalog/commands.json needed before the installer fill · MT item from 08.12: the packages module needs its commands file before the installer can be filled.
+- [ ] 21.12. catalog/commands.json with eight write commands lies in the old program fs-packages; its server answers unsupported
+- [ ] 21.12. Changelog line for updating programs with requirements · the 0.3.0 changelog must say that updating a program with requirements is refused in the window and that users update with dnf for now; not verified as written
+- [ ] 21.12. CHANGELOG of fs-module-packages and fs-module-catalog still names an old pin and has a German section · pin lines updated in release-prep; German sections left
+- [ ] 21.12. Confirm step cannot prove the offer was read again · the caller must ensure the current offer is read again; idea for a later check
+- [ ] 21.12. Cyclic module reads refused · The module read never reads back; the shell refuses its own name
+- [ ] 21.12. Doors gate passed silently inside the check job for desk.rs; no separate doors log line
+- [ ] 21.12. Downgrade refusal before download not built · an install must refuse a version older than the installed one before any download; needs a total version order for AppStream releases
+- [ ] 21.12. First user try on Linux with the installer · offer to install two self-contained programs, needs services bundle, starter on 0.6 and steps IO-1 to IO-7
+- [ ] 21.12. Format crates pin an older interfaces revision than the module · rpm, deb and targz pin another revision; one binary that composes them needs one revision
+- [ ] 21.12. Forms declare two types but only one is read · the packages rows form is declared for both the package and the install-job type, but without a source type only the package is read
+- [ ] 21.12. Four callers still read the locked flag directly · they must switch to the gate judge
+- [ ] 21.12. Four libraries at 0.7.0 for the package service · The package service finds the four libraries at 0.7.0 only once served by the registry or pinned by revision; the packages module is not touched in this step
+- [ ] 21.12. Gate objects need security review before landing · built on unreviewed branch pk9-gates; the second slice on pk9-slice2 and the first install-flow slice on flow-slice1 also wait for review (decision needed)
+- [ ] 21.12. Gate objects per reason (PK-9): slices 1 and 2 accepted, install-flow gap cards FL-2 to FL-5 still open · open
+- [ ] 21.12. Gate refusals need their own texts and offers appear without "me" · refusal messages need text objects, and the offers list shows wording without "me"; both are open cards
+- [ ] 21.12. Gates change behaviour: unsigned and file-less entries shown locked; all reasons listed · before, one reason won and such entries were dropped with an error (decision needed)
+- [ ] 21.12. Host facts reader is an adapter still to choose · reading os-release belongs in a small adapter; check crates.io first
+- [ ] 21.12. https and file fetch objects still in the old installer · they must become an adapter library (https only, three tries on 5xx)
+- [ ] 21.12. I-3a module packages: core and sources
+- [ ] 21.12. I-3b service read-only (server and client), contract, Forms area on the real contract version
+- [ ] 21.12. I-4 module read-only on Windows (pipe packages, platform layer after win-port; Unix parts engine platform.rs, proc.rs, ending.rs)
+- [ ] 21.12. I-5a PackageKit adapter for Linux · Read polkit and starter module first
+- [ ] 21.12. Install a program with its required packages (job step 3) · Resolve the required packages from the catalog transitively, stage all files, hold them, and commit all in one transaction after one confirmation; a refused or cancelled job changes nothing
+- [ ] 21.12. Install check for an absent package · install allowed for a person, update and uninstall refused with reason; reading an absent package shows "not installed", never 404
+- [ ] 21.12. Install command, restore and catalog entry not built · the command from a checked item, the restore path and the commands catalog entry are waiting for the contract argument names
+- [ ] 21.12. Install flow for loadable formats · A loadable answer names the packages and the host calls the existing install command; nothing is installed without the person's act
+- [ ] 21.12. Install flow reads requirement field (requirement step c) · The flow in fs-module-packages reads the field and its text parser goes; must land before fs-packages switches to the new reader
+- [ ] 21.12. Install of a program fails when its rpm requires non-packaged capabilities · fs-tasks 0.0.17 requires fs-starter, fs-module-planning and freesynergy-filesystem, none in the catalog or a dnf repository, so dnf fails
+- [ ] 21.12. Install without confirmation (the -y flag) is not done · the install command still lacks the change described in the cut
+- [ ] 21.12. Install-flow proposal awaits level-3 reading · three questions (running-check file list, one running-check trait, version type of the os contract) must be decided before the flow is built (decision needed)
+- [ ] 21.12. Install-flow slices still to build · slices for the command, backend choice, running check, transactions, downgrade rule, locks and timing; the rest of the install flow
+- [ ] 21.12. Installer expect blocker for packages 0.3.0 · the packages module declares that the install expects a revision, but the referred-record path drops the revision and sends the invoke without it; fix with the forms port, keeping the revision of the same read
+- [ ] 21.12. Installer imports the text file of each package · After a package install, import its text file; on module start compare digests and import again when changed, so a plain package manager install also lands the texts (security: install path)
+- [ ] 21.12. Installer module has no commands at all (no read, install, uninstall, update, source or service command, no Guarded) · PK-9 and PK-10 to build
+- [ ] 21.12. Installer shows all packages, not only ours · Also for Windows, macOS, Android, iOS where possible; uses the catalog filtered to installable packages
+- [ ] 21.12. Legacy fs-packages replaced by per-kind adapters · the legacy store is retired; per-kind adapters sit behind the kernel-os trait; an update check becomes a read command (started)
+- [ ] 21.12. Meaning of store version in the minimum-store field · once programs have no code, is store the module version or the package version (decision needed)
+- [ ] 21.12. Needed component removal refused · Removing a needed component is refused with the name of the program that needs it
+- [ ] 21.12. New installer: find which features of the old fs-packages are missing · The new installer has fewer features than the old fs-packages; find out which and why
+- [ ] 21.12. No CHANGELOG line for the packaging commit (version commit rewrites Unreleased heading)
+- [ ] 21.12. Not checked: whether a real pkexec install works from a process started by the host (no one has proven it); dnf channel and bundle Requires
+- [ ] 21.12. On iOS builds the catalog installs data only · installable kinds are handed in by the build; an iOS build registers no OS install backend; not built or proven
+- [ ] 21.12. One command surface for the store · Decide whether store writes go through the contract write methods or through the form source; keys follow the architecture decision record (decision needed)
+- [ ] 21.12. Own channel switched off for the dnf run · The rpm install must disable our own channel for the single run and skip weak dependencies, so a gap ends in a failed dnf call, not an upgrade of our packages; test in a container
+- [ ] 21.12. Package find command (N5), solve first · Read access with params kind and for; looks in catalog sources and PackageKit WhatProvides; the answer carries source and fingerprint, install runs with exactly that source; blocked because StoreRules rejects unknown keys (rules.rs:1-33) and reads go through store.capnp not commands.json
+- [ ] 21.12. PackageKit WhatProvides not tested live · Container has no D-Bus
+- [ ] 21.12. Packages 0.3.0 install path · the install from the installer window needs the catalog read path, the show-set, revision, re-signed settings, one real run, and the release 0.3.0 with its gates
+- [ ] 21.12. Packages branch not yet landed · Code reviewed YES, but it lands only after the dev patch is replaced and the doors allow entry exists
+- [ ] 21.12. Packages code moves by cut sections 2 to 7 · the programs' packages code moves into the module; retire the old program at the end is a user step
+- [ ] 21.12. Packages description overlay: read-only package file, changes stored in the database · Package file stays read-only; changes live as an overlay in the database.
+- [ ] 21.12. Packages module builds and runs on Windows with declared-away Linux backends · rpm backend and pkexec declared away by host facts
+- [ ] 21.12. Packages module command for host and component version fetch · The packages module lacks a command to fetch the host and component release; a temporary workaround using the release download tool is allowed for now.
+- [ ] 21.12. Packages must move to current rpc and interfaces first · Packages stands on old rpc and interfaces; move to current first in its own commit before the read link; the read link is then a small diff
+- [ ] 21.12. Packages use catalog offers with new gates · Offers read through the contract; gates cell-matches-offer and no-downgrade; provenance written into the job record
+- [ ] 21.12. Packaging commits needed before the tag: move commands, forms and types.bin to root catalog/, settings.toml, metainfo.xml, catalog_version test; both repos · done on r4/r5 branches (started)
+- [ ] 21.12. Program tasks needs planning, not installable fresh · The tasks program package needs the planning module, starter and filesystem, and the catalog entry does not say so; main refuses the requirement, so the released version is not installable in a fresh account
+- [ ] 21.12. Purpose-signed pin-only release before packages 0.3.0 · the group and event modules each need a purpose-signed pin-only release before packages 0.3.0, else installs break
+- [ ] 21.12. Read link limited to catalog pairs · Only one short list of module pairs may use the socket link; red test for every other pair; the list is a data row in rpc; the same kinds list is checked on both sides
+- [ ] 21.12. Real polkit agent install check · after packages 0.3.0 is served, a container install with a real polkit agent must check the right password and a dismissed dialog; if impossible in a container, say so
+- [ ] 21.12. Refusal of programs needing components · the packages module refuses programs that need components until the one-transaction release
+- [ ] 21.12. Refusal reason type must merge with the kernel reason · no kernel reason type exists yet; the package-specific reason is the stop type for now
+- [ ] 21.12. Refusal text for cancelled or denied authorisation · a cancelled or denied authorisation ends as the job "system failed dnf 127 ... Not authorized"; it needs its own refusal code and English and German text objects, and showing it is a card for the starter side
+- [ ] 21.12. Remove is off, and update with requirements is refused · remove is turned off with a reason in version 0.3.1; the update with requirements is refused in the window, so people use dnf
+- [ ] 21.12. Remove shown as off with its reason · while removal is refused, the page should show Remove disabled with the reason; planned as the packages 0.3.1 card
+- [ ] 21.12. Required packages on the offer (requirement item 1) · Replace the text property for requires with a typed Requirement value on Offer, with six comparisons, fail-closed when versions cannot be ordered; then the reader and the install flow switch to the field
+- [ ] 21.12. Requires question for packages before the root dialog · rpm requires read as the person without root, refuse missing capability names before pkexec, verify signature and digest before reading requires
+- [ ] 21.12. Restore and install commands must be person-only and must not expose the digest · the restore entry must be enforced as person-only by the same rules object as the other package commands, and a person's command must never name the byte digest
+- [ ] 21.12. Retired programs still in the catalog · The catalog still offers retired versions of calendars, draw, messages and forms, plus old people, groups, files and maps entries; they must be removed, and no legacy package may be served or built
+- [ ] 21.12. Rich requirements skipped today · Rich requirements naming a package of ours are silently skipped; they must be refused with their text
+- [ ] 21.12. Rollback words and restore key · rollback uses the words restored and restore-failed and the existing package restore key; progress enum moves into the data catalog; reason object and a door test are required
+- [ ] 21.12. Running-program check and locks for native packages · a running program must not be replaced; native packages need the system's file list for this, a question to the contract owner; the running-check trait must be one contract trait (module and targz both need it); background server stop and restart is a later slice (decision needed)
+- [ ] 21.12. Services bundle and starter release on the 0.6 line must land before the install chain works · packages and catalog wait for a published rpc 0.6 services bundle; the starter needs a release on the 0.6 line
+- [ ] 21.12. Signatures without purpose package · Measured: many offered programs and components lack a signature with the purpose package; before tagging packages 0.3.0 each needs one, else install is offered and refused after download
+- [ ] 21.12. Source store still in TOML, must move to database and AS2 (sources/file.rs:19)
+- [ ] 21.12. Split the update part out of the packages program · move it to module fs-module-package (package data type, update mode, update due, run log as AS2 instead of installed.toml); not in it: OS calls, signature, restart, migration, backup
+- [ ] 21.12. Store module writes through the system packages port · The store module writes through the system packages port and records each job
+- [ ] 21.12. System packages port with PackageKit · Port for system packages with the PackageKit implementation, the next step of the store
+- [ ] 21.12. Temporary file privacy tested on Unix only · on Windows the temporary file inherits the folder's rights
+- [ ] 21.12. Test install of packages 0.3.0 failed on no connection · the install of the test package failed with "no connection" in the packages module; re-run after a fixed package
+- [ ] 21.12. Text for a too-old requirement · The needs-newer refusal says to update that package first, as a text object
+- [ ] 21.12. Text-only catalog offer without a new binary · A catalog offer of kind texts, pulled by the usage tags of installed packages and in the languages the person wants
+- [ ] 21.12. Transaction gaps before transactions run from module-packages: TX-4, TX-7, TX-2, TX-3, TX-5, and contract question RQ-1 · open: waiting on contract delta
+- [ ] 21.12. Version check of requirements · The requirement check compares versions against the installed package or the set file; not comparable means refused; today a requirement of 0.8 is met by 0.7
+- [ ] 21.12. Windows installer implementation for the store · Implement the Windows installer behind the system packages port
+- [ ] 21.12. Windows MSI of the installer modules not built locally; first verified only in the tag run
+- [ ] 21.12. Windows package installer investigation · Investigate the Windows options (winget COM, the MSI API, or msiexec); not verified yet
+- [ ] 21.12. Wrong reference URL in the packages source file · REFERENCE_URL (source.rs:24) points to dead organisation github.com/FreeSynergy/Catalog; the old package stays
