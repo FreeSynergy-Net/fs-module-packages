@@ -24,7 +24,7 @@ fs-kernel-catalogs = { version = "0.7.8", registry = "freesynergy", features = [
 fs-kernel-registry = { version = "0.7.8", registry = "freesynergy" }
 fs-kernel-signing = { version = "0.7.8", registry = "freesynergy", features = ["measure"] }
 # The OS object of the format rpm and the signature check, behind our own traits.
-fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "e736f1d8a4044f2c4b6a8e61eb677ac8c8c0016e" }
+fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "f327827a03deabf0db954b6c7e9511747dd4c3c1" }
 # The numbers of a transaction (`Bounds`), the same pin as fs-os-rpm takes.
 fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "3dfe120dbd0838c93afd6ea07eb7ba5deb69d236" }
 fs-signing-openpgp = { version = "0.2.0", registry = "freesynergy" }
