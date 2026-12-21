@@ -18,11 +18,12 @@ use fs_types::BasicValue as _;
 use crate::actions::{Action, Install, Order, Update};
 use crate::core::Unit;
 use crate::jobs::{Job, JobId, Progress, Stoppable};
+use crate::open::Open;
 use crate::removal::Uninstall;
 
 /// The record of a command. No command here takes an argument, and a version expectation only where `expects`:
 /// refused, never ignored.
-fn record(sent: &Stamped, expects: bool) -> Result<&str, Refusal> {
+pub(crate) fn record(sent: &Stamped, expects: bool) -> Result<&str, Refusal> {
     let asked = &sent.command().what;
     if !asked.args.is_empty() {
         return Err(Refusal::from_wire(
@@ -46,7 +47,7 @@ fn record(sent: &Stamped, expects: bool) -> Result<&str, Refusal> {
         .ok_or_else(|| Refusal::from_wire("bad-arguments", 400, "no record", None))
 }
 
-fn done(record: &str, word: &str) -> Applied {
+pub(crate) fn done(record: &str, word: &str) -> Applied {
     let mut applied = Applied::default();
     record.clone_into(&mut applied.record);
     word.clone_into(&mut applied.text);
@@ -173,7 +174,12 @@ fn changes() -> [Arc<dyn Action>; 3] {
 /// rules again for every call.
 pub(crate) fn offered_on(now: &Presence) -> Vec<String> {
     let all = changes().into_iter().filter(|c| c.offered(now));
-    all.map(|c| c.key().to_owned()).collect()
+    let mut offered: Vec<String> = all.map(|c| c.key().to_owned()).collect();
+    // what is there can be started
+    if matches!(now, Presence::Present(_)) {
+        offered.push(Open.key().to_owned());
+    }
+    offered
 }
 
 /// The commands offered on a package this module has no record of: install while the system has nothing, nothing else
@@ -194,7 +200,7 @@ pub(crate) fn offered_on_job(job: &Job) -> Vec<String> {
 
 /// Every command of the module.
 pub(crate) fn handlers() -> Handlers<Unit> {
-    let mut all: Vec<Box<dyn Handler<Unit>>> = vec![Box::new(Cancel)];
+    let mut all: Vec<Box<dyn Handler<Unit>>> = vec![Box::new(Cancel), Box::new(Open)];
     for change in changes() {
         all.push(Box::new(Change(change)));
     }

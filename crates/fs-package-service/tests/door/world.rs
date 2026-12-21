@@ -30,6 +30,8 @@ pub struct Facts {
     pub changes: Vec<String>,
     /// The answer to `package.running`; `None`: the backend does not serve it.
     pub running: Option<&'static str>,
+    /// The answer to `package.launchable` (`launch <path>` or `none`); `None`: nothing found.
+    pub launch: Option<&'static str>,
     /// The version the catalog offers.
     pub offered: String,
     /// How often the offer was read.
@@ -224,6 +226,11 @@ impl OsBackend for Machine {
 
     fn run<'a>(&'a self, sent: &'a Stamped) -> Reply<'a, Applied> {
         Box::pin(async move {
+            if sent.command().what.command == "package.launchable" {
+                let mut answer = Applied::default();
+                answer.text = self.world.get().launch.unwrap_or("none").into();
+                return Ok(answer);
+            }
             if sent.command().what.command == "package.running" {
                 let mut answer = Applied::default();
                 answer.text = self.world.get().running.unwrap_or("unknown").into();

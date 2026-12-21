@@ -11,6 +11,7 @@ packages.why = Why
 packages.cmd.package-install = Install
 packages.cmd.package-update = Update
 packages.cmd.package-uninstall = Remove
+packages.cmd.package-open = Open
 packages.cmd.job-cancel = Cancel job
 packages.with = Also installs
 # Why a job or a command was refused: the reason is `code name ...`, the code selects the sentence.

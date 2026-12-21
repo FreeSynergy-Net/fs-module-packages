@@ -26,6 +26,7 @@ mod jobs;
 mod maker;
 mod needs;
 mod neighbour;
+mod open;
 mod order;
 mod pages;
 mod placing;

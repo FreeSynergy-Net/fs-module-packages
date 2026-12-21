@@ -38,6 +38,24 @@
     }
 ,
     {
+      "access": "write",
+      "activity": "Update",
+      "call": "FormSource.invoke",
+      "capability": "package.open",
+      "help": {
+        "text": {
+          "de": "Startet das installierte Programm des Datensatzes (die Datei, die das Paket selbst mitbringt). Nur eine Person.",
+          "en": "Start the installed program of the record (the file the package itself ships). A person only."
+        },
+        "topic": "packages-package-open"
+      },
+      "human_only": true,
+      "label": "packages.cmd.package-open",
+      "object": "Package",
+      "params": []
+    }
+,
+    {
       "access": "delete",
       "activity": "Delete",
       "call": "FormSource.invoke",

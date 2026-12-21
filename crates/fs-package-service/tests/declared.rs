@@ -16,6 +16,7 @@ fn every_command_is_for_a_person_only_and_declared_completely() {
         [
             "job.cancel",
             "package.install",
+            "package.open",
             "package.uninstall",
             "package.update"
         ]

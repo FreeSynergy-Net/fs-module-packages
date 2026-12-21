@@ -1320,7 +1320,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1775,7 +1775,7 @@ dependencies = [
 [[package]]
 name = "fs-lib-package-command"
 version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=ca3ffe0762cfed36d71295b573a9aad1d70a42ab#ca3ffe0762cfed36d71295b573a9aad1d70a42ab"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-package-command?rev=3dfe120dbd0838c93afd6ea07eb7ba5deb69d236#3dfe120dbd0838c93afd6ea07eb7ba5deb69d236"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",
@@ -1860,7 +1860,7 @@ dependencies = [
 [[package]]
 name = "fs-os-rpm"
 version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-os-rpm?rev=fb1ab91dc08f88c50a2ee0d90cf98d9a54285bea#fb1ab91dc08f88c50a2ee0d90cf98d9a54285bea"
+source = "git+https://github.com/FreeSynergy-Net/fs-os-rpm?rev=e736f1d8a4044f2c4b6a8e61eb677ac8c8c0016e#e736f1d8a4044f2c4b6a8e61eb677ac8c8c0016e"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-catalogs",
@@ -5049,7 +5049,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5436,7 +5436,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6001,7 +6001,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6910,7 +6910,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

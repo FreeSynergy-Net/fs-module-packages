@@ -8,6 +8,7 @@
 mod harness;
 mod meanwhile;
 mod needs;
+mod open;
 mod replay;
 mod set;
 mod set_job;

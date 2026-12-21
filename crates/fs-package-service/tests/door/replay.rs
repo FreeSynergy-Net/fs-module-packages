@@ -57,7 +57,10 @@ fn a_row_says_what_is_offered_on_it() {
         assert_eq!(job(link, "package.install").await.unwrap(), done());
         let mut present = rows(link, "package").await.remove(0).may;
         present.sort();
-        assert_eq!(present, ["package.uninstall", "package.update"]);
+        assert_eq!(
+            present,
+            ["package.open", "package.uninstall", "package.update"]
+        );
         // Nothing to update where the system no longer has it.
         world.get().installed.clear();
         let gone = rows(link, "package").await.remove(0);
