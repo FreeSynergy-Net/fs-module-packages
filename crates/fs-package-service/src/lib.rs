@@ -20,6 +20,7 @@ mod core;
 mod desk;
 mod handlers;
 mod https;
+mod job_row;
 mod jobs;
 #[cfg(feature = "maker")]
 mod maker;

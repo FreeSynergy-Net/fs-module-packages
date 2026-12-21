@@ -14,7 +14,8 @@ use fs_types::Utc;
 
 use crate::actions::Order;
 use crate::desk::Desk;
-use crate::handlers::{offered_on, offered_on_absent, offered_on_job};
+use crate::handlers::{offered_on, offered_on_absent};
+use crate::job_row;
 use crate::jobs::Stoppable;
 use crate::neighbour;
 use crate::records::Installed;
@@ -161,20 +162,7 @@ async fn jobs(desk: &Desk) -> Result<Vec<RecordView>, Refusal> {
     Ok(all
         .into_iter()
         .rev()
-        .map(|job| {
-            let mut row = view(
-                &job.id.0,
-                vec![
-                    Value::new("label", job.package.as_str()),
-                    Value::new("command", &job.command),
-                    Value::new("state", job.progress.word()),
-                    Value::new("reason", job.progress.reason()),
-                    Value::new("with", &listed(&job.with)),
-                ],
-            );
-            row.may = offered_on_job(&job);
-            row
-        })
+        .map(|job| job_row::of(&job, view))
         .collect())
 }
 

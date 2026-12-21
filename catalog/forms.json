@@ -1,7 +1,7 @@
 [
   {
     "name": "rows",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "type": "Package",
     "map": {
       "items": "Package",
@@ -35,18 +35,19 @@
   },
   {
     "name": "rows",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "type": "PackageJob",
     "map": {
       "items": "PackageJob",
       "label": "label",
-      "columns": ["command", "state", "reason", "with"]
+      "columns": ["command", "state", "why", "with"]
     },
     "fields": {
       "label": "text",
       "command": "text",
       "state": "text",
       "reason": "text",
+      "why": "text",
       "with": "text"
     }
   }

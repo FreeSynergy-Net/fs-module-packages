@@ -287,6 +287,12 @@ impl Desk {
 fn gated(refusals: &Refusals) -> Stop {
     refusals.all().first().map_or_else(
         || Reason::new("refused"),
-        |r| Reason::new("refused").with(&r.gate).with(r.reason.code()),
+        |r| {
+            let gate = Reason::new("refused").with(&r.gate).with(r.reason.code());
+            r.reason
+                .args()
+                .iter()
+                .fold(gate, |all, value| all.with(value))
+        },
     )
 }
