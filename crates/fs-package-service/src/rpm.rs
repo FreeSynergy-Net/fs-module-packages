@@ -7,7 +7,7 @@ use fs_interfaces::object::OsBackend;
 use fs_kernel_catalogs::software::TargetId;
 use fs_kernel_registry::Keyed;
 use fs_kernel_signing::Stage;
-use fs_os_rpm::{RepoId, Requirements, Rpm};
+use fs_os_rpm::{Fingerprint, RepoId, Requirements, Rpm};
 
 use crate::resolve::SET;
 use crate::system::OsObject;
@@ -16,16 +16,25 @@ use crate::system::OsObject;
 /// verified catalog. Data.
 const CHANNEL: [&str; 1] = ["freesynergy"];
 
+/// The signing key of our channel the rpm db must already trust before a run installs anything (the pinned fingerprint of
+/// `/etc/pki/rpm-gpg/RPM-GPG-KEY-freesynergy`). A floor: no setting changes it, and a run never imports a key itself; the
+/// installer's first start does that as one visible step of the person (INST-N3, decided by both advisors 21.12.2026).
+const SIGNING_KEY: &str = "16A4A3EE563AEF51FCF0C55DED7B57C4A1904342";
+
 /// The rpm system of this machine. Several files of one set go to `dnf` in one run, sealed against our channel.
 #[derive(Debug)]
 pub struct RpmSystem(Rpm);
 
 impl RpmSystem {
     /// `folder` holds the private file handed to the package manager; `stage` is where checked bytes wait.
+    ///
+    /// # Panics
+    /// Never in practice: the pinned key is a constant, and a unit test proves it is a fingerprint.
     #[must_use]
     pub fn new(folder: &Path, stage: Arc<dyn Stage>) -> Self {
         let off = CHANNEL.iter().filter_map(|id| RepoId::parse(id)).collect();
-        Self(Rpm::sealed(folder, stage, off).collecting(SET))
+        let key = Fingerprint::parse(SIGNING_KEY).expect("the pinned key is 40 hex digits");
+        Self(Rpm::sealed_trusting(folder, stage, off, key).collecting(SET))
     }
 }
 
@@ -59,7 +68,12 @@ impl OsObject for RpmSystem {
 
 #[cfg(test)]
 mod tests {
-    use super::{TargetId, targets_of};
+    use super::{Fingerprint, SIGNING_KEY, TargetId, targets_of};
+
+    #[test]
+    fn the_pinned_signing_key_is_a_fingerprint() {
+        assert!(Fingerprint::parse(SIGNING_KEY).is_some());
+    }
 
     #[test]
     fn a_noarch_offer_is_a_candidate_after_the_closer_ones() {
