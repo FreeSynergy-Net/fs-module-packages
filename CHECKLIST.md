@@ -98,3 +98,9 @@ Open items for this repo. Done = tick the line in the same commit that does the 
 - [ ] 21.12. Windows MSI of the installer modules not built locally; first verified only in the tag run
 - [ ] 21.12. Windows package installer investigation · Investigate the Windows options (winget COM, the MSI API, or msiexec); not verified yet
 - [ ] 21.12. Wrong reference URL in the packages source file · REFERENCE_URL (source.rs:24) points to dead organisation github.com/FreeSynergy/Catalog; the old package stays
+- [ ] 21.12. installed.toml as storage conflicts with the AS2 and no-TOML-storage rule · move the installer's installed state to AS2 or the store
+- [ ] 21.12. Move to 0.7.0 of the signing and catalog kernels · same breaking changes as the package command library (staging result, fetch with memory object, freshness signature, no-expiry refusal)
+- [ ] 21.12. One action Install or Open plus uninstall · the module command "open" is missing
+- [ ] 21.12. Packages checklist file · add one covering: the may-check ignores the caller; the not-ours version is visible to AI seats
+- [ ] 21.12. Packages module stays up while waiting for its owner · same change plus a late-rows test; the dev-dependency was repinned to the catalog's git revision (started)
+- [ ] 21.12. pkexec started from the service without a user session
