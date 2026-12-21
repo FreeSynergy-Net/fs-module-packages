@@ -4,7 +4,12 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## Unreleased
 
+## 0.4.1
+
+Working version, only lightly tested, may change. Additive: a new command.
+
 - Added (additive, working version, only lightly tested, may change): the command `package.open` (a person only): for a package this module installed, the OS object finds the program the package itself ships (fs-os-rpm: `/usr/bin/<package>` among the package's files, a regular root-owned file nobody else can write) and the module answers `launch <absolute path>`, or `not-installed` / `no-launchable`. The module only decides; the HOST starts the program as the person in the person's session (card at fs-starter-host; until it exists the answer does nothing visible). Offered on every installed package. AI help: written with Claude (Sonnet 5.5).
+
 ## 0.4.0
 
 Working version, only lightly tested, may change. The minor number goes up because behaviour changes (an install refuses `key-missing`; update and removal go on when nothing runs).
