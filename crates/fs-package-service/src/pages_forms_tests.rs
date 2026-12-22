@@ -1,3 +1,4 @@
+//! Pattern: Contract test (Guard): the declared forms and the registered forms are compared, one source checks the other.
 //! The forms `catalog/forms.json` declares are exactly the forms `forms()` registers (a drift made
 //! the list answer 404 and left Update greyed in 0.4.1).
 
