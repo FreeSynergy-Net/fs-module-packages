@@ -4,6 +4,14 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## Unreleased
 
+## 0.4.2
+
+Working version, only lightly tested, may change. A fix: Update works again.
+
+- Fixed: the service now draws `rows@1.1.0`, the version `catalog/forms.json` declares for the package and job lists. Before, it drew only `rows@1.0.0`, so the window asked for 1.1, got `unknown-form` (404), showed no rows, and Edit > Update (which needs a selected row) stayed greyed. No behaviour changes beyond that.
+- Test: the forms `catalog/forms.json` declares are exactly the forms the service registers (red when one version differs).
+- AI help: written with Claude (Sonnet 5.5).
+
 ## 0.4.1
 
 Working version, only lightly tested, may change. Additive: a new command.
