@@ -2,6 +2,8 @@
 
 Open items for this repo. Done = tick the line in the same commit that does the work.
 
+- [x] 22.12. Update stayed greyed: the service registered rows@1.0.0 while catalog/forms.json declares rows@1.1.0 (404 unknown-form, no rows) · registered rows@1.1.0; a test compares forms.json with forms() (PK-042)
+- [ ] 22.12. A fresh profile has no default catalog source: "Read offers now" asks for a "Kurzname" · a default source as data in fs-module-catalog (side card of PK-042, not built)
 - [ ] 21.12. Announced kinds list as data · the list of announced kinds (server, icon-theme) is a constructor argument, not catalog data; the catalog file cannot yet carry it
 - [ ] 21.12. Backend choice and machine targets not built · the choice of backend by profile order and the machine target list are designed, not built
 - [ ] 21.12. BLOCKER: process module gets no read link to modules it requires · a process module gets no read link to the modules it requires, so the packages module cannot work out a set when run as the installed service; blocks the installer

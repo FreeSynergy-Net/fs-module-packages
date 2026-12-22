@@ -9,7 +9,7 @@ use fs_package_service::PackagesModule;
 fn the_module_waits_for_its_owner_and_opens_after_it() {
     late_rows(
         PackagesModule,
-        &["rows@1.0.0", "single-record@1.2.0"],
+        &["rows@1.1.0", "single-record@1.2.0"],
         &[
             "package.install",
             "package.update",

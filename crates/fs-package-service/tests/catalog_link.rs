@@ -133,7 +133,7 @@ async fn job(packages: &dyn Dispatch, key: &str) -> (String, String) {
     let id = packages.send(command).await.unwrap().record;
     for _ in 0..500 {
         let mut query = PageQuery::default();
-        "rows@1.0.0".clone_into(&mut query.form);
+        "rows@1.1.0".clone_into(&mut query.form);
         "job".clone_into(&mut query.scope);
         let rows = packages
             .page(&world::kind_of("job"), query)

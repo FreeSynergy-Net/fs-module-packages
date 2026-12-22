@@ -48,7 +48,7 @@ fn command(key: &str, record: &str) -> Command {
 
 async fn rows(link: &dyn Dispatch, scope: &str) -> Vec<RecordView> {
     let mut query = PageQuery::default();
-    "rows@1.0.0".clone_into(&mut query.form);
+    "rows@1.1.0".clone_into(&mut query.form);
     scope.clone_into(&mut query.scope);
     link.page(&kind_of(scope), query).await.unwrap().records
 }

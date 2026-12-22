@@ -276,7 +276,7 @@ impl Drawn for One {
 /// The forms of the module: the ONE place of registration.
 pub(crate) fn forms() -> FormTable<Box<dyn Drawn>> {
     let all: [(&str, Box<dyn Drawn>); 2] = [
-        ("rows@1.0.0", Box::new(Rows)),
+        ("rows@1.1.0", Box::new(Rows)),
         ("single-record@1.2.0", Box::new(One)),
     ];
     let mut table = FormTable::new();
@@ -286,3 +286,7 @@ pub(crate) fn forms() -> FormTable<Box<dyn Drawn>> {
     }
     table
 }
+
+#[cfg(test)]
+#[path = "pages_forms_tests.rs"]
+mod forms_tests;
