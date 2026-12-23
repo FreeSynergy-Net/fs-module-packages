@@ -66,6 +66,6 @@ tokio = { version = "1", features = ["rt", "macros"] }
 fs-lib-package-command = { version = "0.4.0", registry = "freesynergy" }
 # The real module catalog behind its door, for the end-to-end test over the read link and, as a process of its own
 # (tests/two_processes.rs), over the socket.
-fs-catalog-service = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "8650453f8148835da9f65568ed86cc1a205c16ef" }
+fs-catalog-service = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "e09bb9a69943f03d46cb9f236d5a3d49cf7c26b8" }
 fs-catalog-appstream = { version = "0.4.0", registry = "freesynergy" }
-fs-module-catalog = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "8650453f8148835da9f65568ed86cc1a205c16ef" }
+fs-module-catalog = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "e09bb9a69943f03d46cb9f236d5a3d49cf7c26b8" }
