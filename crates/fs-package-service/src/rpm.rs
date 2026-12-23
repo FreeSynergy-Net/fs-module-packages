@@ -26,7 +26,9 @@ const SIGNING_KEY: &str = "16A4A3EE563AEF51FCF0C55DED7B57C4A1904342";
 pub struct RpmSystem(Rpm);
 
 impl RpmSystem {
-    /// `folder` holds the private file handed to the package manager; `stage` is where checked bytes wait.
+    /// `folder` holds the private file handed to the package manager; `stage` is where checked bytes wait. The stage is
+    /// not optional: the rpm object takes its file only from it (never from a path), so there is no rpm object without
+    /// one. The module's stage drops a checked file when the run that holds it ends, claimed or not.
     ///
     /// # Panics
     /// Never in practice: the pinned key is a constant, and a unit test proves it is a fingerprint.

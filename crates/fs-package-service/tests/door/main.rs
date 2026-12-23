@@ -14,6 +14,7 @@ pub mod replay;
 mod set;
 mod set_job;
 mod set_needs;
+mod shelf_empty;
 mod shown;
 mod source_field;
 mod world;

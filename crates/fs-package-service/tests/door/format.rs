@@ -2,6 +2,7 @@
 
 use fs_kernel_catalogs::software::{PackageName, Version};
 use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_signing::{Digest, Stage as _};
 use fs_lib_package_command::{Origin, Prepared, State, SystemFormat, Together};
 
 use super::World;
@@ -19,6 +20,10 @@ impl Prepared for File {
     fn install(&self) -> Result<(), Refusal> {
         let (name, version) = self.1.split_once('|').unwrap();
         let mut state = self.0.get();
+        state.waited_during_run = state
+            .shelf
+            .as_ref()
+            .map(|shelf| shelf.staged(&Digest::of(self.1.as_bytes())).is_some());
         state.installed.insert(name.into(), version.into());
         state.changes.push(format!("install {name} {version}"));
         state.runs.push(vec![name.to_owned()]);

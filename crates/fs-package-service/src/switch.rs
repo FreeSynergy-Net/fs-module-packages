@@ -18,7 +18,10 @@ impl Desk {
             .arg(ARG_DIGEST, ready.digest().as_str())
     }
 
-    /// Brings the set onto the system, holding every [`Ready`] until it answered. One file goes as it is; several are
+    /// Brings the set onto the system, holding every [`Ready`] until it answered. The `set` is taken by value: when
+    /// this function returns (the command answered, or any refusal), every [`Ready`] is dropped, and a dropped one
+    /// withdraws its bytes and signature and takes them off the shelf. Nothing waits on after the run (test
+    /// `tests/door/shelf_empty.rs`). One file goes as it is; several are
     /// noted under `name` and switched by ONE `package.commit`, all under the sender of the command. The person may
     /// stop until right before the switch. Blocking.
     pub(crate) fn switch(

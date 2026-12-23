@@ -82,6 +82,10 @@ pub struct Facts {
     pub origin_meanwhile: Option<&'static str>,
     /// How each `package.commit` ended: "done" or the refusal's detail.
     pub commits: Vec<String>,
+    /// The shelf of the machine (set when the machine is built), to look at what still waits on it.
+    pub shelf: Option<Shelf>,
+    /// Whether the file the system read in its run was still on the shelf at that moment (`None`: no run yet).
+    pub waited_during_run: Option<bool>,
 }
 
 #[derive(Clone, Default)]
@@ -211,6 +215,7 @@ pub struct Machine {
 
 impl Machine {
     pub fn new(world: &World, shelf: &Shelf) -> Self {
+        world.get().shelf = Some(shelf.clone());
         Self {
             world: world.clone(),
             native: Native::new(Format(world.clone()), Arc::new(shelf.clone())).collecting(
