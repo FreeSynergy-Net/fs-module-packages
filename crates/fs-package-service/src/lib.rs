@@ -58,4 +58,4 @@ pub use records::Records;
 pub use rpm::RpmSystem;
 pub use start::PackagesModule;
 pub use system::{OsObject, fitting, this_host};
-pub use types::type_registry;
+pub use types::{PACKAGE_STATES, type_registry};

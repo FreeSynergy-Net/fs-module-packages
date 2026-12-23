@@ -98,3 +98,17 @@ fn both_files_hold_the_same_words() {
         assert!(en.contains_key(id), "en: the word {id} is missing");
     }
 }
+
+/// Every state a package row says has its word and its one-line meaning, in both languages.
+#[test]
+fn every_package_state_has_a_word_and_a_meaning_in_both_languages() {
+    let (en, de) = (lines(EN), lines(DE));
+    for state in fs_package_service::PACKAGE_STATES {
+        for id in [format!("packages.state.{state}"), format!("packages.state.{state}.meaning")] {
+            for (tag, words) in [("en", &en), ("de", &de)] {
+                let said = words.get(&id).map_or("", String::as_str);
+                assert!(!said.is_empty(), "{tag}: the word {id} is missing or empty");
+            }
+        }
+    }
+}

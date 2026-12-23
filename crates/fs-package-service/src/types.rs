@@ -4,18 +4,24 @@
 
 use fs_kernel_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};
 
-fn described(name: &str, standard: &str, fields: &[&str]) -> TypeDescription {
+/// The type with one read-only field per name; the field `state` is a choice of `states` when there are any.
+fn described(name: &str, standard: &str, fields: &[&str], states: &[&'static str]) -> TypeDescription {
     fields.iter().fold(
         TypeDescription::new(name, "packages", standard, "packages"),
         |t, field| {
-            t.field(
+            let one = if *field == "state" && !states.is_empty() {
+                FieldDescription::new(field, BasicType::Choice).choices(states)
+            } else {
                 FieldDescription::new(field, BasicType::Text)
-                    .label(&format!("packages.{field}"))
-                    .read_only(),
-            )
+            };
+            t.field(one.label(&format!("packages.{field}")).read_only())
         },
     )
 }
+
+/// The states a package row says (`pages.rs`, `outside.rs`); each has a word `packages.state.<state>` and its meaning
+/// `packages.state.<state>.meaning` in `texts/*.mf2`.
+pub const PACKAGE_STATES: [&str; 5] = ["installed", "changed", "absent", "not-ours", "not-confirmed"];
 
 /// The types `Package` and `PackageJob`.
 ///
@@ -29,11 +35,13 @@ pub fn type_registry() -> TypeRegistry {
             "Package",
             "AppStream",
             &["label", "version", "state", "system", "with", "reason"],
+            &PACKAGE_STATES,
         ),
         described(
             "PackageJob",
             "ActivityStreams 2.0",
             &["label", "command", "state", "reason", "why", "with"],
+            &[],
         ),
     ] {
         all.add(one).expect("two different types");
