@@ -4,6 +4,10 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## Unreleased
 
+## 0.4.3
+
+Working version, only lightly tested, may change. The Installed page shows the programs that are installed outside the installer (Changed (behaviour)).
+
 - Changed: the menu texts of the commands say what they act on ("Update selected package" / "Remove selected package"; German "Ausgewähltes Programm ..."), and each has a short sentence for why it is greyed (`packages.cmd.package-update.grey`, `packages.cmd.package-uninstall.grey`).
 - Added: the Installed page also lists packages of the catalog that are installed outside this module (read-only system query). Each such row says `not-ours`, the version the system names and the source of the offer; the module's own records stay first, the window and `total` count both parts. The catalog not read or not reachable: the page shows the module's own records only. `PackagesCore::with_names` takes the names of the offers (`offer_names_of(links)`); without it nothing outside is listed. Update and Remove on such a row are offered as for any present package; what they do for a package without a record is unchanged (see the report). AI help: written with Claude (Sonnet 5.5).
 - Changed: a row of a package installed outside this module offers Open only (the command now also works for a package of the catalog the system has, without a record); Remove is never offered there; Update is greyed with the sentence `packages.why.other-source` (the origin of the installed file cannot be read yet: unknown counts as another source). The outside part asks the system about at most 200 offered names in one blocking step, more is refused (list shows own records only).
