@@ -11,13 +11,16 @@
 
 use std::sync::Arc;
 
+use fs_kernel_catalogs::software::PackageName;
 use fs_kernel_interfaces::module::{Context, Refusal};
+use fs_kernel_interfaces::object::Presence;
 use fs_kernel_types::Utc;
 use fs_lib_package_command::{Fingerprint, Origin};
-use fs_package::{Reason, Stop};
+use fs_package::{Ready, Reason, Stop};
 
 use crate::actions::Order;
 use crate::desk::{Desk, blocking, package_command, send};
+use crate::placing::presence;
 use crate::system::OsObject;
 
 /// The command that says where an installed package came from.
@@ -28,7 +31,7 @@ impl Desk {
     /// cannot be asked, refuses, or answers what does not parse exactly is [`Origin::Unknown`], never a guess. Blocking.
     pub(crate) fn origin(
         on: &dyn OsObject,
-        package: &fs_kernel_catalogs::software::PackageName,
+        package: &PackageName,
         who: &Context,
         at: Utc,
     ) -> Origin {
@@ -52,27 +55,77 @@ pub(crate) fn proven(on: &dyn OsObject, order: &Order) -> bool {
     ours(on, &Desk::origin(on, &order.package, &order.who, order.at))
 }
 
-/// The OS object to update a package without a record on, or `not-installed` (the answer for a package nobody proved).
+/// The OS object to update a package without a record on. `not-installed` when the system surely has nothing under the
+/// name; `other-source` for a package that IS there and whose origin is not proven (unknown included).
 pub(crate) async fn adoptable(order: &Order) -> Result<Arc<dyn OsObject>, Refusal> {
     let not = || Refusal::from_wire("not-installed", 409, "not-installed", None);
+    let other = || Refusal::from_wire("rejected", 409, "other-source", None);
     let on = order.desk.preferred().map_err(|_| not())?;
+    if matches!(presence(order, on.clone()).await, Ok(Presence::Absent)) {
+        return Err(not());
+    }
     let (asked, backend) = (order.clone(), on.clone());
     let proved = blocking(move || Ok(proven(backend.as_ref(), &asked))).await;
     if proved.unwrap_or(false) {
         Ok(on)
     } else {
-        Err(not())
+        Err(other())
     }
 }
 
-/// Right before the switch: the system still proves our channel, AND the claim names the key that verified the file
-/// about to be installed (`signer`, the fingerprint of the verified file). Another source otherwise. Blocking.
-pub(crate) fn still_proven(on: &dyn OsObject, order: &Order, signer: &str) -> Result<(), Stop> {
+/// Right before the switch, over the whole set about to be installed: EXACTLY ONE entry is the asked package (none or
+/// several: `other-source`), the key that verified its file EQUALS the channel key in full, and the system still names
+/// that key as the signer of what is installed. A file verified by any other trusted key (another source) never adopts.
+/// Blocking.
+pub(crate) fn still_proven(on: &dyn OsObject, order: &Order, set: &[Ready]) -> Result<(), Stop> {
+    let other = || Reason::new("other-source");
+    let entries = set.iter().map(|r| (r.package(), r.signer()));
+    let signer = the_one(entries, &order.package).ok_or_else(other)?;
+    let verified = Fingerprint::parse(signer).ok_or_else(other)?;
+    if on.channel_signer().as_ref() != Some(&verified) {
+        return Err(other());
+    }
     let origin = Desk::origin(on, &order.package, &order.who, order.at);
-    let verified = Fingerprint::parse(signer).is_some_and(|key| origin.signed_by(&key));
-    if verified && ours(on, &origin) {
+    if origin.signed_by(&verified) {
         Ok(())
     } else {
-        Err(Reason::new("other-source"))
+        Err(other())
+    }
+}
+
+/// The signer of the ONE entry that is `asked`; none or several: `None` (nothing is checked by guessing).
+fn the_one<'a>(
+    entries: impl Iterator<Item = (&'a PackageName, &'a str)>,
+    asked: &PackageName,
+) -> Option<&'a str> {
+    let mut found = entries.filter(|(name, _)| *name == asked);
+    match (found.next(), found.next()) {
+        (Some((_, signer)), None) => Some(signer),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn name(text: &str) -> PackageName {
+        PackageName::new(text).unwrap()
+    }
+
+    #[test]
+    fn exactly_one_entry_of_the_asked_package_counts() {
+        let (tool, dep) = (name("tool"), name("dep"));
+        let one = [(&tool, "a"), (&dep, "b")];
+        assert_eq!(the_one(one.into_iter(), &tool), Some("a"));
+        let none = [(&dep, "b")];
+        assert_eq!(the_one(none.into_iter(), &tool), None);
+        assert_eq!(the_one(std::iter::empty(), &tool), None);
+        let two = [(&tool, "a"), (&tool, "a")];
+        assert_eq!(
+            the_one(two.into_iter(), &tool),
+            None,
+            "two entries of one package"
+        );
     }
 }

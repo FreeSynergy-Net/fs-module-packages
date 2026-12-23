@@ -76,6 +76,8 @@ pub struct Facts {
     pub noted: bool,
     /// The answer of `package.origin` in the words of the wire (`known key:...`); empty: unknown.
     pub origin: &'static str,
+    /// The fingerprint the pretended signature check names; empty: the channel key (`7e57` x 10).
+    pub signer: &'static str,
     /// The origin the system says from the next download on.
     pub origin_meanwhile: Option<&'static str>,
     /// How each `package.commit` ended: "done" or the refusal's detail.
@@ -176,7 +178,12 @@ impl Verifier for Check {
         Verified::by(
             self,
             request.digest.clone(),
-            Fingerprint::parse(&"7e57".repeat(10)).expect("a fingerprint"),
+            Fingerprint::parse(&if state.signer.is_empty() {
+                "7e57".repeat(10)
+            } else {
+                state.signer.to_owned()
+            })
+            .expect("a fingerprint"),
         )
         .ok_or(VerifyError::Missing)
     }

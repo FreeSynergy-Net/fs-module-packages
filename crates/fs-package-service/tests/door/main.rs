@@ -187,9 +187,13 @@ fn only_what_this_module_installed_is_removed() {
     let world = World::new("1.0.0");
     world.get().installed.insert(NAME.into(), "1.0.0".into());
     person(&world, async |link| {
-        for key in ["package.uninstall", "package.update"] {
+        // installed outside, origin not proven: uninstall has no record; update says it is another source
+        for (key, why) in [
+            ("package.uninstall", "not-installed"),
+            ("package.update", "other-source"),
+        ] {
             let refused = link.send(command(key, NAME)).await.unwrap_err();
-            assert_eq!(refused.detail(), "not-installed");
+            assert_eq!(refused.detail(), why);
         }
         let there = link
             .send(command("package.install", NAME))

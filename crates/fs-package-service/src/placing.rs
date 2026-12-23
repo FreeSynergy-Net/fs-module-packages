@@ -197,9 +197,7 @@ pub(crate) async fn put(
         // After every check of signature and hash (a `Ready` exists only then), before the person is asked for root.
         at.desk.needs_met(to.on.as_ref(), &set)?;
         if to.adopting {
-            for ready in set.iter().filter(|r| *r.package() == at.package) {
-                adopt::still_proven(to.on.as_ref(), &at, ready.signer())?;
-            }
+            adopt::still_proven(to.on.as_ref(), &at, &set)?;
         }
         for ready in &set {
             let about = at.about(ready.package().clone());

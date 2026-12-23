@@ -64,7 +64,7 @@ fn every_other_origin_is_refused_and_nothing_changes() {
                 .send(command("package.update", NAME))
                 .await
                 .unwrap_err();
-            assert_eq!(refused.detail(), "not-installed", "{origin}");
+            assert_eq!(refused.detail(), "other-source", "{origin}");
             assert_eq!(
                 value(&only_row(rows(link, "package").await), "state"),
                 "not-ours"
@@ -127,6 +127,24 @@ fn what_an_update_always_refuses_is_refused_for_an_adoption_too() {
             .await
             .unwrap_err();
         assert!(refused.detail().starts_with("running"));
+    });
+    assert!(world.get().changes.is_empty());
+}
+
+#[test]
+fn a_file_verified_by_another_trusted_key_is_not_adopted_even_when_the_package_names_the_channel_too()
+ {
+    // the installed rpm carries TWO claims (the channel key and a foreign X), and the catalog's file is signed by X
+    let world = outside("known key:7e577e577e577e57 key:1111111111111111");
+    world.get().signer = "1111111111111111111111111111111111111111";
+    person(&world, async |link| {
+        let link = link.as_ref();
+        let ended = job(link, "package.update").await.unwrap();
+        assert_eq!(ended, failed("other-source"));
+        assert_eq!(
+            value(&only_row(rows(link, "package").await), "state"),
+            "not-ours"
+        );
     });
     assert!(world.get().changes.is_empty());
 }

@@ -109,3 +109,6 @@ Open items for this repo. Done = tick the line in the same commit that does the 
 - [ ] 21.12. the git pins of fs-os-rpm and fs-lib-package-command go to registry versions before the next release (advisor K1)
 - [x] 23.12. Installed page lists packages of the catalog installed outside the installer (read-only, `not-ours`); open: what Update/Remove do for a package without a record (the security view decides)
 - [ ] 23.12. dependants preview before any Remove of a not-ours package (what else the system would take away), before Remove is ever offered on such a row
+- [ ] 23.12. (K1) `package.origin` is asked once per present package of the outside list (up to 200 blocking questions): batch it in the OS object (one `rpm -q` for many names), then drop the per-name question
+- [ ] 23.12. (K4) review the new crates.io crate `caseless` 0.2.2 (via fs-kernel-types) on the head that refreshes the lock
+- [ ] 23.12. The row's pre-check uses the OS object's pinned channel key; a per-source signer needs a way to list the verifier's trusted fingerprints (the adoption itself is already checked against the key that verified the file)
