@@ -104,11 +104,40 @@ fn both_files_hold_the_same_words() {
 fn every_package_state_has_a_word_and_a_meaning_in_both_languages() {
     let (en, de) = (lines(EN), lines(DE));
     for state in fs_package_service::PACKAGE_STATES {
-        for id in [format!("packages.state.{state}"), format!("packages.state.{state}.meaning")] {
+        for id in [
+            format!("packages.state.{state}"),
+            format!("packages.state.{state}.meaning"),
+        ] {
             for (tag, words) in [("en", &en), ("de", &de)] {
                 let said = words.get(&id).map_or("", String::as_str);
                 assert!(!said.is_empty(), "{tag}: the word {id} is missing or empty");
             }
         }
     }
+}
+
+/// Every command that takes something away asks first, with a question that is a word in both languages.
+#[test]
+fn every_deleting_command_asks_a_question_that_is_a_word() {
+    let (en, de) = (lines(EN), lines(DE));
+    let file: serde_json::Value =
+        serde_json::from_str(include_str!("../../../catalog/commands.json")).expect("json");
+    let mut asked = 0;
+    for one in file["commands"].as_array().expect("a list") {
+        if one["access"] != "delete" {
+            continue;
+        }
+        let question = one["question"].as_str();
+        assert!(question.is_some(), "{} has no question", one["capability"]);
+        let question = question.unwrap_or_default();
+        for (tag, words) in [("en", &en), ("de", &de)] {
+            let said = words.get(question).map_or("", String::as_str);
+            assert!(
+                !said.is_empty(),
+                "{tag}: the question {question} is missing or empty"
+            );
+        }
+        asked += 1;
+    }
+    assert!(asked > 0, "no deleting command found");
 }

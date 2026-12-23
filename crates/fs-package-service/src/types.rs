@@ -5,7 +5,12 @@
 use fs_kernel_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};
 
 /// The type with one read-only field per name; the field `state` is a choice of `states` when there are any.
-fn described(name: &str, standard: &str, fields: &[&str], states: &[&'static str]) -> TypeDescription {
+fn described(
+    name: &str,
+    standard: &str,
+    fields: &[&str],
+    states: &[&'static str],
+) -> TypeDescription {
     fields.iter().fold(
         TypeDescription::new(name, "packages", standard, "packages"),
         |t, field| {
@@ -21,7 +26,13 @@ fn described(name: &str, standard: &str, fields: &[&str], states: &[&'static str
 
 /// The states a package row says (`pages.rs`, `outside.rs`); each has a word `packages.state.<state>` and its meaning
 /// `packages.state.<state>.meaning` in `texts/*.mf2`.
-pub const PACKAGE_STATES: [&str; 5] = ["installed", "changed", "absent", "not-ours", "not-confirmed"];
+pub const PACKAGE_STATES: [&str; 5] = [
+    "installed",
+    "changed",
+    "absent",
+    "not-ours",
+    "not-confirmed",
+];
 
 /// The types `Package` and `PackageJob`.
 ///

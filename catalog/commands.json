@@ -70,7 +70,8 @@
       "human_only": true,
       "label": "packages.cmd.package-uninstall",
       "object": "Package",
-      "params": []
+      "params": [],
+      "question": "packages.ask.uninstall"
     }
 ,
     {

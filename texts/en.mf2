@@ -14,6 +14,7 @@ packages.state.not-ours = Not ours
 packages.state.not-ours.meaning = The package was installed outside this module; it is listed, not managed.
 packages.state.not-confirmed = Not confirmed
 packages.state.not-confirmed.meaning = The computer could not say whether it has this package.
+packages.ask.uninstall = Remove the package “{$name}” from this computer?
 packages.system = Package system
 packages.command = Command
 packages.reason = Reason
