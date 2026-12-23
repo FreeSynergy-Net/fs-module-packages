@@ -2,6 +2,10 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## Unreleased
+
+- Fixed (text only): the 0.5.0 note named the git revision of fs-os-rpm; the module takes fs-os-rpm 0.3.0 from the registry. Added the plain test tests/words_complete.rs (en and de words complete; replaces the packer-based check). AI help: Claude Sonnet 5.5.
+
 ## 0.5.0
 
 - Changed (breaking, pre-V1 working version, only lightly tested, may change): moved to the 0.8 contract family; OS object fs-os-rpm 0.3.0 from the registry (answers package.origin), fs-lib-package-command 0.4.0 from the registry. AI-assisted by Claude Sonnet 5.5.
