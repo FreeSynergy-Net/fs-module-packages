@@ -203,3 +203,6 @@ async fn absent_packages_are_not_listed() {
 
 #[path = "outside_origin_tests.rs"]
 mod origin;
+
+#[path = "outside_guard_tests.rs"]
+mod guard;
