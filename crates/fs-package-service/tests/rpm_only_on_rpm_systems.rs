@@ -26,6 +26,8 @@ fn systems(folder: &std::path::Path) -> Vec<Arc<dyn OsObject>> {
     vec![Arc::new(RpmSystem::new(folder, Arc::new(shelf)))]
 }
 
+// The rpm object is built for Unix only; on a Windows build it never fits any machine, so this claim is a Linux one.
+#[cfg(target_os = "linux")]
 #[test]
 fn the_rpm_object_fits_machines_of_the_rpm_family() {
     let dir = tempfile::tempdir().unwrap();
