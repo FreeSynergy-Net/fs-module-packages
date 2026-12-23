@@ -2,7 +2,9 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
-## Unreleased
+## 0.5.1
+
+Working version, only lightly tested, may change.
 
 - Fixed: the Installed page took 9 s on a machine with many programs and showed no entries (the host gives a read 10 s): the list of packages installed outside this module asks the system in parallel (at most 8 threads over chunks of the rows, the order of the catalog kept). Tests in `outside_guard_tests.rs` (40 rows of 20 ms questions; at most 8 and more than 1 question at once). A stopgap, see the CHECKLIST card "parallel origin questions are a stopgap". AI help: Written with AI help, Claude Sonnet 5.5.
 - Added (guard test): the outside list is bounded to a constant number of questions per offered row: with 200 fake offers, all present, the OS object gets at most one `package.state` and one `package.origin` per row and no other kind of question; more than 200 offered names are refused (nothing listed, never cut). Tests in `outside_guard_tests.rs`. A batch question for all rows is the open card K1b. AI help: Written with AI help, Claude Sonnet 5.5.
