@@ -1,8 +1,8 @@
-//! End to end in one process: the real module catalog behind its door, the read link its door makes for the packages
-//! maker, the packages module reading the offer over it and installing onto the pretended machine. NO test starts a
-//! program.
+//! End to end in one process: a small fake catalog (`tests/catalog_link/fake.rs`, public interfaces only) behind the read link
+//! the packages maker declares, the packages module reading the offer over it and installing onto the pretended machine.
+//! NO test starts a program. The real released catalog is met in `tests/two_processes`.
 //!
-//! Pattern: black-box test; Test double only for the catalog's file source and for the machine.
+//! Pattern: black-box test; Test double for the catalog and for the machine.
 #![cfg(unix)]
 #![allow(clippy::result_large_err)] // `Refusal` is the refusal type of the contract
 
@@ -10,83 +10,31 @@
 #[allow(dead_code)]
 mod world;
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::rc::Rc;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
-use fs_catalog_appstream::AppStreamCollection;
-use fs_catalog_service::{CatalogCore, Reading, door};
-use fs_kernel_catalogs::{Exchange, Fetched, Source, SourceTrust, TrustRefusal, Vouched};
-use fs_kernel_interfaces::module::{PageQuery, Value};
-use fs_kernel_interfaces::object::{Dispatch, Keyed, Router};
+use fs_kernel_catalogs::software::OFFER_KIND;
+use fs_kernel_interfaces::module::PageQuery;
+use fs_kernel_interfaces::object::{Dispatch, Router};
 use fs_kernel_registry::Registry;
-use fs_kernel_signing::{Digest, Verifier};
+use fs_kernel_signing::Verifier;
 use fs_kernel_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Reference};
-use fs_module_catalog::{Accepted, Expiry, HeldFloor};
 use fs_objects::{OpenOptions, Query, Store, TursoStore};
 use fs_package::{Fetch, Shelf, ShelfLimits};
 use fs_package_service::{Desk, DeskParts, PackagesCore, PackagesMaker, Records, offers_of};
 use fs_rpc::handled::Handled;
-use fs_rpc::{Caller, Guarded, Maker, OsUserIsPerson, Start, own_user_id};
+use fs_rpc::{Caller, Guarded, Maker as _, OsUserIsPerson, Start, own_user_id};
 
-use world::{Check, Machine, NAME, Net, SIGNATURE, World};
+use fake::{FakeCatalog, Shared};
+use world::{Check, Machine, NAME, Net, World};
 
-struct Trust;
-
-impl Keyed for Trust {
-    fn key(&self) -> &'static str {
-        "fake"
-    }
-}
-
-impl SourceTrust for Trust {
-    fn check(&self, _: &Fetched<'_>) -> Result<Vouched, TrustRefusal> {
-        Err(TrustRefusal::Unsigned)
-    }
-}
+#[path = "catalog_link/fake.rs"]
+mod fake;
 
 const REFERENCE: &str = "freesynergy";
 const OTHER: &str = "other";
-
-/// The catalog file of each source: its serial and the one version of `tool`.
-#[derive(Default)]
-struct File(Mutex<BTreeMap<String, (u64, &'static str)>>);
-
-impl File {
-    fn text(&self, source: &str) -> Option<(u64, String)> {
-        let (serial, version) = *self.0.lock().unwrap().get(source)?;
-        let bytes = World::file(NAME, version);
-        let text = format!(
-            r#"<?xml version="1.0" encoding="UTF-8"?><components version="1.0" origin="t" fs-serial="{serial}"><component type="desktop-application"><id>{NAME}</id><name>{NAME}</name><summary>s</summary><releases><release version="{version}"><artifacts><artifact type="binary" platform="x86_64-linux-gnu" fs-format="rpm" fs-signature="{SIGNATURE}"><location>https://example.org/{NAME}/{version}</location><checksum type="sha256">{}</checksum><size type="download">{}</size></artifact></artifacts></release></releases><custom><value key="fs:kind">program</value></custom></component></components>"#,
-            Digest::of(&bytes).as_str(),
-            bytes.len()
-        );
-        Some((serial, text))
-    }
-}
-
-impl Reading for File {
-    fn read(&self, source: &Source, _: HeldFloor) -> Result<Accepted, String> {
-        let (serial, text) = self.text(&source.id.0).ok_or("no file")?;
-        let vouched = Vouched::by(&Trust, serial, Digest::of(text.as_bytes()));
-        let reading = AppStreamCollection::new()
-            .read(text.as_bytes(), &vouched)
-            .map_err(|e| format!("{e:?}"))?;
-        Ok(Accepted {
-            entries: reading.entries,
-            skipped: reading.skipped,
-            vouched: vec![vouched],
-            unhashed: None,
-            expires: Expiry::default(),
-        })
-    }
-
-    fn kept(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, String> {
-        self.read(source, floor)
-    }
-}
 
 fn me() -> PersonRef {
     PersonRef {
@@ -99,20 +47,6 @@ fn me() -> PersonRef {
 async fn store(path: &Path) -> Arc<TursoStore> {
     let options = OpenOptions::default().with_owner(me());
     Arc::new(TursoStore::open_with(path, options).await.unwrap())
-}
-
-async fn publish(
-    catalog: &dyn Dispatch,
-    file: &File,
-    source: &str,
-    serial: u64,
-    version: &'static str,
-) {
-    let held = (serial, version);
-    file.0.lock().unwrap().insert(source.to_owned(), held);
-    let mut refresh = world::command_of("CatalogSource", "source.refresh");
-    refresh.what.args = vec![Value::new("id", source)];
-    catalog.send(refresh).await.unwrap();
 }
 
 async fn job(packages: &dyn Dispatch, key: &str) -> (String, String) {
@@ -153,12 +87,9 @@ async fn job(packages: &dyn Dispatch, key: &str) -> (String, String) {
     panic!("the job does not end");
 }
 
-/// Both modules over `dir`, composed as a root does it; `test` gets the owner's link to the catalog, the person's link
-/// to the packages, the files of the catalog and the store of the packages.
-fn run(
-    world: &World,
-    test: impl AsyncFnOnce(&dyn Dispatch, &dyn Dispatch, &File, Arc<TursoStore>),
-) {
+/// The packages module over `dir`, composed as a root does it, reading the fake catalog over the read link; `test` gets
+/// the catalog, the person's link to the packages and the store of the packages.
+fn run(world: &World, test: impl AsyncFnOnce(&FakeCatalog, &dyn Dispatch, Arc<TursoStore>)) {
     let dir = tempfile::tempdir().unwrap();
     let dir = dir.path();
     let rt = tokio::runtime::Builder::new_current_thread()
@@ -166,25 +97,14 @@ fn run(
         .build()
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let file: Arc<File> = Arc::default();
-        // The module catalog (0.8 family) serves its door with the same fs-rpc kit as this module: one kit.
-        let caller = fs_rpc::Caller::new(fs_rpc::own_user_id().unwrap(), None);
-        let start =
-            fs_rpc::Start::new(dir.join("catalog"), fs_rpc::OsUserIsPerson).with_owner(me());
-        let records = fs_catalog_service::Records::new(store(&dir.join("c.db")).await);
-        let core = CatalogCore::new(records, file.clone(), me(), start.underway());
-        let catalog = door(core, start.ports().unwrap()).await.unwrap();
-        let owner = catalog.linked(catalog.ports().seat(&caller, None).map(Rc::new));
-
+        let catalog = Arc::new(FakeCatalog::new(REFERENCE));
         // The link as a composition root makes it from the maker: its needs, its key, what it reads.
         let maker = PackagesMaker;
         assert!(maker.needs().contains(&"catalog"));
-        let holder = fs_rpc::ProviderName::parse(maker.key()).unwrap();
-        let readable = fs_rpc::Made::readable(&catalog).expect("the catalog publishes");
-        let reads = fs_kernel_rights::KindSet::of(maker.reads().iter().cloned());
-        let reader = readable.reader_for(&holder, &reads, &caller);
+        let reads: Vec<_> = maker.reads().iter().map(CheckedName::as_str).collect();
+        assert_eq!(reads, [OFFER_KIND]);
         let mut neighbours = Router::new();
-        neighbours.add(Box::new(reader)).unwrap();
+        neighbours.add(Box::new(Shared(catalog.clone()))).unwrap();
 
         let caller = Caller::new(own_user_id().unwrap(), None);
         let shelf = Shelf::new(ShelfLimits::default());
@@ -210,18 +130,18 @@ fn run(
         let door = Guarded::new(core, start.ports().unwrap());
         let packages = door.linked(door.ports().seat(&caller, None).map(Rc::new));
 
-        test(&owner, &packages, &file, kept).await;
+        test(&catalog, &packages, kept).await;
     });
 }
 
 #[test]
-fn an_offer_of_the_real_catalog_is_installed_over_the_read_link() {
+fn an_offer_of_the_catalog_is_installed_over_the_read_link() {
     let world = World::new("unused");
-    run(&world, async |owner, packages, file, kept| {
-        publish(owner, file, REFERENCE, 1, "1.0.0").await;
+    run(&world, async |catalog, packages, kept| {
+        catalog.publish(REFERENCE, 1, "1.0.0");
         let done = ("done".to_owned(), String::new());
         assert_eq!(job(packages, "package.install").await, done);
-        publish(owner, file, REFERENCE, 2, "1.1.0").await;
+        catalog.publish(REFERENCE, 2, "1.1.0");
         assert_eq!(job(packages, "package.update").await, done);
 
         // Where each came from is in the job record.
@@ -249,32 +169,23 @@ fn an_offer_of_the_real_catalog_is_installed_over_the_read_link() {
     );
 }
 
-async fn change(catalog: &dyn Dispatch, key: &str, args: &[(&str, &str)]) {
-    let mut command = world::command_of("CatalogSource", key);
-    command.what.args = args.iter().map(|(p, t)| Value::new(p, t)).collect();
-    catalog.send(command).await.unwrap();
-}
-
 #[test]
 fn an_update_takes_only_the_source_the_package_came_from() {
     let world = World::new("unused");
-    run(&world, async |owner, packages, file, _| {
-        let url = "https://example.org/Catalog";
-        change(owner, "source.add", &[("id", OTHER), ("url", url)]).await;
-        let off = [("id", REFERENCE), ("enabled", "false")];
-        change(owner, "source.enable", &off).await;
-        publish(owner, file, OTHER, 1, "1.0.0").await;
+    run(&world, async |catalog, packages, _| {
+        catalog.add(OTHER);
+        catalog.enable(REFERENCE, false);
+        catalog.publish(OTHER, 1, "1.0.0");
         let done = ("done".to_owned(), String::new());
         assert_eq!(job(packages, "package.install").await, done);
 
         // The reference stands before `other` in the list and now offers a higher version.
-        let on = [("id", REFERENCE), ("enabled", "true")];
-        change(owner, "source.enable", &on).await;
-        publish(owner, file, REFERENCE, 1, "2.0.0").await;
+        catalog.enable(REFERENCE, true);
+        catalog.publish(REFERENCE, 1, "2.0.0");
         let update = world::command_of("Package", "package.update").on(NAME);
         assert!(packages.send(update).await.is_err());
 
-        publish(owner, file, OTHER, 2, "1.1.0").await;
+        catalog.publish(OTHER, 2, "1.1.0");
         assert_eq!(job(packages, "package.update").await, done);
     });
     assert_eq!(

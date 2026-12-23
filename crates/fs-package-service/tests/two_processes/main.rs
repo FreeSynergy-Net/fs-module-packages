@@ -1,66 +1,84 @@
-//! Two processes: the real module catalog (its core, its door, the shell's `serve`) listens in a process of its own, and
-//! the packages module reads the offers over the read link it declares (`DoorStart::reads_at`). The offer tree arrives
-//! whole, the set that comes along resolves and installs, and the page names apart: not running, not read yet, no such
-//! package. The child is this test binary again; NO other program is started.
+//! Two processes: the REAL released catalog service runs as a process of its own (the binary named by
+//! `FS_CATALOG_SERVICE_BIN`), and the packages module reads it over the read link it declares (`DoorStart::reads_at`),
+//! the same socket link the shell makes. The page names apart: the catalog not running, then running and not read yet.
+//! Without the variable the test prints why and passes without running (there is no catalog binary to start).
 //!
-//! Pattern: black-box test; Test double only for the catalog's file source and for the machine.
+//! What this cannot prove: an offer tree over the socket, and an install from it. The released service reads only signed
+//! catalogs of https Git sources, so a test cannot feed it a file; the offer, its tree, its set of needs and the install
+//! are proven over the read link in `tests/catalog_link.rs` against a fake catalog instead.
+//!
+//! Pattern: black-box test; Test double only for the machine.
 #![cfg(unix)]
 #![allow(clippy::result_large_err)] // `Refusal` is the refusal type of the contract
 
-mod catalog;
 #[path = "../door/world.rs"]
-#[allow(dead_code)]
+#[allow(dead_code, unused_imports)]
 mod world;
 
-use std::ffi::OsString;
-use std::io;
 use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use fs_catalog_service::{CatalogCore, door};
 use fs_kernel_catalogs::software::{OfferRef, OfferRefusal, Offers, PackageName};
-use fs_kernel_interfaces::module::{PageQuery, RecordView, Value};
-use fs_kernel_interfaces::object::{Dispatch, Router};
+use fs_kernel_interfaces::module::{PageQuery, RecordView};
+use fs_kernel_interfaces::object::Dispatch;
 use fs_kernel_registry::Registry;
-use fs_kernel_service_shell::DoorStart as _;
 use fs_kernel_signing::Verifier;
-use fs_kernel_types::{CheckedName as _, ProviderName};
-use fs_package::{Fetch, Shelf, ShelfLimits};
-use fs_package_service::{
-    Desk, DeskParts, PackagesCore, PackagesMaker, PackagesModule, Records, offers_of,
+use fs_kernel_types::{
+    BasicValue as _, CheckedName as _, PersonArt, PersonRef, ProviderName, Reference,
 };
+use fs_objects::{OpenOptions, TursoStore};
+use fs_package::{Fetch, Shelf, ShelfLimits};
+use fs_package_service::{Desk, DeskParts, PackagesCore, PackagesModule, Records, offers_of};
 use fs_rpc::handled::Handled;
-use fs_rpc::{Caller, Guarded, Maker as _, OsUserIsPerson, Start, own_user_id, socket_neighbours};
+use fs_rpc::{Caller, Guarded, OsUserIsPerson, Start, own_user_id, socket_neighbours};
 
-use catalog::{CatalogProcess, File, Me, me, neighbour, store};
+use fs_kernel_interfaces::object::Router;
+use fs_kernel_service_shell::DoorStart as _;
 use world::{Check, Machine, NAME, Net, World};
 
-/// The folder of the child catalog; set only in the child.
-const CHILD: &str = "FS_TEST_CATALOG_FOLDER";
-/// Set in the child that reads its catalog file at the start.
-const READ: &str = "FS_TEST_CATALOG_READ";
-const DEP: &str = "fs-module-dep";
-const SOURCE: &str = "freesynergy";
+/// The path of the released catalog service binary; the test is skipped (with this said) when it is not set.
+const BINARY: &str = "FS_CATALOG_SERVICE_BIN";
 
-/// The child: serves until it is ended. In the parent this is no test at all.
-#[test]
-fn catalog_process() {
-    let Some(folder) = std::env::var_os(CHILD).map(PathBuf::from) else {
-        return;
-    };
-    let words = [
-        OsString::from("--socket"),
-        folder.join("catalog.sock").into(),
-        OsString::from("--data"),
-        folder.join("catalog").into(),
-    ];
-    let service = CatalogProcess {
-        read: std::env::var_os(READ).is_some(),
-    };
-    let words = words.into_iter().collect();
-    let _ = fs_kernel_service_shell::serve(&service, words, &Me, &mut io::stderr());
+fn me() -> PersonRef {
+    PersonRef {
+        id: Reference::parse("urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01").unwrap(),
+        art: PersonArt::Person,
+        abzug: None,
+    }
+}
+
+async fn store(path: &Path) -> Arc<TursoStore> {
+    let options = OpenOptions::default().with_owner(me());
+    Arc::new(TursoStore::open_with(path, options).await.unwrap())
+}
+
+/// The running catalog process; ended when dropped.
+struct Neighbour(Child);
+
+impl Drop for Neighbour {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// Starts the released service on the socket and data folder below `folder`.
+fn neighbour(binary: &Path, folder: &Path) -> Neighbour {
+    let child = Command::new(binary)
+        .arg("--socket")
+        .arg(folder.join("catalog.sock"))
+        .arg("--data")
+        .arg(folder.join("catalog"))
+        .env("XDG_RUNTIME_DIR", folder)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    Neighbour(child)
 }
 
 /// The read links exactly as the shell makes them for the module of its own, at the socket of this test.
@@ -103,51 +121,17 @@ fn value<'a>(row: &'a RecordView, path: &str) -> &'a str {
     found.map_or("", |v| v.text.as_str())
 }
 
-async fn installed(packages: &dyn Dispatch) -> (String, String) {
-    let mut command = world::command_of("Package", "package.install").on(NAME);
-    command.what.expect = row(packages, NAME).await.revision;
-    let id = packages.send(command).await.unwrap().record;
-    for _ in 0..500 {
-        let mut query = PageQuery::default();
-        "rows@1.1.0".clone_into(&mut query.form);
-        "job".clone_into(&mut query.scope);
-        let page = packages.page(&world::kind_of("job"), query).await.unwrap();
-        let one = page.records.iter().find(|r| r.id == id).expect("listed");
-        if value(one, "state") != "running" {
-            return (
-                value(one, "state").to_owned(),
-                value(one, "reason").to_owned(),
-            );
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    panic!("the job does not end");
-}
-
-/// The offer as a linked program reads it from the same catalog, to compare the socket's with.
-async fn linked_offer(folder: &Path) -> String {
-    let caller = fs_rpc::Caller::new(fs_rpc::own_user_id().unwrap(), None);
-    let start = fs_rpc::Start::new(folder.join("linked"), fs_rpc::OsUserIsPerson).with_owner(me());
-    let records = fs_catalog_service::Records::new(store(&folder.join("l.db")).await);
-    let core = CatalogCore::new(records, Arc::new(File), me(), start.underway());
-    let catalog = door(core, start.ports().unwrap()).await.unwrap();
-    let owner = catalog.linked(catalog.ports().seat(&caller, None).map(Rc::new));
-    let mut refresh = world::command_of("CatalogSource", "source.refresh");
-    refresh.what.args = vec![Value::new("id", SOURCE)];
-    owner.send(refresh).await.unwrap();
-    let readable = fs_rpc::Made::readable(&catalog).expect("the catalog publishes");
-    let holder = fs_rpc::ProviderName::parse("packages").unwrap();
-    let reads = fs_kernel_rights::KindSet::of(PackagesMaker.reads().iter().cloned());
-    let mut router = Router::new();
-    router
-        .add(Box::new(readable.reader_for(&holder, &reads, &caller)))
-        .unwrap();
-    let found = offers_of(Rc::new(router)).offer(&name(NAME)).await;
-    format!("{:?}", found.unwrap())
-}
-
 #[test]
 fn the_packages_module_reads_a_catalog_that_runs_as_its_own_process() {
+    let Some(binary) = std::env::var_os(BINARY)
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+    else {
+        println!(
+            "SKIPPED: {BINARY} is not set (the path of the released fs-catalog-service binary)"
+        );
+        return;
+    };
     let dir = tempfile::tempdir().unwrap();
     let dir = dir.path();
     let world = World::new("unused");
@@ -187,36 +171,17 @@ fn the_packages_module_reads_a_catalog_that_runs_as_its_own_process() {
             "The catalog is not running or does not answer."
         );
 
-        // 2: it is started later, and has not read yet: the same link finds it.
-        let unread = neighbour(dir, false);
+        // 2: it is started later and has read nothing: the same link finds it, the catalog lets the packages module
+        // read (else this would say "not running"), and the page says "not read yet".
+        let _catalog = neighbour(&binary, dir);
         once_listening(offers.as_ref()).await;
         assert_eq!(
             value(&row(&packages, NAME).await, "reason"),
             "The catalog has not been read yet."
         );
-        drop(unread);
-
-        // 3: started again, with its file read.
-        let _catalog = neighbour(dir, true);
-        once_listening(offers.as_ref()).await;
-        assert_eq!(
-            value(&row(&packages, "nothing").await, "reason"),
-            "The catalog offers no package of this name."
-        );
-
-        // The tree arrives whole: the same offer as over the linked reader, mirrors and requirement included.
-        let found = offers.offer(&name(NAME)).await.unwrap();
-        assert_eq!(found.offer().requires.len(), 1);
-        let copies = &found.offer().releases[0].artifacts[0].mirrors;
-        assert_eq!(copies.len(), 2);
-        assert_eq!(format!("{found:?}"), linked_offer(dir).await);
-
-        let shown = row(&packages, NAME).await;
-        assert_eq!(value(&shown, "with"), DEP);
-        assert_eq!(shown.may, ["package.install"]);
-        let done = ("done".to_owned(), String::new());
-        assert_eq!(installed(&packages).await, done);
+        assert!(matches!(
+            offers.offer(&name(NAME)).await,
+            Err(OfferRefusal::NotRead)
+        ));
     });
-    let changes = world.get().changes.join(";");
-    assert!(changes.contains(NAME) && changes.contains(DEP), "{changes}");
 }

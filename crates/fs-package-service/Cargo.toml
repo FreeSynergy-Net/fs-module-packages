@@ -49,23 +49,14 @@ tracing = "0.1"
 # The https fetch (the engine of fs-packages used it).
 ureq = "3"
 
-[[test]]
-name = "packed_texts"
-required-features = ["maker"]
-
 [dev-dependencies]
 # The rows NS1-NS11 of a module that waits for its owner (tests/waits_for_owner.rs).
 fs-kernel-service-shell = { version = "0.14.4", registry = "freesynergy", features = ["kit"] }
-# tests/packed_texts.rs: the packer of `fs-blueprint package module` and the loader a linked program reads the words with.
-fs-texts-pack = { git = "https://github.com/FreeSynergy-Net/fs-tool-release", rev = "d4eb70c626d126e06057d2fd66dd697a3b1e840e" }
 # The `commands.json` reader the starter has (tests/declared.rs).
 fs-kernel-module = { version = "0.8.6", registry = "freesynergy" }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "macros"] }
 # The real command door of a package backend over a pretended system: no test starts a program.
 fs-lib-package-command = { version = "0.4.0", registry = "freesynergy" }
-# The real module catalog behind its door, for the end-to-end test over the read link and, as a process of its own
-# (tests/two_processes.rs), over the socket.
-fs-catalog-service = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "e09bb9a69943f03d46cb9f236d5a3d49cf7c26b8" }
+# The reader of an AppStream catalog file: the fake catalog of tests/catalog_link.rs makes its offers of a file text with it.
 fs-catalog-appstream = { version = "0.4.0", registry = "freesynergy" }
-fs-module-catalog = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "e09bb9a69943f03d46cb9f236d5a3d49cf7c26b8" }

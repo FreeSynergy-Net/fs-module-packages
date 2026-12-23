@@ -1,5 +1,5 @@
 //! Pattern: Registry as data - the files the module ships, its packed words among them. The list is generated
-//! (`tests/packed_texts.rs`).
+//! (by the packer of the release tool, from `texts/`; `data/catalog.rs`).
 
 use fs_rpc::CatalogFile;
 
