@@ -66,8 +66,16 @@ pub(crate) async fn rows(
     who: &Context,
     own: &[Installed],
 ) -> Vec<RecordView> {
-    let Ok(on) = desk.preferred() else {
-        return Vec::new();
+    let on = match desk.preferred() {
+        Ok(on) => on,
+        Err(why) => {
+            // never silent: the page then lists the records of this module only, and the log says why
+            tracing::warn!(
+                ?why,
+                "no operating system object to ask: the Installed page lists the records of this module only"
+            );
+            return Vec::new();
+        }
     };
     let ours: Vec<PackageName> = own.iter().map(|record| record.name.clone()).collect();
     of(on, names, who, &ours).await
@@ -83,7 +91,7 @@ pub(crate) async fn of(
     let offered = match names.names().await {
         Ok(offered) => offered,
         Err(why) => {
-            tracing::info!(
+            tracing::warn!(
                 ?why,
                 "the catalog names no packages: the list shows the records of this module only"
             );
@@ -95,7 +103,7 @@ pub(crate) async fn of(
         .filter(|one| !ours.contains(&one.package))
         .collect();
     if asked.len() > MOST_ASKED {
-        tracing::info!(
+        tracing::warn!(
             names = asked.len(),
             "too many offered names to ask the system about: the list shows the records of this module only"
         );
@@ -105,7 +113,7 @@ pub(crate) async fn of(
     let answered =
         tokio::task::spawn_blocking(move || present(backend.as_ref(), asked, &who)).await;
     let Ok(answered) = answered else {
-        tracing::info!(
+        tracing::warn!(
             "the question to the system did not finish: the list shows the records of this module only"
         );
         return Vec::new();

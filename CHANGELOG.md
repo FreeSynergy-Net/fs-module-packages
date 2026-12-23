@@ -7,6 +7,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - Changed (breaking, pre-V1 working version, only lightly tested, may change): moved to the 0.8 contract family; OS object fs-os-rpm at 482505d4 (answers package.origin), fs-lib-package-command 0.4.0 from the registry. AI-assisted by Claude Sonnet 5.5.
 - Added: every package row of a record of this module carries `source`, the source its record names.
 - Changed (behaviour): the rows of packages installed outside this module (`not-ours`) have NO `source` field (it holds only a proven origin, and none is proven yet); the source of the catalog's offer is the new field `offered-by` (it was `source` before), shown and never meant for filtering.
+- Changed (log only): the four silent fallbacks of the outside list (no OS object, catalog names nothing, too many names, the question did not finish) log at `warn`, not `info`/nothing, so a page with only this module's records says why in the log (card of 23.12.).
 - Not declared in `catalog/forms.json` yet: `source` and `offered-by` (card).
 - AI help: Written with AI help, Claude Sonnet 5.5.
 
