@@ -26,11 +26,6 @@ struct System {
     asked: AtomicUsize,
     origin_asked: AtomicUsize,
     other_commands: AtomicUsize,
-    /// How long each question takes (a real one starts an external process); zero for most tests.
-    delay: std::time::Duration,
-    /// Questions inside `run` right now, and the most there ever were at once.
-    current: AtomicUsize,
-    most: AtomicUsize,
 }
 
 impl Keyed for System {
@@ -49,10 +44,6 @@ impl OsBackend for System {
     }
 
     fn run<'a>(&'a self, sent: &'a Stamped) -> Reply<'a, Applied> {
-        let now = self.current.fetch_add(1, Ordering::SeqCst) + 1;
-        self.most.fetch_max(now, Ordering::SeqCst);
-        std::thread::sleep(self.delay);
-        self.current.fetch_sub(1, Ordering::SeqCst);
         let what = &sent.command().what;
         let mut answer = Applied::default();
         if what.command == "package.state" {
@@ -96,9 +87,6 @@ fn system(has: &[(&'static str, &'static str)]) -> Arc<System> {
         asked: AtomicUsize::new(0),
         origin_asked: AtomicUsize::new(0),
         other_commands: AtomicUsize::new(0),
-        delay: std::time::Duration::ZERO,
-        current: AtomicUsize::new(0),
-        most: AtomicUsize::new(0),
     })
 }
 

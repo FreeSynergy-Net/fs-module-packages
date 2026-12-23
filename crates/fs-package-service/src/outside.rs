@@ -24,52 +24,19 @@ use crate::why;
 /// The most offered names asked about in one go; more is refused (nothing is listed), never cut.
 const MOST_ASKED: usize = 200;
 
-/// The most threads that ask at the same time.
-const MOST_THREADS: usize = 8;
-
 /// What the system says of each of `asked`, in one blocking step; for a package it HAS also whether it proves our channel
 /// as its origin (one `package.origin` question each, at most [`MOST_ASKED`] in all). Blocking.
-///
-/// The rows are asked in parallel (at most [`MOST_THREADS`] threads, each over a chunk of the rows; the result keeps the
-/// order of `asked`): every question can be one external process, so one after the other a machine with many programs
-/// needs more than the 10 s the host gives a read.
-// STOPGAP: parallel origin questions, deleted with packages 0.6.0 when fs-os-rpm c33da449 (no dnf per origin question)
-// reaches the 0.9 line; see CHECKLIST card "parallel origin questions are a stopgap".
 fn present(on: &dyn OsObject, asked: Vec<Listed>, who: &Context) -> Vec<(Listed, Presence, bool)> {
     let at = now();
-    // `send` blocks on the runtime of the caller: every thread enters the same runtime
-    let runtime = tokio::runtime::Handle::current();
-    let size = asked.len().div_ceil(MOST_THREADS).max(1);
-    let ask = |one: Listed| {
-        let says = Desk::presence(on, &one.package, who, at);
-        let ours = matches!(says, Presence::Present(_))
-            && adopt::ours(on, &Desk::origin(on, &one.package, who, at));
-        (one, says, ours)
-    };
-    let mut chunks: Vec<Vec<Listed>> = Vec::new();
-    let mut rest = asked.into_iter().peekable();
-    while rest.peek().is_some() {
-        chunks.push(rest.by_ref().take(size).collect());
-    }
-    std::thread::scope(|scope| {
-        let running: Vec<_> = chunks
-            .into_iter()
-            .map(|chunk| {
-                let (ask, runtime) = (&ask, &runtime);
-                scope.spawn(move || {
-                    let _entered = runtime.enter();
-                    chunk.into_iter().map(ask).collect::<Vec<_>>()
-                })
-            })
-            .collect();
-        running
-            .into_iter()
-            .flat_map(|one| {
-                one.join()
-                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-            })
-            .collect()
-    })
+    asked
+        .into_iter()
+        .map(|one| {
+            let says = Desk::presence(on, &one.package, who, at);
+            let ours = matches!(says, Presence::Present(_))
+                && adopt::ours(on, &Desk::origin(on, &one.package, who, at));
+            (one, says, ours)
+        })
+        .collect()
 }
 
 /// The row of a package the system has and this module has no record of. `ours`: the system proves that the installed
