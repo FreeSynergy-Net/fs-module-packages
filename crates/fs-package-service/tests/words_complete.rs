@@ -105,8 +105,8 @@ fn every_package_state_has_a_word_and_a_meaning_in_both_languages() {
     let (en, de) = (lines(EN), lines(DE));
     for state in fs_package_service::PACKAGE_STATES {
         for id in [
-            format!("packages.state.{state}"),
-            format!("packages.state.{state}.meaning"),
+            format!("enum-package-state-{state}"),
+            format!("enum-package-state-{state}-meaning"),
         ] {
             for (tag, words) in [("en", &en), ("de", &de)] {
                 let said = words.get(&id).map_or("", String::as_str);

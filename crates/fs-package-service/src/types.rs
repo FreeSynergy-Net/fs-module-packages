@@ -24,8 +24,8 @@ fn described(
     )
 }
 
-/// The states a package row says (`pages.rs`, `outside.rs`); each has a word `packages.state.<state>` and its meaning
-/// `packages.state.<state>.meaning` in `texts/*.mf2`.
+/// The states a package row says (`pages.rs`, `outside.rs`); each has a word `enum-package-state-<state>` and its meaning
+/// `enum-package-state-<state>-meaning` in `texts/*.mf2`.
 pub const PACKAGE_STATES: [&str; 5] = [
     "installed",
     "changed",
