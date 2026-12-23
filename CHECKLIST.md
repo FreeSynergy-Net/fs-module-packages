@@ -2,6 +2,8 @@
 
 Open items for this repo. Done = tick the line in the same commit that does the work.
 
+- [ ] 23.12.2026 MOVED PROOF (test cut 92367c2e): the whole offer tree served over the REAL catalog socket and an install started from a socket-read offer by the RELEASED packages binary lose their home here (the released catalog reads only signed https git catalogs, no offline offers). New home: an end-to-end row in the catalog repo (fs-module-catalog) that serves the real offer tree over its socket (Advisor1, 23.12.); card also in that repo. Until it exists the proof is only over the link against the fake (tests/catalog_link/fake.rs).
+- [ ] 23.12.2026 MOVED PROOF (test cut 92367c2e): the packer-to-loader round trip of the texts (was tests/packed_texts.rs with fs-texts-pack, deleted) moves into the tool as a row of fs-blueprint tests that reads the packer output with the RELEASED registry loader crate fs-components-words (version named in the row; C7 with Advisor3). The `FS_BLESS` renewal of data/texts/* and data/catalog.rs is gone from this repo: a text change needs the tool row first.
 - [ ] declare the fields `source` and `offered-by` in `catalog/forms.json` (rows of Package) when the installer layout shows them (23.12.2026)
 - [ ] `source` of a not-ours row stays absent until `package.origin` is Known with the signer of a source; then fill it from the proven origin (23.12.2026)
 - [x] 22.12. Update stayed greyed: the service registered rows@1.0.0 while catalog/forms.json declares rows@1.1.0 (404 unknown-form, no rows) · registered rows@1.1.0; a test compares forms.json with forms() (PK-042)

@@ -2,14 +2,14 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
-## Unreleased
+## 0.5.0
 
-- Changed (breaking, pre-V1 working version, only lightly tested, may change): moved to the 0.8 contract family; OS object fs-os-rpm at 482505d4 (answers package.origin), fs-lib-package-command 0.4.0 from the registry. AI-assisted by Claude Sonnet 5.5.
+- Changed (breaking, pre-V1 working version, only lightly tested, may change): moved to the 0.8 contract family; OS object fs-os-rpm 0.3.0 from the registry (answers package.origin), fs-lib-package-command 0.4.0 from the registry. AI-assisted by Claude Sonnet 5.5.
 - Added: every package row of a record of this module carries `source`, the source its record names.
 - Changed (behaviour): the rows of packages installed outside this module (`not-ours`) have NO `source` field (it holds only a proven origin, and none is proven yet); the source of the catalog's offer is the new field `offered-by` (it was `source` before), shown and never meant for filtering.
 - Changed (log only): the four silent fallbacks of the outside list (no OS object, catalog names nothing, too many names, the question did not finish) log at `warn`, not `info`/nothing, so a page with only this module's records says why in the log (card of 23.12.).
 - Added (behaviour): a package of the catalog that is installed outside the installer (`not-ours`) can be updated here, and is then adopted as a record, ONLY when the system proves its origin: `package.origin` (fs-os-rpm 482505d4, fs-lib-package-command 0.4.0) names the signer key of our channel (the OS object's `channel_signer`; for rpm the pinned 16A4A3EE...4342). Everything else stays greyed with `packages.why.other-source` and Update is refused `other-source` (`not-installed` only when the system has nothing under the name): origin unknown, another signer, no signature, a repository alone (a repository name is a claim a person can edit and never counts), the same name from another repository. The row says in a new text field `note` (EN + DE, `packages.why.adopts`): installed outside the installer, managed by it after this update. The update is the ordinary signed fetch, verify and install; right before the switch, over the whole set (exactly one entry is the asked package), the key that verified the new file must EQUAL the channel key in full and the system must still name it (else `other-source`, nothing changed; a file of another trusted source never adopts); the record (`signer` = the new file's signer) is written only after the verified install, a failed one leaves none. The one-package page of a not-ours package offers the same. `OsObject::channel_signer` (default `None`: nothing is proven). AI help: Claude Sonnet 5.5.
-- Card for the advisors: new crates.io crate `caseless` 0.2.2 (reaches the module through fs-kernel-types); needs their review before the lock takes it.
+- New crates.io crate in the lock: `caseless` 0.2.2 (reaches the module through fs-kernel-types; named for the advisors' review of the lock head). The lock also moves `windows-sys` 0.52 to 0.61.2 (fs-os-rpm 0.3.0).
 - Not declared in `catalog/forms.json` yet: `source`, `offered-by` and `note` (card).
 - AI help: Written with AI help, Claude Sonnet 5.5.
 
