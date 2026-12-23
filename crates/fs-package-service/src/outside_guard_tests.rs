@@ -70,3 +70,40 @@ async fn more_than_the_most_asked_names_are_refused_and_never_cut() {
     assert_eq!(system.asked.load(Ordering::Relaxed), 0, "nothing is asked");
     assert_eq!(system.origin_asked.load(Ordering::Relaxed), 0);
 }
+
+/// Really parallel (more than one question at once) and bounded (never more than eight at once).
+#[tokio::test]
+async fn the_questions_run_at_the_same_time_but_never_more_than_eight() {
+    let mut made = std::sync::Arc::into_inner(full(40)).expect("one owner");
+    made.delay = std::time::Duration::from_millis(20);
+    let made = std::sync::Arc::new(made);
+    let _ = of(made.clone(), &Many(40), &who(), &[]).await;
+    let most = made.most.load(Ordering::SeqCst);
+    assert!(most > 1, "asked one after the other: {most}");
+    assert!(most <= 8, "more than eight at once: {most}");
+}
+
+/// Every question takes 20 ms (one external process in life). Asked one after the other, 40 rows would need 40 x 2 x 20 ms
+/// = 1.6 s; asked in parallel the listing is clearly faster, and rows and order are the same as without any delay.
+#[tokio::test]
+async fn slow_questions_are_asked_in_parallel_and_the_order_stays() {
+    const ROWS: usize = 40;
+    let quick = of(full(ROWS), &Many(ROWS), &who(), &[]).await;
+    let mut made = std::sync::Arc::into_inner(full(ROWS)).expect("one owner");
+    made.delay = std::time::Duration::from_millis(20);
+    let started = std::time::Instant::now();
+    let slow = of(std::sync::Arc::new(made), &Many(ROWS), &who(), &[]).await;
+    let took = started.elapsed();
+    eprintln!("40 rows, 20 ms per question: {took:?}");
+    assert!(
+        took < std::time::Duration::from_millis(900),
+        "sequential would need 1.6 s: {took:?}"
+    );
+    assert_eq!(slow.len(), ROWS);
+    let shown = |rows: &[fs_kernel_interfaces::module::RecordView]| {
+        rows.iter()
+            .map(|row| format!("{row:?}"))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(shown(&slow), shown(&quick), "same rows, same order");
+}
