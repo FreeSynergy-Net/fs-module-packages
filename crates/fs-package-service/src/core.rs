@@ -15,7 +15,7 @@ use fs_kernel_interfaces::module::{
     ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
 use fs_kernel_interfaces::object::{ConditionMaker, Handlers, Registry};
-use fs_kernel_module::{CommandKind, declaration, read_commands};
+use fs_kernel_module::{CommandKind, ModuleCatalog, declaration};
 use fs_kernel_rights::OwnerOnly;
 use fs_kernel_service_kit::forms::FormTable;
 use fs_kernel_service_kit::refusal::refusal_of;
@@ -63,8 +63,9 @@ impl PackagesCore {
         owner: PersonRef,
         underway: Underway,
     ) -> Self {
-        let commands = read_commands(COMMANDS, |_| CommandKind::Record)
-            .expect("the embedded commands.json reads");
+        let commands = ModuleCatalog::parse(COMMANDS)
+            .expect("the embedded commands.json reads")
+            .declared_commands(|_| CommandKind::Record);
         Self {
             desk,
             offers,

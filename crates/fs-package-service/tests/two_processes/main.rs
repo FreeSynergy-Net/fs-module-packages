@@ -29,11 +29,12 @@ use fs_kernel_signing::Verifier;
 use fs_kernel_types::{
     BasicValue as _, CheckedName as _, PersonArt, PersonRef, ProviderName, Reference,
 };
+use fs_kernel_way::Caller;
 use fs_objects::{OpenOptions, TursoStore};
 use fs_package::{Fetch, Shelf, ShelfLimits};
 use fs_package_service::{Desk, DeskParts, PackagesCore, PackagesModule, Records, offers_of};
 use fs_rpc::handled::Handled;
-use fs_rpc::{Caller, Guarded, OsUserIsPerson, Start, own_user_id, socket_neighbours};
+use fs_rpc::{Guarded, OsUserIsPerson, Reach, Start, own_user_id, socket_neighbours};
 
 use fs_kernel_interfaces::object::Router;
 use fs_kernel_service_shell::DoorStart as _;
@@ -87,7 +88,12 @@ fn links(folder: &Path) -> Router {
     socket_neighbours(
         &ProviderName::parse("packages").unwrap(),
         &PackagesModule.reads_at(),
-        |_| Some(socket.clone()),
+        |_| {
+            Some(Reach::named(
+                std::sync::Arc::new(fs_os_unix_way::UnixWay),
+                &socket.to_string_lossy(),
+            ))
+        },
         |_| {},
     )
     .unwrap()
@@ -154,13 +160,13 @@ fn the_packages_module_reads_a_catalog_that_runs_as_its_own_process() {
             folder: dir.to_owned(),
         })
         .unwrap();
-        let start = Start::new(dir.join("data"), OsUserIsPerson)
+        let start = Start::new(data_dir(&dir.join("data")), OsUserIsPerson)
             .with_owner(me())
             .with_neighbours(links(dir));
         let offers = offers_of(start.neighbours());
         let core = PackagesCore::new(desk, offers.clone(), me(), start.underway());
         let door = Guarded::new(Handled::new(core).unwrap(), start.ports().unwrap());
-        let caller = Caller::new(own_user_id().unwrap(), None);
+        let caller = Caller::made_up(own_user_id().unwrap(), None);
         let packages = door.linked(door.ports().seat(&caller, None).map(Rc::new));
 
         // 1: the catalog is not running.
@@ -184,4 +190,9 @@ fn the_packages_module_reads_a_catalog_that_runs_as_its_own_process() {
             Err(OfferRefusal::NotRead)
         ));
     });
+}
+
+/// The private data folder of a test (made on the spot, as the program makes its own).
+fn data_dir(path: &std::path::Path) -> fs_rpc::PrivateDataDir {
+    fs_rpc::PrivateDataDir::prepare(path).expect("a private folder")
 }

@@ -21,11 +21,12 @@ use fs_kernel_interfaces::object::{Dispatch, Router};
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Verifier;
 use fs_kernel_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Reference};
+use fs_kernel_way::Caller;
 use fs_objects::{OpenOptions, Query, Store, TursoStore};
 use fs_package::{Fetch, Shelf, ShelfLimits};
 use fs_package_service::{Desk, DeskParts, PackagesCore, PackagesMaker, Records, offers_of};
 use fs_rpc::handled::Handled;
-use fs_rpc::{Caller, Guarded, Maker as _, OsUserIsPerson, Start, own_user_id};
+use fs_rpc::{Guarded, Maker as _, OsUserIsPerson, Start, own_user_id};
 
 use fake::{FakeCatalog, Shared};
 use world::{Check, Machine, NAME, Net, World};
@@ -106,7 +107,7 @@ fn run(world: &World, test: impl AsyncFnOnce(&FakeCatalog, &dyn Dispatch, Arc<Tu
         let mut neighbours = Router::new();
         neighbours.add(Box::new(Shared(catalog.clone()))).unwrap();
 
-        let caller = Caller::new(own_user_id().unwrap(), None);
+        let caller = Caller::made_up(own_user_id().unwrap(), None);
         let shelf = Shelf::new(ShelfLimits::default());
         let mut fetch: Registry<dyn Fetch> = Registry::new();
         fetch.register(Box::new(Net(world.clone()))).unwrap();
@@ -122,7 +123,7 @@ fn run(world: &World, test: impl AsyncFnOnce(&FakeCatalog, &dyn Dispatch, Arc<Tu
             folder: dir.to_owned(),
         })
         .unwrap();
-        let start = Start::new(dir.join("data"), OsUserIsPerson)
+        let start = Start::new(data_dir(&dir.join("data")), OsUserIsPerson)
             .with_owner(me())
             .with_neighbours(neighbours);
         let offers = offers_of(start.neighbours());
@@ -192,4 +193,9 @@ fn an_update_takes_only_the_source_the_package_came_from() {
         world.get().changes,
         ["install tool 1.0.0", "install tool 1.1.0"]
     );
+}
+
+/// The private data folder of a test (made on the spot, as the program makes its own).
+fn data_dir(path: &std::path::Path) -> fs_rpc::PrivateDataDir {
+    fs_rpc::PrivateDataDir::prepare(path).expect("a private folder")
 }

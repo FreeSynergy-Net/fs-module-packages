@@ -7,11 +7,12 @@ use fs_kernel_catalogs::software::Offers;
 use fs_kernel_interfaces::object::Dispatch;
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Verifier;
+use fs_kernel_way::Caller;
 use fs_objects::{OpenOptions, TursoStore};
 use fs_package::{Fetch, Shelf, ShelfLimits};
 use fs_package_service::{Desk, DeskParts, PackagesCore, Records};
 use fs_rpc::handled::Handled;
-use fs_rpc::{ActorOfConnection, Caller, Guarded, Start, own_user_id};
+use fs_rpc::{ActorOfConnection, Guarded, Start, own_user_id};
 
 use crate::me;
 use crate::world::{Check, Machine, Net, World};
@@ -56,18 +57,23 @@ pub fn connections(
             folder: dir.path().to_owned(),
         })
         .unwrap();
-        let start = Start::new(dir.path().join("data"), actor).with_owner(me());
+        let start = Start::new(data_dir(&dir.path().join("data")), actor).with_owner(me());
         let core = Handled::new(
             PackagesCore::new(desk, offers, me(), start.underway())
                 .with_names(Rc::new(world.clone())),
         )
         .unwrap();
         let door = Guarded::new(core, start.ports().unwrap());
-        let caller = Caller::new(own_user_id().unwrap(), None);
+        let caller = Caller::made_up(own_user_id().unwrap(), None);
         let connect = || -> Box<dyn Dispatch> {
             let seat = door.ports().seat(&caller, None).map(Rc::new);
             Box::new(door.linked(seat))
         };
         test(&connect).await;
     });
+}
+
+/// The private data folder of a test (made on the spot, as the program makes its own).
+fn data_dir(path: &std::path::Path) -> fs_rpc::PrivateDataDir {
+    fs_rpc::PrivateDataDir::prepare(path).expect("a private folder")
 }

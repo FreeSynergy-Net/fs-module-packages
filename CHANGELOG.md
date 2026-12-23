@@ -5,6 +5,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 ## 0.6.0
 
 - Changed (breaking, pre-V1 working version, only lightly tested, may change): moved to the 0.9 contract family (fs-kernel-interfaces, fs-kernel-catalogs, fs-kernel-module 0.9.0; fs-kernel-signing 0.8.7; fs-kernel-types 0.2.6; fs-rpc 0.17.0; fs-kernel-rights, fs-kernel-service-kit, fs-kernel-service-shell 0.16.0; fs-lib-package-command 0.5.0; fs-os-rpm 0.4.0; fs-signing-openpgp 0.4.0). The dependency fs-person-service is gone: `installation_source` comes from fs-kernel-service-shell 0.16.0.
+- Changed (breaking, kit): fs-rpc 0.17.0, fs-kernel-rights, fs-kernel-service-shell and fs-kernel-service-kit 0.16.0 (all on fs-kernel-interfaces 0.9.0). The commands are read with `ModuleCatalog::parse` (`read_commands` is gone); `catalog/commands.json` has `catalog_version` 1.0.0 and the help of each command is a text name (`packages.help.<command>`, en and de in `texts/`, repacked); data folders are made with `PrivateDataDir::prepare`; tests use `fs_kernel_way::Caller::made_up` and the place of a test socket is a `Reach` on the Unix way. AI help: Written with AI help, Claude Sonnet 5.5.
 - Fixed: the Installed page of a machine with many programs took 9 seconds because the origin question started dnf once per package; with fs-os-rpm 0.4.0 the listing no longer starts dnf per package. The parallel stopgap of 0.5.1 is deleted (the list asks sequentially again).
 
 ## 0.5.1

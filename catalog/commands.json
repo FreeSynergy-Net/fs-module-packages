@@ -1,4 +1,5 @@
 {
+  "catalog_version": "1.0.0",
   "commands": [
     {
       "access": "write",
@@ -6,10 +7,7 @@
       "call": "FormSource.invoke",
       "capability": "package.install",
       "help": {
-        "text": {
-          "de": "Installiert das Paket des Datensatzes. Nur eine Person.",
-          "en": "Install the package named by the record. A person only."
-        },
+        "text": "packages.help.package-install",
         "topic": "packages-package-install"
       },
       "human_only": true,
@@ -17,54 +15,42 @@
       "object": "Package",
       "params": [],
       "expect": "required"
-    }
-,
+    },
     {
       "access": "write",
       "activity": "Update",
       "call": "FormSource.invoke",
       "capability": "package.update",
       "help": {
-        "text": {
-          "de": "Aktualisiert ein installiertes Paket; nicht waehrend es laeuft. Nur eine Person.",
-          "en": "Update an installed package to a newer version; not while it runs. A person only."
-        },
+        "text": "packages.help.package-update",
         "topic": "packages-package-update"
       },
       "human_only": true,
       "label": "packages.cmd.package-update",
       "object": "Package",
       "params": []
-    }
-,
+    },
     {
       "access": "write",
       "activity": "Update",
       "call": "FormSource.invoke",
       "capability": "package.open",
       "help": {
-        "text": {
-          "de": "Startet das installierte Programm des Datensatzes (die Datei, die das Paket selbst mitbringt). Nur eine Person.",
-          "en": "Start the installed program of the record (the file the package itself ships). A person only."
-        },
+        "text": "packages.help.package-open",
         "topic": "packages-package-open"
       },
       "human_only": true,
       "label": "packages.cmd.package-open",
       "object": "Package",
       "params": []
-    }
-,
+    },
     {
       "access": "delete",
       "activity": "Delete",
       "call": "FormSource.invoke",
       "capability": "package.uninstall",
       "help": {
-        "text": {
-          "de": "Entfernt ein von diesem Modul installiertes Paket; nicht waehrend es laeuft. Nur eine Person.",
-          "en": "Remove a package this module installed; not while it runs. A person only."
-        },
+        "text": "packages.help.package-uninstall",
         "topic": "packages-package-uninstall"
       },
       "human_only": true,
@@ -72,18 +58,14 @@
       "object": "Package",
       "params": [],
       "question": "packages.ask.uninstall"
-    }
-,
+    },
     {
       "access": "write",
       "activity": "Update",
       "call": "FormSource.invoke",
       "capability": "job.cancel",
       "help": {
-        "text": {
-          "de": "Bricht einen laufenden Auftrag ab, bevor das System etwas aendert. Nur eine Person.",
-          "en": "Stop a running job before the system gets the change. A person only."
-        },
+        "text": "packages.help.job-cancel",
         "topic": "packages-job-cancel"
       },
       "human_only": true,

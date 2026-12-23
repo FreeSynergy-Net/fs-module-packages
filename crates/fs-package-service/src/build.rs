@@ -11,6 +11,7 @@ use fs_kernel_signing::Verifier;
 use fs_kernel_types::PersonRef;
 use fs_objects::{OpenOptions, TursoStore};
 use fs_package::{Fetch, Shelf, ShelfLimits};
+use fs_rpc::PrivateDataDir;
 use fs_rpc::handled::Handled;
 use fs_rpc::{Guarded, Start};
 use fs_signing_openpgp::{OpenPgpDetached, TrustedKeys};
@@ -35,8 +36,12 @@ async fn desk(data: &Path, owner: &PersonRef) -> io::Result<Arc<Desk>> {
         .map_err(other)?;
     let records = Records::new(Arc::new(store));
     records.interrupt(owner).await.map_err(other)?;
-    let downloads = fs_rpc::prepare_data_dir(&data.join("downloads"))?;
-    let handed = fs_rpc::prepare_data_dir(&data.join("rpm"))?;
+    let downloads = PrivateDataDir::prepare(&data.join("downloads"))?
+        .path()
+        .to_path_buf();
+    let handed = PrivateDataDir::prepare(&data.join("rpm"))?
+        .path()
+        .to_path_buf();
     let shelf = Shelf::new(ShelfLimits::default());
     let mut fetch: Registry<dyn Fetch> = Registry::new();
     fetch.register(Box::new(Https::default())).map_err(other)?;
@@ -69,7 +74,7 @@ pub async fn build(start: &Start) -> io::Result<Guarded<Handled<PackagesCore>>> 
     let owner = start
         .owner()
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no owner"))?;
-    let data = fs_rpc::prepare_data_dir(start.data())?;
+    let data = start.data().path().to_path_buf();
     let desk = desk(&data, owner).await?;
     let parts = PackagesCore::new(
         desk,

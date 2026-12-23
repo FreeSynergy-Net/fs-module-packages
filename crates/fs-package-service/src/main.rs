@@ -4,9 +4,9 @@
 
 use std::process::ExitCode;
 
+use fs_kernel_service_shell::installation_source;
 use fs_kernel_service_shell::{Words, serve_late};
 use fs_package_service::PackagesModule;
-use fs_kernel_service_shell::installation_source;
 
 fn main() -> ExitCode {
     let running = std::env::current_exe().unwrap_or_default();

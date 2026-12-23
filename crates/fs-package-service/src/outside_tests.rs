@@ -122,10 +122,7 @@ impl OfferNames for Catalog {
 }
 
 fn who() -> Context {
-    let caller = Caller::Connection {
-        system_id: "1000".to_owned(),
-        system_name: None,
-    };
+    let caller = Caller::Connection(fs_kernel_way::Caller::made_up("1000", None));
     Context::from_connection(caller, Actor::Person, sample())
 }
 

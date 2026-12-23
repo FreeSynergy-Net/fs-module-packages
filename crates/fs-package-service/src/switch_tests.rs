@@ -10,10 +10,7 @@ use fs_kernel_types::{CheckedName as _, ProviderName};
 use super::job_sender;
 
 fn caller() -> Caller {
-    Caller::Connection {
-        system_id: "1000".to_owned(),
-        system_name: None,
-    }
+    Caller::Connection(fs_kernel_way::Caller::made_up("1000", None))
 }
 
 fn sender(window: &Connection) -> Context {
