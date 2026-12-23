@@ -5,12 +5,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use fs_interfaces::module::{Actor, Applied, Caller, Context, RecordView};
-use fs_interfaces::object::{Host, Keyed, OsBackend, Presence, Reply, Stamped};
-use fs_interfaces::owner::fake::sample;
 use fs_kernel_catalogs::SourceId;
 use fs_kernel_catalogs::software::TargetId;
 use fs_kernel_catalogs::software::{OfferRefusal, PackageName};
+use fs_kernel_interfaces::module::{Actor, Applied, Caller, Context, RecordView};
+use fs_kernel_interfaces::object::{Host, Keyed, OsBackend, Presence, Reply, Stamped};
+use fs_kernel_interfaces::owner::fake::sample;
 
 use super::of;
 use crate::listing::{Listed, NamesReply, OfferNames};

@@ -3,9 +3,9 @@
 //!
 //! Pattern: black-box test over the pretended machine (`world`).
 
-use fs_interfaces::module::RecordView;
-use fs_interfaces::module::RevisionToken;
-use fs_types::{BasicValue as _, Language, LanguageChain};
+use fs_kernel_interfaces::module::RecordView;
+use fs_kernel_interfaces::module::RevisionToken;
+use fs_kernel_types::{BasicValue as _, Language, LanguageChain};
 
 use crate::set::{DEP, sent, simple, untouched, world};
 use crate::world::{NAME, Other, World};

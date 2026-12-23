@@ -2,7 +2,7 @@
 //!
 //! Pattern: Registry (`TypeRegistry`), written to `catalog/types.bin` by its own `catalog_file`.
 
-use fs_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};
+use fs_kernel_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};
 
 fn described(name: &str, standard: &str, fields: &[&str]) -> TypeDescription {
     fields.iter().fold(

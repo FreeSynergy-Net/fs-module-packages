@@ -6,17 +6,19 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as SyncMutex, MutexGuard, PoisonError};
 
-use fs_interfaces::module::{Applied, Context, Refusal};
-use fs_interfaces::object::Keyed as _;
-use fs_interfaces::object::{CheckedName, Command, CommandKey, KindName, PACKAGE_STATE, Presence};
 use fs_kernel_catalogs::software::{Offer, PackageName, Release};
+use fs_kernel_interfaces::module::{Applied, Context, Refusal};
+use fs_kernel_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::object::{
+    CheckedName, Command, CommandKey, KindName, PACKAGE_STATE, Presence,
+};
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Verifier;
+use fs_kernel_types::Utc;
 use fs_package::{
     Checked, DownloadLimits, Downloader, Fetch, Gates, Kinds, Machine, Ready, Reason, Refusals,
     Shelf, Stop,
 };
-use fs_types::Utc;
 use tokio::sync::Mutex;
 
 use crate::jobs::{JobId, Stoppable};

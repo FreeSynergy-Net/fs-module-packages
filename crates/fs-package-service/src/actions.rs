@@ -3,11 +3,11 @@
 
 use std::sync::Arc;
 
-use fs_interfaces::module::{Context, Refusal, RevisionToken};
-use fs_interfaces::object::Presence;
 use fs_kernel_catalogs::software::{OfferRef, Offered, Offers, PackageName};
+use fs_kernel_interfaces::module::{Context, Refusal, RevisionToken};
+use fs_kernel_interfaces::object::Presence;
+use fs_kernel_types::Utc;
 use fs_package::{Floor, Machine, Reason, Stop};
-use fs_types::Utc;
 
 use crate::desk::{Desk, reason};
 use crate::jobs::{Job, Stoppable, said};

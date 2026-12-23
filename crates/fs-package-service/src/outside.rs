@@ -6,9 +6,9 @@
 
 use std::sync::Arc;
 
-use fs_interfaces::module::{Context, RecordView, Value};
-use fs_interfaces::object::{Keyed as _, Presence};
 use fs_kernel_catalogs::software::PackageName;
+use fs_kernel_interfaces::module::{Context, RecordView, Value};
+use fs_kernel_interfaces::object::{Keyed as _, Presence};
 use fs_package::Reason;
 
 use crate::desk::Desk;

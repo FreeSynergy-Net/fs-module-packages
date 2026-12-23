@@ -1,8 +1,8 @@
 //! Pattern: Data Mapper - a job to and from its `ActivityStreams` 2 form.
 
-use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::software::{Provenance, TrustName};
 use fs_kernel_catalogs::{Seen, SourceId};
+use fs_kernel_interfaces::module::Refusal;
 use fs_kernel_signing::Digest;
 use fs_objects::StoredObject;
 use serde_json::json;

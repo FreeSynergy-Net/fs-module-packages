@@ -1,6 +1,6 @@
 //! Pattern: Adapter - one job as the row of a page: its words, the code of its reason and the sentence for the person.
 
-use fs_interfaces::module::{RecordView, Value};
+use fs_kernel_interfaces::module::{RecordView, Value};
 
 use crate::handlers::offered_on_job;
 use crate::jobs::Job;

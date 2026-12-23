@@ -4,13 +4,15 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use fs_interfaces::module::{Context, Page, PageQuery, RecordView, Refusal, RevisionToken, Value};
-use fs_interfaces::object::Presence;
-use fs_interfaces::object::Reply;
 use fs_kernel_catalogs::software::{OfferRef, Offers, PackageName};
+use fs_kernel_interfaces::module::{
+    Context, Page, PageQuery, RecordView, Refusal, RevisionToken, Value,
+};
+use fs_kernel_interfaces::object::Presence;
+use fs_kernel_interfaces::object::Reply;
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
+use fs_kernel_types::Utc;
 use fs_package::{Machine, Reason, Stop};
-use fs_types::Utc;
 
 use crate::actions::Order;
 use crate::desk::Desk;

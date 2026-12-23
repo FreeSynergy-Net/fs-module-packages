@@ -7,13 +7,13 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use fs_interfaces::module::{PageQuery, RecordView};
-use fs_interfaces::object::{Dispatch as _, Keyed as _};
 use fs_kernel_catalogs::SourceId;
 use fs_kernel_catalogs::software::{
     OFFER_FORM, OFFER_KIND, OfferField, OfferPart, OfferRefusal, PackageName, TreeProblem,
 };
-use fs_types::{CheckedName as _, KindName};
+use fs_kernel_interfaces::module::{PageQuery, RecordView};
+use fs_kernel_interfaces::object::{Dispatch as _, Keyed as _};
+use fs_kernel_types::{CheckedName as _, KindName};
 
 use crate::neighbour::Neighbours;
 

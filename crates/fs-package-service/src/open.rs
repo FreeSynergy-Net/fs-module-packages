@@ -5,9 +5,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use fs_interfaces::module::{Applied, Refusal};
-use fs_interfaces::object::{Handler, Keyed, Presence, Reply, Stamped};
 use fs_kernel_catalogs::software::{OfferRef, PackageName};
+use fs_kernel_interfaces::module::{Applied, Refusal};
+use fs_kernel_interfaces::object::{Handler, Keyed, Presence, Reply, Stamped};
 use fs_lib_package_command::Launch;
 
 use crate::actions::refused;

@@ -1,9 +1,11 @@
 //! Pattern: Unit test of one function - the job's sender is the person who asked, over the job's own connection.
 
-use fs_interfaces::module::{Actor, Caller, Claimed, Connection, Context, ModuleSeat, ProgramName};
-use fs_interfaces::object::ProfileRef;
-use fs_interfaces::owner::fake::sample;
-use fs_types::{CheckedName as _, ProviderName};
+use fs_kernel_interfaces::module::{
+    Actor, Caller, Claimed, Connection, Context, ModuleSeat, ProgramName,
+};
+use fs_kernel_interfaces::object::ProfileRef;
+use fs_kernel_interfaces::owner::fake::sample;
+use fs_kernel_types::{CheckedName as _, ProviderName};
 
 use super::job_sender;
 

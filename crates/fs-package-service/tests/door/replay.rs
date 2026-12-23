@@ -2,8 +2,8 @@
 //!
 //! Pattern: black-box test through the door.
 
-use fs_interfaces::module::StepRef;
-use fs_interfaces::object::Command;
+use fs_kernel_interfaces::module::StepRef;
+use fs_kernel_interfaces::object::Command;
 
 use crate::world::{NAME, World};
 use crate::{command, done, ended, job, person, rows, seen};
@@ -72,10 +72,10 @@ fn a_row_says_what_is_offered_on_it() {
 
 /// The one-package form for a name this module has no record of (never a 404, never an empty page).
 async fn one(
-    link: &dyn fs_interfaces::object::Dispatch,
+    link: &dyn fs_kernel_interfaces::object::Dispatch,
     name: &str,
-) -> fs_interfaces::module::RecordView {
-    let mut query = fs_interfaces::module::PageQuery::default();
+) -> fs_kernel_interfaces::module::RecordView {
+    let mut query = fs_kernel_interfaces::module::PageQuery::default();
     "single-record@1.2.0".clone_into(&mut query.form);
     name.clone_into(&mut query.scope);
     link.page(&crate::world::kind_of("package"), query)

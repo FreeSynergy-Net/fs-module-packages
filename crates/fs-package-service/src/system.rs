@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use fs_interfaces::module::Value;
-use fs_interfaces::object::{Host, OsBackend};
 use fs_kernel_catalogs::software::TargetId;
+use fs_kernel_interfaces::module::Value;
+use fs_kernel_interfaces::object::{Host, OsBackend};
 use fs_kernel_registry::Keyed;
 use fs_os_rpm::Requirements;
 

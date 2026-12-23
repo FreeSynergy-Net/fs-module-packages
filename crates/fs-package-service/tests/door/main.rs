@@ -20,13 +20,13 @@ mod world;
 use std::rc::Rc;
 use std::time::Duration;
 
-use fs_interfaces::module::{PageQuery, RecordView, Refusal};
-use fs_interfaces::object::Keyed as _;
-use fs_interfaces::object::Router;
-use fs_interfaces::object::{Command, Dispatch};
+use fs_kernel_interfaces::module::{PageQuery, RecordView, Refusal};
+use fs_kernel_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::object::Router;
+use fs_kernel_interfaces::object::{Command, Dispatch};
+use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 use fs_package_service::offers_of;
 use fs_rpc::{AllBots, OsUserIsPerson};
-use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
 use harness::run;
 use world::{NAME, World, command_of, kind_of};

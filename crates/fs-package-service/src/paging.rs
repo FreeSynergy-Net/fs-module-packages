@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal};
+use fs_kernel_interfaces::module::{Page, PageQuery, RecordView, Refusal};
 
 /// The most records of one page.
 const PAGE: usize = 200;

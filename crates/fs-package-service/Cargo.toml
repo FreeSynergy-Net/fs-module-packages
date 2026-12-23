@@ -20,27 +20,27 @@ path = "src/main.rs"
 
 [dependencies]
 fs-package = { path = "../fs-package" }
-fs-kernel-catalogs = { version = "0.7.8", registry = "freesynergy", features = ["link"] }
-fs-kernel-registry = { version = "0.7.8", registry = "freesynergy" }
-fs-kernel-signing = { version = "0.7.8", registry = "freesynergy", features = ["measure"] }
+fs-kernel-catalogs = { version = "0.8.6", registry = "freesynergy", features = ["link"] }
+fs-kernel-registry = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-signing = { version = "0.8.6", registry = "freesynergy", features = ["measure"] }
 # The OS object of the format rpm and the signature check, behind our own traits.
-fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "f327827a03deabf0db954b6c7e9511747dd4c3c1" }
-# The numbers of a transaction (`Bounds`), the same pin as fs-os-rpm takes.
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "3dfe120dbd0838c93afd6ea07eb7ba5deb69d236" }
-fs-signing-openpgp = { version = "0.2.0", registry = "freesynergy" }
+fs-os-rpm = { git = "https://github.com/FreeSynergy-Net/fs-os-rpm", rev = "482505d4b696a4a169f5641fbaad69b06d937126" }
+# The numbers of a transaction (`Bounds`), the same version as fs-os-rpm takes.
+fs-lib-package-command = { version = "0.4.0", registry = "freesynergy" }
+fs-signing-openpgp = { version = "0.3.0", registry = "freesynergy" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
-fs-rpc = { version = "0.9.2", registry = "freesynergy" }
-fs-kernel-rights = { version = "0.9.2", registry = "freesynergy" }
-fs-kernel-service-shell = { version = "0.9.2", registry = "freesynergy" }
-fs-kernel-service-kit = { version = "0.9.2", registry = "freesynergy" }
-fs-person-service = { version = "0.7.2", registry = "freesynergy", default-features = false, features = ["client"] }
-fs-interfaces = { version = "0.7.8", registry = "freesynergy" }
-fs-module = { version = "0.7.8", registry = "freesynergy" }
-fs-objects = { version = "0.2", registry = "freesynergy" }
-fs-types = { version = "0.1.3", registry = "freesynergy" }
+fs-rpc = { version = "0.14.4", registry = "freesynergy" }
+fs-kernel-rights = { version = "0.14.4", registry = "freesynergy" }
+fs-kernel-service-shell = { version = "0.14.4", registry = "freesynergy" }
+fs-kernel-service-kit = { version = "0.14.4", registry = "freesynergy" }
+fs-person-service = { version = "0.8.0", registry = "freesynergy", default-features = false, features = ["client"] }
+fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-module = { version = "0.8.6", registry = "freesynergy" }
+fs-objects = { version = "0.5.1", registry = "freesynergy" }
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 # The loader of the packed words: a page says why in every language the module ships.
-fs-components-mf2 = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "777256ff4c00ecdc749a7ca67257786a845875a7", default-features = false }
-fs-components-words = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "777256ff4c00ecdc749a7ca67257786a845875a7" }
+fs-components-mf2 = { version = "0.16.0", registry = "freesynergy", default-features = false }
+fs-components-words = { version = "0.16.0", registry = "freesynergy" }
 # `ID`/`ID_LIKE` of /etc/os-release.
 os-release = "0.1"
 serde_json = "1"
@@ -54,22 +54,18 @@ name = "packed_texts"
 required-features = ["maker"]
 
 [dev-dependencies]
-# tests/catalog_link.rs: the kit the released module catalog serves its door with (0.7); gone when it is on 0.9.
-fs-rpc-07 = { package = "fs-rpc", version = "0.7.0", registry = "freesynergy" }
-fs-kernel-rights-07 = { package = "fs-kernel-rights", version = "0.7.0", registry = "freesynergy" }
 # The rows NS1-NS11 of a module that waits for its owner (tests/waits_for_owner.rs).
-fs-kernel-service-shell = { version = "0.9.2", registry = "freesynergy", features = ["kit"] }
+fs-kernel-service-shell = { version = "0.14.4", registry = "freesynergy", features = ["kit"] }
 # tests/packed_texts.rs: the packer of `fs-blueprint package module` and the loader a linked program reads the words with.
 fs-texts-pack = { git = "https://github.com/FreeSynergy-Net/fs-tool-release", rev = "d4eb70c626d126e06057d2fd66dd697a3b1e840e" }
 # The `commands.json` reader the starter has (tests/declared.rs).
-fs-kernel-module = { version = "0.7.8", registry = "freesynergy" }
+fs-kernel-module = { version = "0.8.6", registry = "freesynergy" }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "macros"] }
 # The real command door of a package backend over a pretended system: no test starts a program.
-fs-lib-package-command = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-command", rev = "3dfe120dbd0838c93afd6ea07eb7ba5deb69d236" }
+fs-lib-package-command = { version = "0.4.0", registry = "freesynergy" }
 # The real module catalog behind its door, for the end-to-end test over the read link and, as a process of its own
 # (tests/two_processes.rs), over the socket.
-fs-kernel-service-shell-07 = { package = "fs-kernel-service-shell", version = "0.7.0", registry = "freesynergy" }
-fs-catalog-service = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "88a19446639d9ebb98d0d0567fca72fa81ea7e38" }
-fs-catalog-appstream = { version = "0.3.0", registry = "freesynergy" }
-fs-module-catalog = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "88a19446639d9ebb98d0d0567fca72fa81ea7e38" }
+fs-catalog-service = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "8650453f8148835da9f65568ed86cc1a205c16ef" }
+fs-catalog-appstream = { version = "0.4.0", registry = "freesynergy" }
+fs-module-catalog = { git = "https://github.com/FreeSynergy-Net/fs-module-catalog", rev = "8650453f8148835da9f65568ed86cc1a205c16ef" }

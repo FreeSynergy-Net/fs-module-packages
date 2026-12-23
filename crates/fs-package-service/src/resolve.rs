@@ -5,10 +5,10 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use fs_interfaces::object::Presence;
 use fs_kernel_catalogs::software::{
     OfferRef, OfferRefusal, Offered, Offers, PackageName, Release, Requirement, VersionOrder,
 };
+use fs_kernel_interfaces::object::Presence;
 use fs_lib_package_command::Bounds;
 use fs_package::{Machine, Reason, Stop};
 

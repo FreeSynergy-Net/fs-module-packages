@@ -2,13 +2,13 @@
 
 use std::sync::Arc;
 
-use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::SourceId;
 use fs_kernel_catalogs::software::{PackageName, Release};
+use fs_kernel_interfaces::module::Refusal;
 use fs_kernel_service_kit::refusal::{refusal_of, step_reused};
 use fs_kernel_signing::Digest;
+use fs_kernel_types::{BasicValue as _, PersonRef};
 use fs_objects::{By, Envelope, Outcome, Query, Store, StoredObject, TursoStore, Write};
-use fs_types::{BasicValue as _, PersonRef};
 use serde_json::json;
 
 use crate::jobs::{Job, JobId, Progress};

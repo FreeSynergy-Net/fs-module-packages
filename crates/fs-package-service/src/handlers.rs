@@ -7,13 +7,13 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use fs_interfaces::module::{Applied, Refusal};
-use fs_interfaces::object::{Handler, Handlers, Keyed, Presence, Reply, Stamped};
 use fs_kernel_catalogs::software::{Offers, PackageName};
+use fs_kernel_interfaces::module::{Applied, Refusal};
+use fs_kernel_interfaces::object::{Handler, Handlers, Keyed, Presence, Reply, Stamped};
 use fs_kernel_service_kit::args::parse_step;
 use fs_kernel_service_kit::refusal::refusal_of;
+use fs_kernel_types::BasicValue as _;
 use fs_objects::By;
-use fs_types::BasicValue as _;
 
 use crate::actions::{Action, Install, Order, Update};
 use crate::core::Unit;

@@ -122,7 +122,7 @@ fn installed(
     system: &dyn Requirements,
     name: &Capability,
     bound: Option<&(Relation, RequiredVersion)>,
-) -> Result<Met, fs_interfaces::module::Refusal> {
+) -> Result<Met, fs_kernel_interfaces::module::Refusal> {
     if matches!(system.provided(name)?, Provision::Missing) {
         return Ok(Met::Missing);
     }
@@ -146,7 +146,7 @@ impl Desk {
         let Some(system) = on.requirements() else {
             return Ok(());
         };
-        let unknown = |why: &fs_interfaces::module::Refusal| reason("requires-unknown", why);
+        let unknown = |why: &fs_kernel_interfaces::module::Refusal| reason("requires-unknown", why);
         let mut provides = Vec::new();
         let mut asked = Vec::new();
         for ready in set {

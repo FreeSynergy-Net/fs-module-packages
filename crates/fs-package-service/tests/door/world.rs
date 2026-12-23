@@ -7,10 +7,10 @@ use std::io::Write;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use fs_interfaces::module::Applied;
-use fs_interfaces::object::{CheckedName as _, Command, CommandKey, KindName};
-use fs_interfaces::object::{Host, Keyed, OsBackend, Reply, Stamped};
 use fs_kernel_catalogs::software::TargetId;
+use fs_kernel_interfaces::module::Applied;
+use fs_kernel_interfaces::object::{CheckedName as _, Command, CommandKey, KindName};
+use fs_kernel_interfaces::object::{Host, Keyed, OsBackend, Reply, Stamped};
 use fs_kernel_signing::{
     Digest, Fingerprint, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest,
 };

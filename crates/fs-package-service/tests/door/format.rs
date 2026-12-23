@@ -1,7 +1,7 @@
 //! Pattern: Test double - the package format of the pretended system, one file at a time or several in one run.
 
-use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::software::{PackageName, Version};
+use fs_kernel_interfaces::module::Refusal;
 use fs_lib_package_command::{Prepared, State, SystemFormat, Together};
 
 use super::World;

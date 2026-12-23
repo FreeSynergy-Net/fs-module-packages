@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use fs_interfaces::module::Refusal;
-use fs_interfaces::object::Presence;
 use fs_kernel_catalogs::SourceId;
 use fs_kernel_catalogs::software::{OfferRef, Offered, Offers, PackageName, Release};
+use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_interfaces::object::Presence;
 use fs_package::{Machine, Ready, Reason, Ruling, Stop};
 
 use crate::actions::{Order, offer, refused};

@@ -1,8 +1,8 @@
 //! Pattern: Command - the change that takes a package off the system (split from the changes that bring files).
 
-use fs_interfaces::module::Refusal;
-use fs_interfaces::object::Presence;
 use fs_kernel_catalogs::software::Offers;
+use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_interfaces::object::Presence;
 use fs_package::{Reason, Stop};
 
 use crate::actions::{Action, Later, Order, own, refused};

@@ -1,7 +1,7 @@
 //! Pattern: Test double - what the pretended `rpm` says about files and installed provides. The system provides what
 //! is installed; every asking about a file is counted, so a test can say "never asked".
 
-use fs_interfaces::module::Refusal;
+use fs_kernel_interfaces::module::Refusal;
 use fs_kernel_signing::Staged;
 use fs_os_rpm::{Capability, Provision, Requirement, Requirements};
 

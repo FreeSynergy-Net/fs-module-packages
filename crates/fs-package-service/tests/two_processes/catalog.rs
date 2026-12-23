@@ -1,7 +1,7 @@
 //! The catalog's side of the test: its fake file source, its owner, the service around the real core and door, and the
 //! child process that runs it.
 //!
-//! Pattern: Test double (the file source) + Adapter (the released catalog door as a module service of 0.7).
+//! Pattern: Test double (the file source) + Adapter (the released catalog door as a module service).
 
 use std::io;
 use std::path::Path;
@@ -11,14 +11,14 @@ use std::sync::Arc;
 
 use fs_catalog_appstream::AppStreamCollection;
 use fs_catalog_service::{CatalogCore, Reading, door};
-use fs_interfaces::module::Value;
-use fs_interfaces::object::{Dispatch, Keyed};
-use fs_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_kernel_catalogs::{Exchange, Fetched, Source, SourceTrust, TrustRefusal, Vouched};
+use fs_kernel_interfaces::module::Value;
+use fs_kernel_interfaces::object::{Dispatch, Keyed};
+use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
 use fs_kernel_signing::Digest;
+use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 use fs_module_catalog::{Accepted, Expiry, HeldFloor};
 use fs_objects::{OpenOptions, TursoStore};
-use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
 use crate::world::{self, NAME, SIGNATURE, World};
 use crate::{CHILD, DEP, READ, SOURCE};
@@ -100,30 +100,30 @@ pub(super) async fn store(path: &Path) -> Arc<TursoStore> {
     Arc::new(TursoStore::open_with(path, options).await.unwrap())
 }
 
-/// The module catalog behind the door the released service builds, on fs-rpc 0.7.
+/// The module catalog behind the door the released service builds, on the same fs-rpc kit.
 pub(super) struct CatalogProcess {
     pub(super) read: bool,
 }
 
-impl fs_kernel_service_shell_07::ModuleService for CatalogProcess {
-    fn module(&self) -> fs_kernel_service_shell_07::ModuleName {
-        fs_kernel_service_shell_07::ModuleName::new("catalog")
+impl fs_kernel_service_shell::ModuleService for CatalogProcess {
+    fn module(&self) -> fs_kernel_service_shell::ModuleName {
+        fs_kernel_service_shell::ModuleName::new("catalog")
     }
 
-    fn identity(&self) -> fs_rpc_07::ServerIdentity {
-        fs_rpc_07::ServerIdentity::new("fs-catalog-service", "0.10.1")
+    fn identity(&self) -> fs_rpc::ServerIdentity {
+        fs_rpc::ServerIdentity::new("fs-catalog-service", "0.10.1")
     }
 }
 
-impl fs_kernel_service_shell_07::DoorStart for CatalogProcess {
-    type Doors = fs_rpc_07::Guarded<fs_rpc_07::handled::Handled<CatalogCore>>;
+impl fs_kernel_service_shell::DoorStart for CatalogProcess {
+    type Doors = fs_rpc::Guarded<fs_rpc::handled::Handled<CatalogCore>>;
 
-    async fn doors(&self, start: &fs_rpc_07::Start) -> io::Result<Self::Doors> {
+    async fn doors(&self, start: &fs_rpc::Start) -> io::Result<Self::Doors> {
         let records = fs_catalog_service::Records::new(store(&start.data().join("c.db")).await);
         let core = CatalogCore::new(records, Arc::new(File), me(), start.underway());
         let catalog = door(core, start.ports()?).await?;
         if self.read {
-            let caller = fs_rpc_07::Caller::new(fs_rpc_07::own_user_id().expect("a user"), None);
+            let caller = fs_rpc::Caller::new(fs_rpc::own_user_id().expect("a user"), None);
             let owner = catalog.linked(catalog.ports().seat(&caller, None).map(Rc::new));
             let mut refresh = world::command_of("CatalogSource", "source.refresh");
             refresh.what.args = vec![Value::new("id", SOURCE)];

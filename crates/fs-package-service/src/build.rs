@@ -8,12 +8,12 @@ use std::sync::Arc;
 
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Verifier;
+use fs_kernel_types::PersonRef;
 use fs_objects::{OpenOptions, TursoStore};
 use fs_package::{Fetch, Shelf, ShelfLimits};
 use fs_rpc::handled::Handled;
 use fs_rpc::{Guarded, Start};
 use fs_signing_openpgp::{OpenPgpDetached, TrustedKeys};
-use fs_types::PersonRef;
 
 use crate::core::PackagesCore;
 use crate::desk::{Desk, Parts};

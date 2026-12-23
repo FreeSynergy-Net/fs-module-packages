@@ -3,9 +3,9 @@
 
 use fs_components_mf2::{Mf2Texts, NoDates, PackedBytes};
 use fs_components_words::{Args, Locale, TextId, Words as _};
-use fs_interfaces::module::Value;
+use fs_kernel_interfaces::module::Value;
+use fs_kernel_types::{BasicValue as _, Language, Line, Text};
 use fs_package::Reason;
-use fs_types::{BasicValue as _, Language, Line, Text};
 
 use crate::catalog::FILES;
 use crate::jobs::Progress;

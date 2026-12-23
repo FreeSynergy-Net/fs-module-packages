@@ -18,18 +18,18 @@ use std::time::Duration;
 
 use fs_catalog_appstream::AppStreamCollection;
 use fs_catalog_service::{CatalogCore, Reading, door};
-use fs_interfaces::module::{PageQuery, Value};
-use fs_interfaces::object::{Dispatch, Keyed, Router};
 use fs_kernel_catalogs::{Exchange, Fetched, Source, SourceTrust, TrustRefusal, Vouched};
+use fs_kernel_interfaces::module::{PageQuery, Value};
+use fs_kernel_interfaces::object::{Dispatch, Keyed, Router};
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::{Digest, Verifier};
+use fs_kernel_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Reference};
 use fs_module_catalog::{Accepted, Expiry, HeldFloor};
 use fs_objects::{OpenOptions, Query, Store, TursoStore};
 use fs_package::{Fetch, Shelf, ShelfLimits};
 use fs_package_service::{Desk, DeskParts, PackagesCore, PackagesMaker, Records, offers_of};
 use fs_rpc::handled::Handled;
 use fs_rpc::{Caller, Guarded, Maker, OsUserIsPerson, Start, own_user_id};
-use fs_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Reference};
 
 use world::{Check, Machine, NAME, Net, SIGNATURE, World};
 
@@ -167,11 +167,10 @@ fn run(
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
         let file: Arc<File> = Arc::default();
-        // The released module catalog serves its door with fs-rpc 0.7: its half of this composition uses that kit, and
-        // only the contract's `Link` crosses to the packages half. One kit again when the catalog is on 0.9.
-        let caller = fs_rpc_07::Caller::new(fs_rpc_07::own_user_id().unwrap(), None);
+        // The module catalog (0.8 family) serves its door with the same fs-rpc kit as this module: one kit.
+        let caller = fs_rpc::Caller::new(fs_rpc::own_user_id().unwrap(), None);
         let start =
-            fs_rpc_07::Start::new(dir.join("catalog"), fs_rpc_07::OsUserIsPerson).with_owner(me());
+            fs_rpc::Start::new(dir.join("catalog"), fs_rpc::OsUserIsPerson).with_owner(me());
         let records = fs_catalog_service::Records::new(store(&dir.join("c.db")).await);
         let core = CatalogCore::new(records, file.clone(), me(), start.underway());
         let catalog = door(core, start.ports().unwrap()).await.unwrap();
@@ -180,9 +179,9 @@ fn run(
         // The link as a composition root makes it from the maker: its needs, its key, what it reads.
         let maker = PackagesMaker;
         assert!(maker.needs().contains(&"catalog"));
-        let holder = fs_rpc_07::ProviderName::parse(maker.key()).unwrap();
-        let readable = fs_rpc_07::Made::readable(&catalog).expect("the catalog publishes");
-        let reads = fs_kernel_rights_07::KindSet::of(maker.reads().iter().cloned());
+        let holder = fs_rpc::ProviderName::parse(maker.key()).unwrap();
+        let readable = fs_rpc::Made::readable(&catalog).expect("the catalog publishes");
+        let reads = fs_kernel_rights::KindSet::of(maker.reads().iter().cloned());
         let reader = readable.reader_for(&holder, &reads, &caller);
         let mut neighbours = Router::new();
         neighbours.add(Box::new(reader)).unwrap();

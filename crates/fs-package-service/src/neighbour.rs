@@ -9,11 +9,11 @@ use std::rc::Rc;
 use std::sync::LazyLock;
 
 use crate::listing::{ByLinkNames, OfferNames};
-use fs_interfaces::module::{Applied, Page, PageQuery, Refusal};
-use fs_interfaces::object::{Command, Dispatch, Node, Reply, Router, TreeAsk};
 use fs_kernel_catalogs::software::{ByLink, OFFER_KIND, OfferRefusal, Offers};
+use fs_kernel_interfaces::module::{Applied, Page, PageQuery, Refusal};
+use fs_kernel_interfaces::object::{Command, Dispatch, Node, Reply, Router, TreeAsk};
+use fs_kernel_types::{CheckedName as _, KindName, ProviderName};
 use fs_rpc::{KindSet, ReadsAt};
-use fs_types::{CheckedName as _, KindName, ProviderName};
 
 /// The module the offers are read from.
 pub(crate) const NEIGHBOUR: &str = "catalog";

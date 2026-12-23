@@ -2,8 +2,8 @@
 //! an absent package, which stands for exactly that set (name, release and source of everything that would be
 //! installed). The install command sends the revision back as `Invocation.expect`.
 
-use fs_interfaces::module::RevisionToken;
 use fs_kernel_catalogs::software::{Offered, PackageName};
+use fs_kernel_interfaces::module::RevisionToken;
 use fs_kernel_signing::Digest;
 use fs_package::{Machine, Reason, Stop};
 

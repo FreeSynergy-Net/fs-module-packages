@@ -3,8 +3,8 @@
 //!
 //! Pattern: black-box test over the pretended machine (`world`).
 
-use fs_interfaces::module::PageQuery;
-use fs_interfaces::object::{Command, Dispatch};
+use fs_kernel_interfaces::module::PageQuery;
+use fs_kernel_interfaces::object::{Command, Dispatch};
 
 use crate::world::{NAME, Other, Want, World};
 use crate::{command, done, ended, failed, job, person, rows, seen, value};

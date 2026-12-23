@@ -4,8 +4,8 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use fs_kernel_types::{BasicValue as _, Language, LanguageChain};
 use fs_package::Reason;
-use fs_types::{BasicValue as _, Language, LanguageChain};
 
 use super::{of_job, reason};
 use crate::jobs::Progress;

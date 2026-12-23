@@ -3,8 +3,8 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use fs_interfaces::object::Dispatch;
 use fs_kernel_catalogs::software::Offers;
+use fs_kernel_interfaces::object::Dispatch;
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Verifier;
 use fs_objects::{OpenOptions, TursoStore};

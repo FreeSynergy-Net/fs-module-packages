@@ -9,19 +9,19 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use fs_interfaces::module::{
+use fs_kernel_catalogs::software::Offers;
+use fs_kernel_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
     ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
-use fs_interfaces::object::{ConditionMaker, Handlers, Registry};
-use fs_kernel_catalogs::software::Offers;
+use fs_kernel_interfaces::object::{ConditionMaker, Handlers, Registry};
+use fs_kernel_module::{CommandKind, declaration, read_commands};
 use fs_kernel_rights::OwnerOnly;
 use fs_kernel_service_kit::forms::FormTable;
 use fs_kernel_service_kit::refusal::refusal_of;
-use fs_module::{CommandKind, declaration, read_commands};
+use fs_kernel_types::{PersonRef, Utc};
 use fs_rpc::Underway;
 use fs_rpc::handled::Parts;
-use fs_types::{PersonRef, Utc};
 
 use crate::desk::Desk;
 use crate::handlers::handlers;

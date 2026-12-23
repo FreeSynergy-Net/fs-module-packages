@@ -20,19 +20,19 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fs_catalog_service::{CatalogCore, door};
-use fs_interfaces::module::{PageQuery, RecordView, Value};
-use fs_interfaces::object::{Dispatch, Router};
 use fs_kernel_catalogs::software::{OfferRef, OfferRefusal, Offers, PackageName};
+use fs_kernel_interfaces::module::{PageQuery, RecordView, Value};
+use fs_kernel_interfaces::object::{Dispatch, Router};
 use fs_kernel_registry::Registry;
 use fs_kernel_service_shell::DoorStart as _;
 use fs_kernel_signing::Verifier;
+use fs_kernel_types::{CheckedName as _, ProviderName};
 use fs_package::{Fetch, Shelf, ShelfLimits};
 use fs_package_service::{
     Desk, DeskParts, PackagesCore, PackagesMaker, PackagesModule, Records, offers_of,
 };
 use fs_rpc::handled::Handled;
 use fs_rpc::{Caller, Guarded, Maker as _, OsUserIsPerson, Start, own_user_id, socket_neighbours};
-use fs_types::{CheckedName as _, ProviderName};
 
 use catalog::{CatalogProcess, File, Me, me, neighbour, store};
 use world::{Check, Machine, NAME, Net, World};
@@ -60,7 +60,7 @@ fn catalog_process() {
         read: std::env::var_os(READ).is_some(),
     };
     let words = words.into_iter().collect();
-    let _ = fs_kernel_service_shell_07::serve(&service, words, &Me, &mut io::stderr());
+    let _ = fs_kernel_service_shell::serve(&service, words, &Me, &mut io::stderr());
 }
 
 /// The read links exactly as the shell makes them for the module of its own, at the socket of this test.
@@ -126,9 +126,8 @@ async fn installed(packages: &dyn Dispatch) -> (String, String) {
 
 /// The offer as a linked program reads it from the same catalog, to compare the socket's with.
 async fn linked_offer(folder: &Path) -> String {
-    let caller = fs_rpc_07::Caller::new(fs_rpc_07::own_user_id().unwrap(), None);
-    let start =
-        fs_rpc_07::Start::new(folder.join("linked"), fs_rpc_07::OsUserIsPerson).with_owner(me());
+    let caller = fs_rpc::Caller::new(fs_rpc::own_user_id().unwrap(), None);
+    let start = fs_rpc::Start::new(folder.join("linked"), fs_rpc::OsUserIsPerson).with_owner(me());
     let records = fs_catalog_service::Records::new(store(&folder.join("l.db")).await);
     let core = CatalogCore::new(records, Arc::new(File), me(), start.underway());
     let catalog = door(core, start.ports().unwrap()).await.unwrap();
@@ -136,9 +135,9 @@ async fn linked_offer(folder: &Path) -> String {
     let mut refresh = world::command_of("CatalogSource", "source.refresh");
     refresh.what.args = vec![Value::new("id", SOURCE)];
     owner.send(refresh).await.unwrap();
-    let readable = fs_rpc_07::Made::readable(&catalog).expect("the catalog publishes");
-    let holder = fs_rpc_07::ProviderName::parse("packages").unwrap();
-    let reads = fs_kernel_rights_07::KindSet::of(PackagesMaker.reads().iter().cloned());
+    let readable = fs_rpc::Made::readable(&catalog).expect("the catalog publishes");
+    let holder = fs_rpc::ProviderName::parse("packages").unwrap();
+    let reads = fs_kernel_rights::KindSet::of(PackagesMaker.reads().iter().cloned());
     let mut router = Router::new();
     router
         .add(Box::new(readable.reader_for(&holder, &reads, &caller)))

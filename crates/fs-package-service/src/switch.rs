@@ -1,8 +1,8 @@
 //! Pattern: Unit of Work - the files of one set go to the system under one name and are switched by ONE commit, or
 //! not at all; a single file goes as it is. The one place that builds `package.install` / `package.update`.
 
-use fs_interfaces::module::{Connection, Context};
-use fs_interfaces::object::{ARG_DIGEST, ARG_TRANSACTION, ARG_VERSION, Command};
+use fs_kernel_interfaces::module::{Connection, Context};
+use fs_kernel_interfaces::object::{ARG_DIGEST, ARG_TRANSACTION, ARG_VERSION, Command};
 use fs_package::{Ready, Reason, Stop};
 
 use crate::actions::Order;

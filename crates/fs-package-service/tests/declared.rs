@@ -1,6 +1,6 @@
 //! Pattern: black-box test of the packed catalog files.
 
-use fs_module::{CommandKind, declaration, read_commands};
+use fs_kernel_module::{CommandKind, declaration, read_commands};
 use fs_package_service::type_registry;
 
 const COMMANDS: &str = include_str!("../../../catalog/commands.json");

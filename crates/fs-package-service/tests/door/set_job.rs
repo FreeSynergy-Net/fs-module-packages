@@ -3,7 +3,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use fs_interfaces::object::Dispatch;
+use fs_kernel_interfaces::object::Dispatch;
 use fs_rpc::OsUserIsPerson;
 
 use crate::harness::connections;
