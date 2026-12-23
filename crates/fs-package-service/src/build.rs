@@ -18,7 +18,7 @@ use fs_types::PersonRef;
 use crate::core::PackagesCore;
 use crate::desk::{Desk, Parts};
 use crate::https::Https;
-use crate::neighbour::offers_of;
+use crate::neighbour::{offer_names_of, offers_of};
 use crate::records::Records;
 use crate::rpm::RpmSystem;
 use crate::system::{fitting, this_host};
@@ -76,7 +76,8 @@ pub async fn build(start: &Start) -> io::Result<Guarded<Handled<PackagesCore>>> 
         offers_of(start.neighbours()),
         owner.clone(),
         start.underway(),
-    );
+    )
+    .with_names(offer_names_of(start.neighbours()));
     let core = Handled::new(parts).map_err(|r| io::Error::other(r.detail()))?;
     Ok(Guarded::new(core, door_ports))
 }

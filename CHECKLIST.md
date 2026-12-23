@@ -105,3 +105,4 @@ Open items for this repo. Done = tick the line in the same commit that does the 
 - [ ] 21.12. the pin of the signing key is a constant here; make it data of the signed package once the catalog carries one (floor: no setting may change it)
 - [ ] 21.12. (program.open, c7) the host launcher: when the installer window gets `launch <path>` for `package.open`, fs-starter-host starts that file detached as the person, no shell, own environment (C6, branch in fs-starter-host); the starter also rechecks the file right before exec or starts it by an opened descriptor (advisor K3), and checks the parent folders if the bin list ever becomes data (K4)
 - [ ] 21.12. the git pins of fs-os-rpm and fs-lib-package-command go to registry versions before the next release (advisor K1)
+- [x] 23.12. Installed page lists packages of the catalog installed outside the installer (read-only, `not-ours`); open: what Update/Remove do for a package without a record (the security view decides)

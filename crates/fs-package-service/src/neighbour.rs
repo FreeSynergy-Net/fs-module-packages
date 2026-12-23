@@ -8,6 +8,7 @@
 use std::rc::Rc;
 use std::sync::LazyLock;
 
+use crate::listing::{ByLinkNames, OfferNames};
 use fs_interfaces::module::{Applied, Page, PageQuery, Refusal};
 use fs_interfaces::object::{Command, Dispatch, Node, Reply, Router, TreeAsk};
 use fs_kernel_catalogs::software::{ByLink, OFFER_KIND, OfferRefusal, Offers};
@@ -28,7 +29,7 @@ pub(crate) fn reads_at() -> Vec<ReadsAt> {
     vec![ReadsAt::new(module, READS.clone())]
 }
 
-struct Neighbours(Rc<Router>);
+pub(crate) struct Neighbours(Rc<Router>);
 
 impl Dispatch for Neighbours {
     fn send(&self, command: Command) -> Reply<'_, Applied> {
@@ -48,6 +49,12 @@ impl Dispatch for Neighbours {
 #[must_use]
 pub fn offers_of(links: Rc<Router>) -> Rc<dyn Offers> {
     Rc::new(ByLink::new(Neighbours(links)))
+}
+
+/// The names of every package the catalog offers behind these links (for the list of what is installed outside).
+#[must_use]
+pub fn offer_names_of(links: Rc<Router>) -> Rc<dyn OfferNames> {
+    Rc::new(ByLinkNames(Neighbours(links)))
 }
 
 /// The word of a way the offer failed: the code of a command's refusal and of the sentence on the page

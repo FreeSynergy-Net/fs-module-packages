@@ -17,17 +17,17 @@ use crate::desk::Desk;
 use crate::handlers::{offered_on, offered_on_absent};
 use crate::job_row;
 use crate::jobs::Stoppable;
+use crate::listing::OfferNames;
 use crate::neighbour;
+use crate::outside;
+use crate::paging::{page, span, window};
 use crate::records::Installed;
 use crate::resolve;
 use crate::shown::{self, listed};
 use crate::system::OsObject;
 use crate::why;
 
-/// The most records of one page.
-const PAGE: usize = 200;
-
-fn view(id: &str, values: Vec<Value>) -> RecordView {
+pub(crate) fn view(id: &str, values: Vec<Value>) -> RecordView {
     let mut view = RecordView::default();
     id.clone_into(&mut view.id);
     view.values = values;
@@ -149,7 +149,7 @@ async fn comes_along(
     Ok((resolve::names(&along), revision))
 }
 
-fn now() -> Utc {
+pub(crate) fn now() -> Utc {
     let since = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
@@ -166,38 +166,6 @@ async fn jobs(desk: &Desk) -> Result<Vec<RecordView>, Refusal> {
         .collect())
 }
 
-/// The part of `all` a query asks for; the cursor is the number of records before it.
-fn window<'a, T>(all: &'a [T], query: &PageQuery) -> Result<(&'a [T], String), Refusal> {
-    let from: usize = if query.cursor.is_empty() {
-        0
-    } else {
-        query
-            .cursor
-            .parse()
-            .map_err(|_| Refusal::from_wire("bad-arguments", 400, "not a cursor", None))?
-    };
-    let most = match usize::try_from(query.limit) {
-        Ok(0) | Err(_) => PAGE,
-        Ok(n) => n.min(PAGE),
-    };
-    let from = from.min(all.len());
-    let to = from.saturating_add(most).min(all.len());
-    let next = if to < all.len() {
-        to.to_string()
-    } else {
-        String::new()
-    };
-    Ok((&all[from..to], next))
-}
-
-fn page(records: Vec<RecordView>, next: String, total: usize) -> Page {
-    let mut page = Page::default();
-    page.records = records;
-    page.next = next;
-    page.total = u64::try_from(total).ok();
-    page
-}
-
 /// Pattern: Strategy - what draws one form.
 pub(crate) trait Drawn: Send + Sync {
     /// The page of this form.
@@ -205,6 +173,7 @@ pub(crate) trait Drawn: Send + Sync {
         &'a self,
         desk: &'a Arc<Desk>,
         offers: &'a dyn Offers,
+        names: &'a dyn OfferNames,
         who: &'a Context,
         query: &'a PageQuery,
     ) -> Reply<'a, Page>;
@@ -220,6 +189,7 @@ impl Drawn for Rows {
         &'a self,
         desk: &'a Arc<Desk>,
         _: &'a dyn Offers,
+        names: &'a dyn OfferNames,
         who: &'a Context,
         query: &'a PageQuery,
     ) -> Reply<'a, Page> {
@@ -232,13 +202,19 @@ impl Drawn for Rows {
                     Ok(page(part.to_vec(), next, all.len()))
                 }
                 "" | "package" => {
-                    let all = desk.records.installed().await?;
-                    let (part, next) = window(&all, query)?;
-                    let mut views = Vec::with_capacity(part.len());
-                    for record in part {
-                        views.push(package_view(desk, who, record).await?);
+                    // The records of this module first, then what the system has outside the installer.
+                    let own = desk.records.installed().await?;
+                    let outside = outside::rows(desk, names, who, &own).await;
+                    let (total, from) = (own.len() + outside.len(), own.len());
+                    let (places, next) = span(total, query)?;
+                    let mut views = Vec::with_capacity(places.len());
+                    for index in places {
+                        match own.get(index) {
+                            Some(record) => views.push(package_view(desk, who, record).await?),
+                            None => views.push(outside[index - from].clone()),
+                        }
                     }
-                    Ok(page(views, next, all.len()))
+                    Ok(page(views, next, total))
                 }
                 _ => Err(Refusal::from_wire(
                     "unknown-scope",
@@ -256,6 +232,7 @@ impl Drawn for One {
         &'a self,
         desk: &'a Arc<Desk>,
         offers: &'a dyn Offers,
+        _: &'a dyn OfferNames,
         who: &'a Context,
         query: &'a PageQuery,
     ) -> Reply<'a, Page> {

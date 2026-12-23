@@ -1,0 +1,103 @@
+//! The packages of the catalog that are on the system although this module did not put them there.
+//!
+//! Pattern: Adapter (what the system answers for an offered name, as the row of the list). Read-only: one question
+//! `package.state` per offered name, under the person who asks, never a command that changes the system, never root.
+//! Without a catalog, or without a system, the part is empty and the page shows the records of the module alone.
+
+use std::sync::Arc;
+
+use fs_interfaces::module::{Context, RecordView, Value};
+use fs_interfaces::object::Presence;
+use fs_kernel_catalogs::software::PackageName;
+
+use crate::desk::Desk;
+use crate::handlers::offered_on;
+use crate::listing::{Listed, OfferNames};
+use crate::pages::{now, view};
+use crate::records::Installed;
+use crate::system::OsObject;
+
+/// What the system says of each of `asked`, in one blocking step. Blocking.
+fn present(on: &dyn OsObject, asked: Vec<Listed>, who: &Context) -> Vec<(Listed, Presence)> {
+    let at = now();
+    asked
+        .into_iter()
+        .map(|one| {
+            let says = Desk::presence(on, &one.package, who, at);
+            (one, says)
+        })
+        .collect()
+}
+
+/// The row of a package the system has and this module has no record of.
+fn row(one: &Listed, version: &str, system: &str, says: &Presence) -> RecordView {
+    let mut row = view(
+        one.package.as_str(),
+        vec![
+            Value::new("label", one.package.as_str()),
+            Value::new("version", version),
+            Value::new("state", "not-ours"),
+            Value::new("system", system),
+            Value::new("source", &one.source.0),
+        ],
+    );
+    row.may = offered_on(says);
+    row
+}
+
+/// The rows of the offered packages the system has and `own` does not hold, in the order of the catalog.
+pub(crate) async fn rows(
+    desk: &Arc<Desk>,
+    names: &dyn OfferNames,
+    who: &Context,
+    own: &[Installed],
+) -> Vec<RecordView> {
+    let Ok(on) = desk.preferred() else {
+        return Vec::new();
+    };
+    let ours: Vec<PackageName> = own.iter().map(|record| record.name.clone()).collect();
+    of(on, names, who, &ours).await
+}
+
+/// The same over one OS object and the names of the records of the module.
+pub(crate) async fn of(
+    on: Arc<dyn OsObject>,
+    names: &dyn OfferNames,
+    who: &Context,
+    ours: &[PackageName],
+) -> Vec<RecordView> {
+    let offered = match names.names().await {
+        Ok(offered) => offered,
+        Err(why) => {
+            tracing::info!(
+                ?why,
+                "the catalog names no packages: the list shows the records of this module only"
+            );
+            return Vec::new();
+        }
+    };
+    let asked: Vec<Listed> = offered
+        .into_iter()
+        .filter(|one| !ours.contains(&one.package))
+        .collect();
+    let (who, key, backend) = (who.clone(), on.key().to_owned(), on);
+    let answered =
+        tokio::task::spawn_blocking(move || present(backend.as_ref(), asked, &who)).await;
+    let Ok(answered) = answered else {
+        tracing::info!(
+            "the question to the system did not finish: the list shows the records of this module only"
+        );
+        return Vec::new();
+    };
+    answered
+        .iter()
+        .filter_map(|(one, says)| match says {
+            Presence::Present(version) => Some(row(one, version.as_str(), &key, says)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[path = "outside_tests.rs"]
+mod tests;

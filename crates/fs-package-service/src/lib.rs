@@ -22,13 +22,16 @@ mod handlers;
 mod https;
 mod job_row;
 mod jobs;
+mod listing;
 #[cfg(feature = "maker")]
 mod maker;
 mod needs;
 mod neighbour;
 mod open;
 mod order;
+mod outside;
 mod pages;
+mod paging;
 mod placing;
 mod records;
 mod removal;
@@ -46,9 +49,10 @@ pub use build::build;
 pub use core::PackagesCore;
 pub use desk::{Desk, Parts as DeskParts};
 pub use https::Https;
+pub use listing::{Listed, NamesReply, NoNames, OfferNames};
 #[cfg(feature = "maker")]
 pub use maker::{PackagesMaker, maker};
-pub use neighbour::offers_of;
+pub use neighbour::{offer_names_of, offers_of};
 pub use records::Records;
 pub use rpm::RpmSystem;
 pub use start::PackagesModule;

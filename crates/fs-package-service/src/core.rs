@@ -25,6 +25,7 @@ use fs_types::{PersonRef, Utc};
 
 use crate::desk::Desk;
 use crate::handlers::handlers;
+use crate::listing::{NoNames, OfferNames};
 use crate::pages::Drawn;
 
 /// The declaration file of the module.
@@ -42,6 +43,7 @@ pub struct Unit {
 pub struct PackagesCore {
     desk: Arc<Desk>,
     offers: Rc<dyn Offers>,
+    names: Rc<dyn OfferNames>,
     rules: OwnerOnly,
     declared: Declaration,
     commands: Handlers<Unit>,
@@ -66,12 +68,23 @@ impl PackagesCore {
         Self {
             desk,
             offers,
+            names: Rc::new(NoNames),
             rules: OwnerOnly::new(owner),
             declared: declaration(&commands).expect("the embedded commands.json is complete"),
             commands: handlers(),
             forms: crate::pages::forms(),
             underway,
         }
+    }
+}
+
+impl PackagesCore {
+    /// The same module that also lists the packages of the catalog it finds on the system outside this module (the
+    /// names of every offer). Without it the installed list shows the records of the module alone.
+    #[must_use]
+    pub fn with_names(mut self, names: Rc<dyn OfferNames>) -> Self {
+        self.names = names;
+        self
     }
 }
 
@@ -100,7 +113,13 @@ impl ModuleRead for PackagesCore {
     async fn page(&self, cx: &Context, query: PageQuery) -> Result<Page, Refusal> {
         let drawn = self.forms.served(&query.form).map_err(|p| refusal_of(&p))?;
         drawn
-            .page(&self.desk, self.offers.as_ref(), cx, &query)
+            .page(
+                &self.desk,
+                self.offers.as_ref(),
+                self.names.as_ref(),
+                cx,
+                &query,
+            )
             .await
     }
 

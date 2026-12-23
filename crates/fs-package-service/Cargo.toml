@@ -45,6 +45,7 @@ fs-components-words = { git = "https://github.com/FreeSynergy-Net/fs-kernel-comp
 os-release = "0.1"
 serde_json = "1"
 tokio = { version = "1", features = ["rt", "sync", "time"] }
+tracing = "0.1"
 # The https fetch (the engine of fs-packages used it).
 ureq = "3"
 
