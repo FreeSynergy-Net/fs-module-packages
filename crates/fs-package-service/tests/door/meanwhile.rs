@@ -38,7 +38,13 @@ fn what_appeared_during_the_download_is_not_installed_over() {
             let link = link.as_ref();
             let ended = job(link, "package.install").await.unwrap();
             assert_eq!(ended, failed(why));
-            assert!(rows(link, "package").await.is_empty(), "never claimed");
+            // never claimed: the system has it, the list says so as not ours
+            let listed = rows(link, "package").await;
+            assert!(
+                listed
+                    .iter()
+                    .all(|r| crate::value(r, "state") == "not-ours")
+            );
         });
         assert!(world.get().changes.is_empty());
     }

@@ -137,14 +137,11 @@ async fn offered_and_present_without_a_record_are_listed_as_not_ours() {
 }
 
 #[tokio::test]
-async fn the_commands_offered_are_those_of_a_present_package() {
+async fn a_row_without_a_record_offers_open_only_and_says_why_not_update() {
     let system = system(&[("fs-beta", "1.2.0")]);
     let rows = of(system, &Catalog(Some(OFFERED.to_vec())), &who(), &[]).await;
-    let mut want = crate::handlers::offered_on(&Presence::present("1.2.0"));
-    want.sort();
-    let mut have = rows[0].may.clone();
-    have.sort();
-    assert_eq!(have, want);
+    assert_eq!(rows[0].may, ["package.open"]);
+    assert!(rows[0].values.iter().any(|v| v.path == "reason"));
 }
 
 #[tokio::test]

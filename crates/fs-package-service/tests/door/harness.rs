@@ -57,7 +57,11 @@ pub fn connections(
         })
         .unwrap();
         let start = Start::new(dir.path().join("data"), actor).with_owner(me());
-        let core = Handled::new(PackagesCore::new(desk, offers, me(), start.underway())).unwrap();
+        let core = Handled::new(
+            PackagesCore::new(desk, offers, me(), start.underway())
+                .with_names(Rc::new(world.clone())),
+        )
+        .unwrap();
         let door = Guarded::new(core, start.ports().unwrap());
         let caller = Caller::new(own_user_id().unwrap(), None);
         let connect = || -> Box<dyn Dispatch> {

@@ -7,15 +7,20 @@
 use std::sync::Arc;
 
 use fs_interfaces::module::{Context, RecordView, Value};
-use fs_interfaces::object::Presence;
+use fs_interfaces::object::{Keyed as _, Presence};
 use fs_kernel_catalogs::software::PackageName;
+use fs_package::Reason;
 
 use crate::desk::Desk;
-use crate::handlers::offered_on;
 use crate::listing::{Listed, OfferNames};
+use crate::open::Open;
 use crate::pages::{now, view};
 use crate::records::Installed;
 use crate::system::OsObject;
+use crate::why;
+
+/// The most offered names asked about in one go; more is refused (nothing is listed), never cut.
+const MOST_ASKED: usize = 200;
 
 /// What the system says of each of `asked`, in one blocking step. Blocking.
 fn present(on: &dyn OsObject, asked: Vec<Listed>, who: &Context) -> Vec<(Listed, Presence)> {
@@ -30,7 +35,7 @@ fn present(on: &dyn OsObject, asked: Vec<Listed>, who: &Context) -> Vec<(Listed,
 }
 
 /// The row of a package the system has and this module has no record of.
-fn row(one: &Listed, version: &str, system: &str, says: &Presence) -> RecordView {
+fn row(one: &Listed, version: &str, system: &str) -> RecordView {
     let mut row = view(
         one.package.as_str(),
         vec![
@@ -41,7 +46,14 @@ fn row(one: &Listed, version: &str, system: &str, says: &Presence) -> RecordView
             Value::new("source", &one.source.0),
         ],
     );
-    row.may = offered_on(says);
+    // What the command does, and nothing more: Open works for a package of the catalog the system has (see `open.rs`);
+    // Remove never does without a record; Update would need the origin of the installed file, which the system objects
+    // cannot tell yet, so it is greyed with its reason (unknown counts as another source: fail closed).
+    row.may = vec![Open.key().to_owned()];
+    row.values.push(why::reason(
+        &Reason::new("other-source"),
+        one.package.as_str(),
+    ));
     row
 }
 
@@ -80,6 +92,13 @@ pub(crate) async fn of(
         .into_iter()
         .filter(|one| !ours.contains(&one.package))
         .collect();
+    if asked.len() > MOST_ASKED {
+        tracing::info!(
+            names = asked.len(),
+            "too many offered names to ask the system about: the list shows the records of this module only"
+        );
+        return Vec::new();
+    }
     let (who, key, backend) = (who.clone(), on.key().to_owned(), on);
     let answered =
         tokio::task::spawn_blocking(move || present(backend.as_ref(), asked, &who)).await;
@@ -92,7 +111,7 @@ pub(crate) async fn of(
     answered
         .iter()
         .filter_map(|(one, says)| match says {
-            Presence::Present(version) => Some(row(one, version.as_str(), &key, says)),
+            Presence::Present(version) => Some(row(one, version.as_str(), &key)),
             _ => None,
         })
         .collect()

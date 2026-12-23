@@ -8,6 +8,7 @@ use fs_kernel_catalogs::software::{
 };
 use fs_kernel_catalogs::{Line, Seen, SourceId};
 use fs_kernel_signing::{Digest, SignatureKind};
+use fs_package_service::{Listed, NamesReply, OfferNames};
 
 impl Offers for World {
     fn offer<'a>(&'a self, asked: &'a OfferRef) -> OfferReply<'a> {
@@ -83,5 +84,22 @@ impl Offers for World {
         let from = Provenance::new(source, accepted, vouched);
         let offered = Offered::new(offer, OrderKey::new("appstream").unwrap(), from);
         Box::pin(std::future::ready(Ok(offered)))
+    }
+}
+
+/// The names of the pretended catalog: the program and the entries beside it, all from one source.
+impl OfferNames for World {
+    fn names(&self) -> NamesReply<'_> {
+        let state = self.get();
+        let mut all = vec![NAME.to_owned()];
+        all.extend(state.others.keys().map(|k| (*k).to_owned()));
+        let listed = all
+            .iter()
+            .map(|name| Listed {
+                package: fs_kernel_catalogs::software::PackageName::new(name).unwrap(),
+                source: SourceId("reference".to_owned()),
+            })
+            .collect();
+        Box::pin(std::future::ready(Ok(listed)))
     }
 }

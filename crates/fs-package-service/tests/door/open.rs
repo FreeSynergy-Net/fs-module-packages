@@ -54,3 +54,37 @@ fn an_answer_that_is_no_clean_absolute_path_is_never_passed_on() {
         }
     });
 }
+
+/// The list says only what the command does: a row of a package the system has outside this module offers Open and
+/// nothing else, and Open, Update and Remove answer as the row says; a row of an own record offers what works.
+#[test]
+fn a_row_offers_exactly_what_its_commands_do() {
+    let world = World::new("1.0.0");
+    person(&world, async |link| {
+        let link = link.as_ref();
+        let all = ["package.update", "package.uninstall", "package.open"];
+        world.get().installed.insert(NAME.into(), "1.0.0".into());
+        world.get().launch = Some("launch /usr/bin/fs-tool");
+        let theirs = crate::rows(link, "package").await.remove(0);
+        assert_eq!(crate::value(&theirs, "state"), "not-ours");
+        assert_eq!(theirs.may, ["package.open"]);
+        assert!(
+            !crate::value(&theirs, "reason").is_empty()
+                || theirs.values.iter().any(|v| v.path == "why")
+        );
+        for key in all {
+            let said = link.send(command(key, NAME)).await;
+            assert_eq!(said.is_ok(), theirs.may.iter().any(|m| m == key), "{key}");
+        }
+        // a package this module installed: every command of its row is not refused for want of a record
+        world.get().installed.clear();
+        assert_eq!(job(link, "package.install").await.unwrap(), done());
+        let own = crate::rows(link, "package").await.remove(0);
+        assert_eq!(crate::value(&own, "state"), "installed");
+        for key in ["package.open", "package.update", "package.uninstall"] {
+            assert!(own.may.iter().any(|m| m == key), "{key}");
+        }
+        let said = link.send(command("package.open", NAME)).await;
+        assert!(said.is_ok());
+    });
+}

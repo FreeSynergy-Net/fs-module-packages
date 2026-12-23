@@ -75,6 +75,7 @@ packages.why.already-installed = This package is already installed.
 packages.why.not-installed-on-system = This package is not installed on this computer, so there is nothing to change.
 packages.why.installed-but-not-recorded = The package was installed, but it could not be written down. Look again at the list.
 packages.why.removed-but-still-recorded = The package was removed, but the list still names it. Look again at the list.
+packages.why.other-source = This package is installed from another source than the FreeSynergy catalog, so it is not updated here.
 packages.why.running = This program is running. Close it first, then try again.
 packages.why.running-unknown = It cannot be told whether this program is running, so it is not changed. Close it, then try again.
 packages.why.requires-unknown = What this package needs cannot be read, so nothing was changed.
