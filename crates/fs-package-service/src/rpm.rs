@@ -64,6 +64,10 @@ impl OsObject for RpmSystem {
     fn requirements(&self) -> Option<&dyn Requirements> {
         Some(&self.0)
     }
+
+    fn channel_signer(&self) -> Option<fs_lib_package_command::Fingerprint> {
+        fs_lib_package_command::Fingerprint::parse(SIGNING_KEY)
+    }
 }
 
 #[cfg(test)]

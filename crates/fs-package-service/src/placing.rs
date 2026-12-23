@@ -10,6 +10,7 @@ use fs_kernel_interfaces::object::Presence;
 use fs_package::{Machine, Ready, Reason, Ruling, Stop};
 
 use crate::actions::{Order, offer, refused};
+use crate::adopt;
 use crate::desk::{Desk, blocking, reason};
 use crate::jobs::Job;
 use crate::records::Installed;
@@ -104,6 +105,9 @@ pub(crate) struct Placing {
     pub(crate) key: &'static str,
     pub(crate) activity: &'static str,
     pub(crate) before: Before,
+    /// An update of a package without a record: the record is written only after the verified install, and right before the
+    /// switch the system must still prove our channel and name the key that verified the file.
+    pub(crate) adopting: bool,
     /// What the record of the asked package says it came with (an update keeps it).
     pub(crate) came_with: Option<PackageName>,
 }
@@ -192,6 +196,11 @@ pub(crate) async fn put(
         }
         // After every check of signature and hash (a `Ready` exists only then), before the person is asked for root.
         at.desk.needs_met(to.on.as_ref(), &set)?;
+        if to.adopting {
+            for ready in set.iter().filter(|r| *r.package() == at.package) {
+                adopt::still_proven(to.on.as_ref(), &at, ready.signer())?;
+            }
+        }
         for ready in &set {
             let about = at.about(ready.package().clone());
             (to.before)(&about, to.on.as_ref(), &to.machine, ready.version())?;

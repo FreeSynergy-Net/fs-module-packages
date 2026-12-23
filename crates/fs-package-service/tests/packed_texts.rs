@@ -88,6 +88,7 @@ fn every_declared_word_is_said_in_both_languages() {
     }
     // a refusal with a sentence of its own, never the general one
     words.insert("packages.why.signature-purpose".to_owned());
+    words.insert("packages.why.adopts".to_owned());
     for way in [
         "offer-unreachable",
         "not-read",

@@ -22,6 +22,12 @@ pub trait OsObject: Keyed + Send + Sync {
     fn requirements(&self) -> Option<&dyn Requirements> {
         None
     }
+
+    /// The key this object's channel is signed with: an installed file whose signature names it came from our channel.
+    /// `None` (the default): nothing is proven, so no package without a record is ever updated here (fail closed).
+    fn channel_signer(&self) -> Option<fs_lib_package_command::Fingerprint> {
+        None
+    }
 }
 
 /// The objects of `all` whose backend works on `host`.

@@ -76,6 +76,7 @@ packages.why.not-installed-on-system = Dieses Paket ist auf diesem Rechner nicht
 packages.why.installed-but-not-recorded = Das Paket wurde installiert, aber nicht notiert. Bitte die Liste noch einmal ansehen.
 packages.why.removed-but-still-recorded = Das Paket wurde entfernt, aber die Liste nennt es noch. Bitte die Liste noch einmal ansehen.
 packages.why.other-source = Dieses Paket stammt aus einer anderen Quelle als dem FreeSynergy-Katalog, deshalb wird es hier nicht aktualisiert.
+packages.why.adopts = Dieses Paket wurde außerhalb des Installers installiert. Nach diesem Update verwaltet es der Installer.
 packages.why.running = Dieses Programm läuft. Bitte zuerst schließen, dann erneut versuchen.
 packages.why.running-unknown = Es lässt sich nicht sagen, ob dieses Programm läuft, deshalb wird es nicht geändert. Bitte schließen und erneut versuchen.
 packages.why.requires-unknown = Was dieses Paket braucht, lässt sich nicht lesen, deshalb wurde nichts geändert.

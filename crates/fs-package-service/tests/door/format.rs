@@ -2,7 +2,7 @@
 
 use fs_kernel_catalogs::software::{PackageName, Version};
 use fs_kernel_interfaces::module::Refusal;
-use fs_lib_package_command::{Prepared, State, SystemFormat, Together};
+use fs_lib_package_command::{Origin, Prepared, State, SystemFormat, Together};
 
 use super::World;
 
@@ -68,6 +68,10 @@ impl SystemFormat for Format {
     ) -> Result<Box<dyn Prepared + 'a>, Refusal> {
         let text = String::from_utf8(bytes.to_vec()).unwrap();
         Ok(Box::new(File(self.0.clone(), text)))
+    }
+
+    fn origin(&self, _: &PackageName) -> Result<Origin, Refusal> {
+        Ok(Origin::from_reply(self.0.get().origin))
     }
 
     fn remove(&self, name: &PackageName) -> Result<(), Refusal> {

@@ -5,11 +5,12 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the refusal type of the contract
 #![allow(clippy::assert_is_empty)] // newer lint; the plain form says what is meant
 
+mod adopt;
 mod harness;
 mod meanwhile;
 mod needs;
 mod open;
-mod replay;
+pub mod replay;
 mod set;
 mod set_job;
 mod set_needs;

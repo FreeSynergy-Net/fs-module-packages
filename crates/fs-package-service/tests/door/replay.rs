@@ -71,7 +71,7 @@ fn a_row_says_what_is_offered_on_it() {
 }
 
 /// The one-package form for a name this module has no record of (never a 404, never an empty page).
-async fn one(
+pub(crate) async fn one(
     link: &dyn fs_kernel_interfaces::object::Dispatch,
     name: &str,
 ) -> fs_kernel_interfaces::module::RecordView {

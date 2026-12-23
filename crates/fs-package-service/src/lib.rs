@@ -14,6 +14,7 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
 mod actions;
+mod adopt;
 mod build;
 mod catalog;
 mod core;

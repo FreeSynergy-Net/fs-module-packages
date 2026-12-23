@@ -19,7 +19,12 @@ use crate::system::OsObject;
 /// A system with these packages (name, version); every other name is absent. Counts the commands it ran.
 struct System {
     has: BTreeMap<&'static str, &'static str>,
+    /// What `package.origin` answers by name (the wire words); a name not here answers `unknown`.
+    origins: BTreeMap<&'static str, &'static str>,
+    /// The key the channel of this system is signed with.
+    channel: Option<&'static str>,
     asked: AtomicUsize,
+    origin_asked: AtomicUsize,
     other_commands: AtomicUsize,
 }
 
@@ -35,7 +40,7 @@ impl OsBackend for System {
     }
 
     fn serves(&self, key: &str) -> bool {
-        key == "package.state"
+        key == "package.state" || key == "package.origin"
     }
 
     fn run<'a>(&'a self, sent: &'a Stamped) -> Reply<'a, Applied> {
@@ -48,6 +53,10 @@ impl OsBackend for System {
                 Some(version) => Presence::present(version).reply(),
                 None => Presence::Absent.reply(),
             };
+        } else if what.command == "package.origin" {
+            self.origin_asked.fetch_add(1, Ordering::Relaxed);
+            let name = what.record.clone().unwrap_or_default();
+            answer.text = (*self.origins.get(name.as_str()).unwrap_or(&"unknown")).to_owned();
         } else {
             self.other_commands.fetch_add(1, Ordering::Relaxed);
         }
@@ -63,12 +72,20 @@ impl OsObject for System {
     fn targets(&self) -> Vec<TargetId> {
         Vec::new()
     }
+
+    fn channel_signer(&self) -> Option<fs_lib_package_command::Fingerprint> {
+        self.channel
+            .and_then(fs_lib_package_command::Fingerprint::parse)
+    }
 }
 
 fn system(has: &[(&'static str, &'static str)]) -> Arc<System> {
     Arc::new(System {
         has: has.iter().copied().collect(),
+        origins: BTreeMap::new(),
+        channel: Some(CHANNEL),
         asked: AtomicUsize::new(0),
+        origin_asked: AtomicUsize::new(0),
         other_commands: AtomicUsize::new(0),
     })
 }
@@ -111,6 +128,8 @@ fn names(all: &[&str]) -> Vec<PackageName> {
     all.iter().map(|n| PackageName::new(n).unwrap()).collect()
 }
 
+/// The key of our channel (40 hex digits); its key id is the last 16.
+const CHANNEL: &str = "0123456789abcdef0123456789abcdef01234567";
 const OFFERED: [&str; 4] = ["fs-alpha", "fs-beta", "fs-gamma", "fs-delta"];
 
 #[tokio::test]
@@ -181,3 +200,6 @@ async fn absent_packages_are_not_listed() {
     let rows = of(system(&[]), &Catalog(Some(OFFERED.to_vec())), &who(), &[]).await;
     assert_eq!(rows.len(), 0);
 }
+
+#[path = "outside_origin_tests.rs"]
+mod origin;

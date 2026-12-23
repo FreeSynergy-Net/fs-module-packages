@@ -9,7 +9,6 @@ use std::time::Duration;
 
 use fs_kernel_catalogs::software::TargetId;
 use fs_kernel_interfaces::module::Applied;
-use fs_kernel_interfaces::object::{CheckedName as _, Command, CommandKey, KindName};
 use fs_kernel_interfaces::object::{Host, Keyed, OsBackend, Reply, Stamped};
 use fs_kernel_signing::{
     Digest, Fingerprint, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest,
@@ -75,6 +74,10 @@ pub struct Facts {
     /// The first note waits until the test lets it go.
     pub hold_note: bool,
     pub noted: bool,
+    /// The answer of `package.origin` in the words of the wire (`known key:...`); empty: unknown.
+    pub origin: &'static str,
+    /// The origin the system says from the next download on.
+    pub origin_meanwhile: Option<&'static str>,
     /// How each `package.commit` ended: "done" or the refusal's detail.
     pub commits: Vec<String>,
 }
@@ -122,6 +125,9 @@ impl Fetch for Net {
             }
             if state.unknown_meanwhile {
                 state.unknown = true;
+            }
+            if let Some(origin) = state.origin_meanwhile {
+                state.origin = origin;
             }
             if let Some(version) = state.installed_meanwhile {
                 state.installed.insert(NAME.into(), version.into());
@@ -180,6 +186,8 @@ impl Verifier for Check {
 mod entries;
 #[path = "format.rs"]
 mod format;
+#[path = "kinds.rs"]
+mod kinds;
 #[path = "needs_fake.rs"]
 mod needs_fake;
 #[path = "offers.rs"]
@@ -187,6 +195,7 @@ mod offers;
 
 pub use entries::{Other, Want};
 use format::Format;
+pub use kinds::{command_of, kind_of};
 
 pub struct Machine {
     pub world: World,
@@ -274,23 +283,9 @@ impl OsObject for Machine {
     fn requirements(&self) -> Option<&dyn fs_os_rpm::Requirements> {
         Some(self)
     }
-}
 
-/// The command `key` for the object of `kind` named nowhere yet.
-pub fn command_of(kind: &str, key: &str) -> Command {
-    Command::new(
-        KindName::parse(kind).expect("a kind"),
-        "Update",
-        &CommandKey::parse(key).expect("a command key"),
-    )
-}
-
-/// The kind the rows of `scope` are.
-pub fn kind_of(scope: &str) -> KindName {
-    let kind = if scope == "job" {
-        "PackageJob"
-    } else {
-        "Package"
-    };
-    KindName::parse(kind).expect("a kind")
+    /// The key of the channel: the one the pretended signature check names (`Check`).
+    fn channel_signer(&self) -> Option<fs_lib_package_command::Fingerprint> {
+        fs_lib_package_command::Fingerprint::parse(&"7e57".repeat(10))
+    }
 }

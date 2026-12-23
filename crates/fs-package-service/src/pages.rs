@@ -15,6 +15,7 @@ use fs_kernel_types::Utc;
 use fs_package::{Machine, Reason, Stop};
 
 use crate::actions::Order;
+use crate::adopt;
 use crate::desk::Desk;
 use crate::handlers::{offered_on, offered_on_absent};
 use crate::job_row;
@@ -106,6 +107,14 @@ async fn missing_view(
         ],
     );
     row.may = offered_on_absent(&now);
+    if let (Presence::Present(_), Ok(on)) = (&now, desk.preferred()) {
+        // The same proof as the list: Update only for a package the system proves is ours (no adoption without it).
+        let (asked, sender, at) = (name.clone(), who.clone(), self::now());
+        let proof =
+            move || adopt::ours(on.as_ref(), &Desk::origin(on.as_ref(), &asked, &sender, at));
+        let ours = tokio::task::spawn_blocking(proof).await.unwrap_or(false);
+        outside::adopting(&mut row, name.as_str(), ours);
+    }
     // Before the person says yes, the page names everything that comes along, and the revision of the row stands for
     // that set. When it cannot be worked out, the page says why and offers no install: silence would read as "nothing
     // comes along".

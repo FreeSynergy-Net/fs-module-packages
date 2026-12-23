@@ -99,6 +99,13 @@ pub(crate) fn reason(why: &Reason, package: &str) -> Value {
     value_of(why.code(), why.args(), package)
 }
 
+/// The value `note` of a row: a sentence beside the commands it offers (what the person says yes to), in every language.
+pub(crate) fn note(what: &Reason, package: &str) -> Value {
+    let mut value = value_of(what.code(), what.args(), package);
+    "note".clone_into(&mut value.path);
+    value
+}
+
 /// The value `why` of a job (beside its `reason`, the code a program can act on): the sentence of its failure or its
 /// cancel; empty while it runs or when it is done.
 pub(crate) fn of_job(progress: &Progress, package: &str) -> Value {

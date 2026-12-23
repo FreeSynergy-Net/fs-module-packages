@@ -9,6 +9,7 @@ use fs_kernel_interfaces::object::Presence;
 use fs_kernel_types::Utc;
 use fs_package::{Floor, Machine, Reason, Stop};
 
+use crate::adopt;
 use crate::desk::{Desk, reason};
 use crate::jobs::{Job, Stoppable, said};
 use crate::neighbour::no_offer;
@@ -187,6 +188,7 @@ impl Action for Install {
                 key: self.key(),
                 activity: "Create",
                 before: still_absent,
+                adopting: false,
                 came_with: None,
             };
             put(order, offers, job, first, along, to).await
@@ -197,14 +199,28 @@ impl Action for Install {
 /// `package.update`: only to a newer version, from the source and on the system that has it, while it does not run.
 pub(crate) struct Update;
 
-/// The offer of the source the package came from, and the machine with what is installed as its floor.
+/// What an update starts from: the record of the module and its system, or - for a package without a record - the system
+/// that PROVES the package came from our channel (`adopt.rs`); nothing else is ever updated.
+async fn basis(order: &Order) -> Result<(Option<Installed>, Arc<dyn OsObject>), Refusal> {
+    if order.desk.records.of(&order.package).await?.is_none() {
+        return Ok((None, adopt::adoptable(order).await?));
+    }
+    let (record, on) = own(order).await?;
+    Ok((Some(record), on))
+}
+
+/// The offer of the source the package came from (any source for a package without a record), and the machine with what
+/// is installed as its floor.
 async fn newer(
     order: &Order,
     offers: &dyn Offers,
-    record: &Installed,
+    record: Option<&Installed>,
     on: Arc<dyn OsObject>,
 ) -> Result<(Offered, Machine), Stop> {
-    let asked = OfferRef::from_source(record.source.clone(), order.package.clone());
+    let asked = record.map_or_else(
+        || OfferRef::any_source(order.package.clone()),
+        |r| OfferRef::from_source(r.source.clone(), order.package.clone()),
+    );
     let found = offer(offers, &asked)
         .await
         .map_err(|r| reason("catalog", &r))?;
@@ -234,9 +250,9 @@ impl Action for Update {
         offers: &'a dyn Offers,
     ) -> Later<'a, Result<(), Refusal>> {
         Box::pin(async move {
-            let (record, on) = own(order).await?;
+            let (record, on) = basis(order).await?;
             quiet(order, on.clone()).await.map_err(|s| refused(&s))?;
-            let found = newer(order, offers, &record, on).await;
+            let found = newer(order, offers, record.as_ref(), on).await;
             found.map(|_| ()).map_err(|s| refused(&s))
         })
     }
@@ -248,8 +264,8 @@ impl Action for Update {
         job: &'a mut Job,
     ) -> Later<'a, Result<(), Stop>> {
         Box::pin(async move {
-            let (record, on) = own(order).await.map_err(|r| reason("refused", &r))?;
-            let (first, machine) = newer(order, offers, &record, on.clone()).await?;
+            let (record, on) = basis(order).await.map_err(|r| reason("refused", &r))?;
+            let (first, machine) = newer(order, offers, record.as_ref(), on.clone()).await?;
             job.from = Some(first.provenance().clone());
             let to = Placing {
                 machine,
@@ -257,7 +273,9 @@ impl Action for Update {
                 key: self.key(),
                 activity: "Update",
                 before: still_older,
-                came_with: record.came_with,
+                // no record: the package is adopted, and only after the system proved our channel again right before the switch
+                adopting: record.is_none(),
+                came_with: record.and_then(|r| r.came_with),
             };
             put(order, offers, job, first, Vec::new(), to).await
         })
