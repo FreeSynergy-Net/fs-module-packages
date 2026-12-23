@@ -4,6 +4,11 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## Unreleased
 
+- Added: every package row of a record of this module carries `source`, the source its record names.
+- Changed (behaviour): the rows of packages installed outside this module (`not-ours`) have NO `source` field (it holds only a proven origin, and none is proven yet); the source of the catalog's offer is the new field `offered-by` (it was `source` before), shown and never meant for filtering.
+- Not declared in `catalog/forms.json` yet: `source` and `offered-by` (card).
+- AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.4.3
 
 Working version, only lightly tested, may change. The Installed page shows the programs that are installed outside the installer (Changed (behaviour)).

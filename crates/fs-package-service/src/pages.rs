@@ -69,6 +69,8 @@ async fn package_view(
             Value::new("version", version),
             Value::new("state", state),
             Value::new("system", &record.backend),
+            // Where the record says the file came from.
+            Value::new("source", &record.source.0),
         ],
     );
     row.may = offered_on(&now);

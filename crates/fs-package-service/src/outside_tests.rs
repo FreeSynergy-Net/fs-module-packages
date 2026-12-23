@@ -127,7 +127,11 @@ async fn offered_and_present_without_a_record_are_listed_as_not_ours() {
     assert_eq!(labels, ["fs-beta", "fs-delta"]);
     assert_eq!(value(&rows[0], "state"), "not-ours");
     assert_eq!(value(&rows[0], "version"), "1.2.0");
-    assert_eq!(value(&rows[0], "source"), "reference");
+    assert!(
+        rows[0].values.iter().all(|v| v.path != "source"),
+        "a not-ours row has no proven origin: no `source`"
+    );
+    assert_eq!(value(&rows[0], "offered-by"), "reference");
     assert_eq!(value(&rows[0], "system"), "rpm");
     assert_eq!(
         system.other_commands.load(Ordering::Relaxed),

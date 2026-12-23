@@ -43,7 +43,9 @@ fn row(one: &Listed, version: &str, system: &str) -> RecordView {
             Value::new("version", version),
             Value::new("state", "not-ours"),
             Value::new("system", system),
-            Value::new("source", &one.source.0),
+            // No `source`: that field holds only the PROVEN origin of the installed file, and none is proven yet. The
+            // catalog's offer is only said, as `offered-by`.
+            Value::new("offered-by", &one.source.0),
         ],
     );
     // What the command does, and nothing more: Open works for a package of the catalog the system has (see `open.rs`);

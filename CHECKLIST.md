@@ -2,6 +2,8 @@
 
 Open items for this repo. Done = tick the line in the same commit that does the work.
 
+- [ ] declare the fields `source` and `offered-by` in `catalog/forms.json` (rows of Package) when the installer layout shows them (23.12.2026)
+- [ ] `source` of a not-ours row stays absent until `package.origin` is Known with the signer of a source; then fill it from the proven origin (23.12.2026)
 - [x] 22.12. Update stayed greyed: the service registered rows@1.0.0 while catalog/forms.json declares rows@1.1.0 (404 unknown-form, no rows) · registered rows@1.1.0; a test compares forms.json with forms() (PK-042)
 - [ ] 22.12. A fresh profile has no default catalog source: "Read offers now" asks for a "Kurzname" · a default source as data in fs-module-catalog (side card of PK-042, not built)
 - [ ] 21.12. Announced kinds list as data · the list of announced kinds (server, icon-theme) is a constructor argument, not catalog data; the catalog file cannot yet carry it

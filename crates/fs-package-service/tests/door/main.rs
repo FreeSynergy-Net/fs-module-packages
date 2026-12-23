@@ -14,6 +14,7 @@ mod set;
 mod set_job;
 mod set_needs;
 mod shown;
+mod source_field;
 mod world;
 
 use std::rc::Rc;
