@@ -2,6 +2,11 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.6.1
+
+- Fixed: the Installed page and the whole install group were missing on a machine with the person module because packages 0.6.0 never got its owner: the shell asked person for the form `me`, which person serves as `me@1.0.0` (answer 404 `form-source-unknown-form`, then `owner-unreachable 503`). Moved to fs-kernel-service-shell 0.16.1, which asks for `me@1.0.0`. Proven in a clean container with the channel person 0.8.0 and with person 0.9.0: packages answers its heartbeat and reads its rows form. Written with the help of Claude Sonnet 5.5 (Anthropic).
+- Needs the starter 0.15.8 or newer: since fs-rpc 0.16.0 the beat file of a Unix socket is `<module>.sock.beat` (before `<module>.beat`), and a starter 0.15.7 or older does not see a heartbeat of a service on this family (this showed as `cause=heartbeat`). Written with the help of Claude Sonnet 5.5 (Anthropic).
+
 ## 0.6.0
 
 - Changed (breaking, pre-V1 working version, only lightly tested, may change): moved to the 0.9 contract family (fs-kernel-interfaces, fs-kernel-catalogs, fs-kernel-module 0.9.0; fs-kernel-signing 0.8.7; fs-kernel-types 0.2.6; fs-rpc 0.17.0; fs-kernel-rights, fs-kernel-service-kit, fs-kernel-service-shell 0.16.0; fs-lib-package-command 0.5.0; fs-os-rpm 0.4.0; fs-signing-openpgp 0.4.0). The dependency fs-person-service is gone: `installation_source` comes from fs-kernel-service-shell 0.16.0.
