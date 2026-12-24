@@ -1594,7 +1594,7 @@ dependencies = [
 
 [[package]]
 name = "fs-package"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-registry",
@@ -1604,7 +1604,7 @@ dependencies = [
 
 [[package]]
 name = "fs-package-service"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "fs-catalog-appstream",
  "fs-kernel-catalogs",
