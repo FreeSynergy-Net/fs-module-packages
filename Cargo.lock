@@ -1400,9 +1400,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-shell"
-version = "0.16.0"
+version = "0.16.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "4c584398f68c4ccf61d8c3794fddd8c9e6286614c0abfb0d54fd125a6e5cd266"
+checksum = "c3e3dc781fbee1621927e7eadca7a327c0c953e1f0c1818ecd14e45db977465f"
 dependencies = [
  "capnp",
  "fs-kernel-interfaces",
@@ -1594,7 +1594,7 @@ dependencies = [
 
 [[package]]
 name = "fs-package"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-registry",
@@ -1604,7 +1604,7 @@ dependencies = [
 
 [[package]]
 name = "fs-package-service"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "fs-catalog-appstream",
  "fs-components-mf2",
