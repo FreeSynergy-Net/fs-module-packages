@@ -67,6 +67,11 @@ fn a_row_says_what_is_offered_on_it() {
             newer,
             ["package.open", "package.uninstall", "package.update"]
         );
+        // The catalog lists an older release before the newest: the Update stays (the order of the list is not relied on).
+        world.get().older_first = true;
+        let mut odd = rows(link, "package").await.remove(0).may;
+        odd.sort();
+        assert_eq!(odd, ["package.open", "package.uninstall", "package.update"]);
         // Nothing to update where the system no longer has it.
         world.get().installed.clear();
         let gone = rows(link, "package").await.remove(0);

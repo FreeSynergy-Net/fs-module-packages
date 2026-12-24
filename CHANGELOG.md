@@ -4,6 +4,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## Unreleased
 
+- Fixed: the check for "is a newer release offered" (Update button) no longer relies on the catalog listing the newest release first: one release that is not older or equal is enough. Test: an older release listed before the newest keeps the Update button. AI help: Written with AI help, Claude Sonnet 5.5.
 - Changed (user feedback on the installer window): a program that is up to date has no Update button any more: the row of an installed package leaves `package.update` out of `may` when the source it came from offers no newer release (anything that cannot be decided keeps the button; the door and the update check still refuse with their reason). The buttons are smaller: the words are `Update` and `Remove` (`Aktualisieren`, `Entfernen`) instead of "Update selected package" / "Remove selected package"; texts repacked. Tests: up to date has no Update, a newer offer brings it back. AI help: Written with AI help, Claude Sonnet 5.5.
 
 ## 0.6.1

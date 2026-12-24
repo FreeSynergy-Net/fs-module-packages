@@ -30,6 +30,8 @@ pub struct Facts {
     pub launch: Option<&'static str>,
     /// The version the catalog offers.
     pub offered: String,
+    /// An older release the catalog lists BEFORE the offered one (a reader that does not put the newest first).
+    pub older_first: bool,
     /// How often the offer was read.
     pub reads: usize,
     /// From this read on the catalog offers this version.

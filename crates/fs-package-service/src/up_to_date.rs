@@ -23,9 +23,12 @@ pub(crate) async fn update_still_useful(
     let (Some(by), Some(has)) = (order::named(found.order()), Release::new(has)) else {
         return true;
     };
-    found
-        .offer()
-        .releases
-        .first()
-        .is_none_or(|top| !matches!(Floor::new(has, by).rule(&top.version), Ruling::Refuse(_)))
+    // The reader puts the releases newest first, but this check does not rely on it: one release the floor does not refuse is enough
+    // (an offer without any release has nothing to update to and keeps the button, as before).
+    let releases = &found.offer().releases;
+    let floor = Floor::new(has, by);
+    releases.is_empty()
+        || releases
+            .iter()
+            .any(|r| !matches!(floor.rule(&r.version), Ruling::Refuse(_)))
 }

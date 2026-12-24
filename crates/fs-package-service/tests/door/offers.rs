@@ -62,6 +62,11 @@ impl Offers for World {
         };
         let mut offer = Offer::new(name.clone(), Line::default());
         offer.releases = vec![release];
+        if state.older_first && other.is_none() {
+            offer
+                .releases
+                .insert(0, Released::new(Release::new("0.1.0").unwrap()));
+        }
         if let Some(other) = other {
             offer.requires = other.wants.iter().map(required).collect();
             offer
