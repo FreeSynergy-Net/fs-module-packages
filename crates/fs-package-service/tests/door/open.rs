@@ -81,9 +81,16 @@ fn a_row_offers_exactly_what_its_commands_do() {
         assert_eq!(job(link, "package.install").await.unwrap(), done());
         let own = crate::rows(link, "package").await.remove(0);
         assert_eq!(crate::value(&own, "state"), "installed");
-        for key in ["package.open", "package.update", "package.uninstall"] {
+        for key in ["package.open", "package.uninstall"] {
             assert!(own.may.iter().any(|m| m == key), "{key}");
         }
+        assert!(
+            !own.may.iter().any(|m| m == "package.update"),
+            "up to date: no Update"
+        );
+        "2.0.0".clone_into(&mut world.get().offered);
+        let newer = crate::rows(link, "package").await.remove(0);
+        assert!(newer.may.iter().any(|m| m == "package.update"));
         let said = link.send(command("package.open", NAME)).await;
         assert!(said.is_ok());
     });

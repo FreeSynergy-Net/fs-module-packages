@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use fs_kernel_catalogs::software::{OfferRef, Offers, PackageName};
+use fs_kernel_catalogs::software::{OfferRef, Offers, PackageName, Release};
 use fs_kernel_interfaces::module::{
     Context, Page, PageQuery, RecordView, Refusal, RevisionToken, Value,
 };
@@ -12,9 +12,9 @@ use fs_kernel_interfaces::object::Presence;
 use fs_kernel_interfaces::object::Reply;
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_kernel_types::Utc;
-use fs_package::{Machine, Reason, Stop};
+use fs_package::{Floor, Machine, Reason, Ruling, Stop};
 
-use crate::actions::Order;
+use crate::actions::{Order, offer};
 use crate::adopt;
 use crate::desk::Desk;
 use crate::handlers::{offered_on, offered_on_absent};
@@ -22,6 +22,7 @@ use crate::job_row;
 use crate::jobs::Stoppable;
 use crate::listing::OfferNames;
 use crate::neighbour;
+use crate::order;
 use crate::outside;
 use crate::paging::{page, span, window};
 use crate::records::Installed;
@@ -55,6 +56,7 @@ async fn ask(on: Arc<dyn OsObject>, who: Context, name: PackageName) -> Result<P
 /// The row of a record: the version the system names, and whether it is the one this module put there.
 async fn package_view(
     desk: &Desk,
+    offers: &dyn Offers,
     who: &Context,
     record: &Installed,
 ) -> Result<RecordView, Refusal> {
@@ -77,7 +79,30 @@ async fn package_view(
         ],
     );
     row.may = offered_on(&now);
+    // A program that is up to date has no Update to press: the button is hidden, not only grey.
+    if let Presence::Present(has) = &now {
+        if !update_still_useful(offers, record, has.as_str()).await {
+            row.may.retain(|key| key != "package.update");
+        }
+    }
     Ok(row)
+}
+
+/// Is a newer release of this package offered by the source it came from? Anything that cannot be decided (no offer read, no
+/// order, a version that is not ordered) keeps the button: the door and the update check refuse with their reason anyway.
+async fn update_still_useful(offers: &dyn Offers, record: &Installed, has: &str) -> bool {
+    let asked = OfferRef::from_source(record.source.clone(), record.name.clone());
+    let Ok(found) = offer(offers, &asked).await else {
+        return true;
+    };
+    let (Some(by), Some(has)) = (order::named(found.order()), Release::new(has)) else {
+        return true;
+    };
+    found
+        .offer()
+        .releases
+        .first()
+        .is_none_or(|top| !matches!(Floor::new(has, by).rule(&top.version), Ruling::Refuse(_)))
 }
 
 /// The row of a package this module has no record of: the system's answer, never a 404. `absent` offers install only.
@@ -201,7 +226,7 @@ impl Drawn for Rows {
     fn page<'a>(
         &'a self,
         desk: &'a Arc<Desk>,
-        _: &'a dyn Offers,
+        offers: &'a dyn Offers,
         names: &'a dyn OfferNames,
         who: &'a Context,
         query: &'a PageQuery,
@@ -223,7 +248,9 @@ impl Drawn for Rows {
                     let mut views = Vec::with_capacity(places.len());
                     for index in places {
                         match own.get(index) {
-                            Some(record) => views.push(package_view(desk, who, record).await?),
+                            Some(record) => {
+                                views.push(package_view(desk, offers, who, record).await?)
+                            }
                             None => views.push(outside[index - from].clone()),
                         }
                     }
@@ -253,7 +280,7 @@ impl Drawn for One {
             let mut found = Vec::new();
             if let Some(name) = PackageName::new(&query.scope) {
                 match desk.records.of(&name).await? {
-                    Some(record) => found.push(package_view(desk, who, &record).await?),
+                    Some(record) => found.push(package_view(desk, offers, who, &record).await?),
                     None => found.push(missing_view(desk, offers, who, &name).await),
                 }
             }

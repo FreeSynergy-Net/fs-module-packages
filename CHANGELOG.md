@@ -2,6 +2,10 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## Unreleased
+
+- Changed (user feedback on the installer window): a program that is up to date has no Update button any more: the row of an installed package leaves `package.update` out of `may` when the source it came from offers no newer release (anything that cannot be decided keeps the button; the door and the update check still refuse with their reason). The buttons are smaller: the words are `Update` and `Remove` (`Aktualisieren`, `Entfernen`) instead of "Update selected package" / "Remove selected package"; texts repacked. Tests: up to date has no Update, a newer offer brings it back. AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.6.1
 
 - Fixed: the Installed page and the whole install group were missing on a machine with the person module because packages 0.6.0 never got its owner: the shell asked person for the form `me`, which person serves as `me@1.0.0` (answer 404 `form-source-unknown-form`, then `owner-unreachable 503`). Moved to fs-kernel-service-shell 0.16.1, which asks for `me@1.0.0`. Proven in a clean container with the channel person 0.8.0 and with person 0.9.0: packages answers its heartbeat and reads its rows form. Written with the help of Claude Sonnet 5.5 (Anthropic).

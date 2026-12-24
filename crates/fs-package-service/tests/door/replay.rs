@@ -57,8 +57,14 @@ fn a_row_says_what_is_offered_on_it() {
         assert_eq!(job(link, "package.install").await.unwrap(), done());
         let mut present = rows(link, "package").await.remove(0).may;
         present.sort();
+        // Up to date: there is no Update to press.
+        assert_eq!(present, ["package.open", "package.uninstall"]);
+        // A newer release is offered: the Update comes back.
+        "2.0.0".clone_into(&mut world.get().offered);
+        let mut newer = rows(link, "package").await.remove(0).may;
+        newer.sort();
         assert_eq!(
-            present,
+            newer,
             ["package.open", "package.uninstall", "package.update"]
         );
         // Nothing to update where the system no longer has it.
