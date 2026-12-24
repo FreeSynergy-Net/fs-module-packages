@@ -44,6 +44,7 @@ mod stored;
 mod switch;
 mod system;
 mod types;
+mod up_to_date;
 mod why;
 
 pub use build::build;

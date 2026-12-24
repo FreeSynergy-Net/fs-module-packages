@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use fs_kernel_catalogs::software::{OfferRef, Offers, PackageName, Release};
+use fs_kernel_catalogs::software::{OfferRef, Offers, PackageName};
 use fs_kernel_interfaces::module::{
     Context, Page, PageQuery, RecordView, Refusal, RevisionToken, Value,
 };
@@ -12,9 +12,9 @@ use fs_kernel_interfaces::object::Presence;
 use fs_kernel_interfaces::object::Reply;
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_kernel_types::Utc;
-use fs_package::{Floor, Machine, Reason, Ruling, Stop};
+use fs_package::{Machine, Reason, Stop};
 
-use crate::actions::{Order, offer};
+use crate::actions::Order;
 use crate::adopt;
 use crate::desk::Desk;
 use crate::handlers::{offered_on, offered_on_absent};
@@ -22,13 +22,13 @@ use crate::job_row;
 use crate::jobs::Stoppable;
 use crate::listing::OfferNames;
 use crate::neighbour;
-use crate::order;
 use crate::outside;
 use crate::paging::{page, span, window};
 use crate::records::Installed;
 use crate::resolve;
 use crate::shown::{self, listed};
 use crate::system::OsObject;
+use crate::up_to_date;
 use crate::why;
 
 pub(crate) fn view(id: &str, values: Vec<Value>) -> RecordView {
@@ -80,29 +80,12 @@ async fn package_view(
     );
     row.may = offered_on(&now);
     // A program that is up to date has no Update to press: the button is hidden, not only grey.
-    if let Presence::Present(has) = &now {
-        if !update_still_useful(offers, record, has.as_str()).await {
-            row.may.retain(|key| key != "package.update");
-        }
+    if let Presence::Present(has) = &now
+        && !up_to_date::update_still_useful(offers, record, has.as_str()).await
+    {
+        row.may.retain(|key| key != "package.update");
     }
     Ok(row)
-}
-
-/// Is a newer release of this package offered by the source it came from? Anything that cannot be decided (no offer read, no
-/// order, a version that is not ordered) keeps the button: the door and the update check refuse with their reason anyway.
-async fn update_still_useful(offers: &dyn Offers, record: &Installed, has: &str) -> bool {
-    let asked = OfferRef::from_source(record.source.clone(), record.name.clone());
-    let Ok(found) = offer(offers, &asked).await else {
-        return true;
-    };
-    let (Some(by), Some(has)) = (order::named(found.order()), Release::new(has)) else {
-        return true;
-    };
-    found
-        .offer()
-        .releases
-        .first()
-        .is_none_or(|top| !matches!(Floor::new(has, by).rule(&top.version), Ruling::Refuse(_)))
 }
 
 /// The row of a package this module has no record of: the system's answer, never a 404. `absent` offers install only.
@@ -249,7 +232,7 @@ impl Drawn for Rows {
                     for index in places {
                         match own.get(index) {
                             Some(record) => {
-                                views.push(package_view(desk, offers, who, record).await?)
+                                views.push(package_view(desk, offers, who, record).await?);
                             }
                             None => views.push(outside[index - from].clone()),
                         }
