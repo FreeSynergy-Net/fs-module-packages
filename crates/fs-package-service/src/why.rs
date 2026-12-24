@@ -1,10 +1,10 @@
 //! Pattern: Value Object - why a package cannot be installed, as one text object: the sentence in every language the
 //! module ships, built from the packed words (`texts/*.mf2`) by the code of a refusal.
 
-use fs_components_mf2::{Mf2Texts, NoDates, PackedBytes};
-use fs_components_words::{Args, Locale, TextId, Words as _};
 use fs_kernel_interfaces::module::Value;
+use fs_kernel_mf2::{Mf2Texts, NoDates, PackedBytes};
 use fs_kernel_types::{BasicValue as _, Language, Line, Text};
+use fs_kernel_words::{Args, Locale, TextId, Words as _};
 use fs_package::Reason;
 
 use crate::catalog::FILES;
