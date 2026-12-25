@@ -1,0 +1,29 @@
+[package]
+name = "fs-module-packages-own-files"
+description = "The own-files package kind of FreeSynergy (tar.gz): a `PackageSystem` that unpacks verified bytes into the user's own tree, keeps versions side by side with a ledger and a list of files per package, and takes them away again. The reading of the archive is fs-format-targz"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+# The trait this crate is a kind of, and the typed values it speaks (`Order`, `PackageName`, `Version`, `OsRefusal`).
+fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system" }
+# The hostile-input reader of the archive (bytes in, entries out; nothing is written by it).
+fs-format-targz = { version = "0.0.1", registry = "freesynergy" }
+# `CheckedName::parse` of `PackageSystemName` (same version as fs-module-packages-system).
+fs-kernel-types = { version = "0.2.6", registry = "freesynergy" }
+sha2 = "0.10"
+serde = { version = "1", features = ["derive"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "display", "serde", "std"] }
+
+[dev-dependencies]
+tempfile = "3"
+tar = "0.4"
+flate2 = "1"
+# `Staged::new` (measured) builds the stage of a test.
+fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"] }
+fs-kernel-registry = { version = "0.8.6", registry = "freesynergy" }

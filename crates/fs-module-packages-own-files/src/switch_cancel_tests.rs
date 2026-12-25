@@ -1,0 +1,69 @@
+//! Pattern: none (one test). A withdrawal at EVERY look leaves the system as it was (inside the crate: the looks can be counted only here).
+//! Written with AI help (Claude Sonnet 5.5).
+
+use std::cell::Cell;
+use std::fs;
+
+use fs_module_packages_system::{OsRefusalKind, PackageName, Version};
+
+use crate::OwnFiles;
+use crate::{ManifestStore, RunningCheck};
+
+struct Idle;
+impl RunningCheck for Idle {
+    fn is_running(&self, _: &str) -> bool {
+        false
+    }
+}
+
+fn bytes(files: &[&str]) -> Vec<u8> {
+    let mut raw = Vec::new();
+    let enc = flate2::write::GzEncoder::new(&mut raw, flate2::Compression::fast());
+    let mut b = tar::Builder::new(enc);
+    for file in files {
+        let mut h = tar::Header::new_gnu();
+        h.set_size(file.len() as u64);
+        h.set_mode(0o755);
+        h.set_cksum();
+        b.append_data(&mut h, file, file.as_bytes()).unwrap();
+    }
+    b.into_inner().unwrap().finish().unwrap();
+    raw
+}
+
+#[test]
+fn a_withdrawal_at_any_look_leaves_the_system_as_it_was() {
+    let tmp = tempfile::tempdir().unwrap();
+    let object = OwnFiles::new(tmp.path(), Box::new(Idle)).unwrap();
+    let name = PackageName::new("tasks").unwrap();
+    let raw = bytes(&["a"]);
+    object
+        .unpack_and_switch(&name, Version::new(1, 0, 0), "K", &raw, "s", &|| false)
+        .unwrap();
+    let list = ManifestStore::new(tmp.path()).load("tasks").unwrap();
+    let fact = || fs::read_to_string(tmp.path().join("replaced/tasks")).unwrap();
+    assert_eq!(fact(), "nothing");
+    let raw = bytes(&["a", "b", "c"]);
+    let mut stops = 0;
+    loop {
+        let looks = Cell::new(0);
+        let stop = || {
+            looks.set(looks.get() + 1);
+            looks.get() > stops
+        };
+        let done = object.unpack_and_switch(&name, Version::new(2, 0, 0), "K", &raw, "s", &stop);
+        let Err(refused) = done else { break };
+        assert_eq!(refused.kind(), OsRefusalKind::Cancelled, "look {stops}");
+        let link = fs::read_link(tmp.path().join("current/tasks")).unwrap();
+        assert!(link.ends_with("1.0.0"), "look {stops}");
+        let versions = fs::read_dir(tmp.path().join("packages/tasks")).unwrap();
+        assert_eq!(versions.count(), 1, "look {stops}");
+        let now = ManifestStore::new(tmp.path()).load("tasks").unwrap();
+        assert_eq!(now, list, "look {stops}");
+        assert_eq!(fact(), "nothing", "look {stops}");
+        stops += 1;
+    }
+    // start, the reader's look for the wrapper folder (three entries), the reader's walk (three entries), before the rename, before
+    // the switch: the reader of fs-format-targz asks at every entry of both passes (the old unpacker ended its first pass early)
+    assert_eq!(stops, 9);
+}
