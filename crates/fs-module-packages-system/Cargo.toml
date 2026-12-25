@@ -1,0 +1,20 @@
+[package]
+name = "fs-module-packages-system"
+description = "The package system of FreeSynergy: the `PackageSystem` trait (one strategy per native package tool), the typed package values and the elevation path (`Privilege`, `RootRun`, `ElevatedRun`, typed `Argument`). Port of the package parts of fs-kernel-os 0.10.0"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[features]
+# Made-up programs for the tests of a family (`TrustedProgram::made_up_for_kit`, `ElevatedRun::made_up_for_kit`), as in fs-kernel-os.
+kit = []
+
+[dependencies]
+# `Staged`: the stage an `Order` carries (same version as fs-kernel-os 0.10.0).
+fs-kernel-signing = { version = "0.9.0", registry = "freesynergy" }
+# `CheckedName` and `TypeProblem`: every name is parsed once (same version as fs-kernel-os 0.10.0).
+fs-kernel-types = { version = "0.2.6", registry = "freesynergy" }
