@@ -11,7 +11,7 @@ publish = ["freesynergy"]
 
 [dependencies]
 # The trait, the typed arguments and the elevation path this kind is a strategy of.
-fs-module-packages-system = { path = "../fs-module-packages-system" }
+fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system" }
 # `CheckedName`: the parse of `PackageSystemName`.
 fs-kernel-types = { version = "0.2.6", registry = "freesynergy" }
 # The start of a system program (queries) and the private file.
@@ -19,7 +19,7 @@ fs-lib-system-program = { version = "0.1.0", registry = "freesynergy" }
 
 [dev-dependencies]
 # Made-up programs for the tests (`TrustedProgram::made_up_for_kit`, `ElevatedRun::made_up_for_kit`).
-fs-module-packages-system = { path = "../fs-module-packages-system", features = ["kit"] }
+fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system", features = ["kit"] }
 fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", features = ["fake"] }
 # `Staged::new` (measured) builds the stage of a test, as in the old kind.
 fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"] }
