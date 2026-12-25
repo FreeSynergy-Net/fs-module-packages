@@ -19,6 +19,18 @@ fn tar_of_one(path: &str, content: &str) -> Vec<u8> {
 }
 
 #[test]
+fn a_folder_that_is_there_already_is_refused_and_left_alone() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dest = tmp.path().join("dest");
+    fs::create_dir_all(&dest).unwrap();
+    fs::write(dest.join("other"), "not ours").unwrap();
+    let refused = unpack_into(&tar_of_one("bin/prog", "x"), "tasks", &dest, &|| false);
+    assert!(refused.is_err());
+    assert_eq!(fs::read_to_string(dest.join("other")).unwrap(), "not ours");
+    assert!(!dest.join("bin").exists());
+}
+
+#[test]
 fn a_file_that_is_there_is_never_overwritten() {
     let tmp = tempfile::tempdir().unwrap();
     let dest = tmp.path().join("dest");

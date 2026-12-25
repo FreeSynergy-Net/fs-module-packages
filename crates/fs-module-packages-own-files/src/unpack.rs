@@ -20,7 +20,11 @@ pub(crate) fn unpack_into(
     dest: &Path,
     stop: &dyn Fn() -> bool,
 ) -> Result<(), Refusal> {
-    fs::create_dir_all(dest)?;
+    // The folder is always a fresh one: its name is predictable, so one that is there already (a link, a folder of another process) is refused.
+    if let Some(parent) = dest.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::create_dir(dest)?;
     read(
         bytes,
         name,
