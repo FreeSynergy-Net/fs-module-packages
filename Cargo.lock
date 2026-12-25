@@ -1574,12 +1574,9 @@ dependencies = [
 name = "fs-module-packages-deb"
 version = "0.1.0"
 dependencies = [
- "fs-kernel-registry",
- "fs-kernel-signing 0.9.1",
  "fs-kernel-types",
  "fs-lib-system-program",
  "fs-module-packages-system",
- "tempfile",
 ]
 
 [[package]]
@@ -1603,6 +1600,7 @@ dependencies = [
 name = "fs-module-packages-system"
 version = "0.1.0"
 dependencies = [
+ "fs-kernel-registry",
  "fs-kernel-signing 0.9.1",
  "fs-kernel-types",
  "rustix 1.1.6",

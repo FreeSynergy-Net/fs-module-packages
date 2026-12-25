@@ -20,6 +20,8 @@
 
 mod anchor;
 mod elevated_argument;
+#[cfg(feature = "kit")]
+pub mod kit;
 mod names;
 mod os_refusal;
 mod package_files;

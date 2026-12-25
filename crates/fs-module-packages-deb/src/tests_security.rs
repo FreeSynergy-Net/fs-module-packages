@@ -116,7 +116,7 @@ fn k8_a_name_that_looks_like_a_file_is_never_a_name_and_never_reaches_apt() {
 fn what_apt_received_is_typed_flags_marker_then_the_file_or_the_name() {
     let bench = Bench::new();
     bench.place("tasks|1.0.0").unwrap();
-    let kinds = |ran: &crate::test_kit::Ran| -> Vec<&'static str> {
+    let kinds = |ran: &fs_module_packages_system::kit::Ran| -> Vec<&'static str> {
         ran.typed
             .iter()
             .map(|a| match a {

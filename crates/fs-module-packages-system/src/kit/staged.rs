@@ -11,11 +11,13 @@ use fs_kernel_signing::{
 use fs_kernel_types::contract_name::CheckedName as _;
 
 struct Signer;
+
 impl Keyed for Signer {
     fn key(&self) -> &'static str {
         "conformance"
     }
 }
+
 impl Verifier for Signer {
     fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
         Verified::by(
@@ -28,8 +30,13 @@ impl Verifier for Signer {
     }
 }
 
-/// A stage entry for exactly these bytes.
-pub(crate) fn staged(bytes: &[u8]) -> Staged {
+/// A stage entry for exactly these bytes, vouched for by a signer that vouches for ANY bytes: a test double, never to be reached from a
+/// normal dependency (the feature `kit` belongs to `[dev-dependencies]` only; `tests/kit_only_in_dev.rs` checks it).
+///
+/// # Panics
+/// Never for real bytes: the hash of the bytes is what the entry says.
+#[must_use]
+pub fn staged(bytes: &[u8]) -> Staged {
     let digest = Digest::of(bytes);
     let purpose = Purpose::parse("package").expect("a purpose");
     let proof = Signer

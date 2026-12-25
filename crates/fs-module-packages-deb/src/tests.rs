@@ -10,7 +10,7 @@ use fs_module_packages_system::{
 };
 
 use crate::test_kit::{Bench, name};
-use crate::test_stage::staged;
+use fs_module_packages_system::kit::staged;
 
 const BEFORE_FILES: [&str; 4] = ["install", "-y", "--no-remove", "--"];
 
