@@ -1548,6 +1548,8 @@ version = "0.1.0"
 dependencies = [
  "fs-kernel-signing 0.9.1",
  "fs-kernel-types",
+ "rustix 1.1.6",
+ "tempfile",
 ]
 
 [[package]]

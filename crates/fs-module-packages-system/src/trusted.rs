@@ -46,9 +46,8 @@ pub enum ProgramOrigin {
 }
 
 impl TrustedProgram {
-    /// Only the kernel functions of `prove` call this, after their walk.
-    // `prove` (the mint) is not ported: it needs `Places` and `own_home`; with feature `kit` the kit maker uses it.
-    #[cfg_attr(not(feature = "kit"), allow(dead_code))]
+    /// Only the functions of `prove` (here: [`trust_system_tool`](crate::trust_system_tool)) call this, after their walk; with
+    /// feature `kit` the kit maker uses it too.
     pub(crate) fn new(
         path: PathBuf,
         origin: ProgramOrigin,
