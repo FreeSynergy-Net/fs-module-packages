@@ -2,6 +2,10 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## Unreleased
+
+- Added: crate `fs-module-packages-deb` 0.1.0 (local, not published): the package kind `deb` as a `PackageSystem` over `dpkg` and `apt-get`, ported from `fs-format-deb`. Elevated runs are typed (`install -y --no-remove -- <file>`, `remove -y -- <name>`), the flags are one reviewed list, `apt-get` is proved by the system crate on every run, and a run that timed out is refused. Tests: the 8 rows of the old kind and the security rows in `src/tests_security.rs`. AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.6.2
 
 Working version, only lightly tested, may change. User feedback on the installer window.

@@ -1426,6 +1426,7 @@ checksum = "89c5c95e2158e8f7401918160853499d57de6384e50ff12d8bd6c979a6046589"
 dependencies = [
  "fs-kernel-registry",
  "fs-kernel-types",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -1539,6 +1540,18 @@ version = "0.1.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "9d5685fd9bd25896c0659919085e8cec923bfcbe8e4c7365db807571e35a2ebf"
 dependencies = [
+ "tempfile",
+]
+
+[[package]]
+name = "fs-module-packages-deb"
+version = "0.1.0"
+dependencies = [
+ "fs-kernel-registry",
+ "fs-kernel-signing 0.9.1",
+ "fs-kernel-types",
+ "fs-lib-system-program",
+ "fs-module-packages-system",
  "tempfile",
 ]
 
