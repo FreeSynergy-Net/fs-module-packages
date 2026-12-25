@@ -34,6 +34,8 @@ pub(crate) fn symlink(target: &Path, link: &Path) -> io::Result<()> {
 ///
 /// # Errors
 /// `io::Error` from the system.
+// Without Unix bits there is nothing that can fail, but the one signature is the same on every system.
+#[cfg_attr(not(unix), allow(clippy::unnecessary_wraps))]
 pub(crate) fn file_mode(file: &Path, runnable: bool) -> io::Result<()> {
     #[cfg(unix)]
     {
