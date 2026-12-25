@@ -1,4 +1,4 @@
-//! Floor rows moved unchanged from `fs-lib-package-command` (24.12.2026). Kit rows of the Windows reading of a path part (advisors 23.12.2026): a trailing dot or space, `:` and device names are refused.
+//! Floor rows moved unchanged from `fs-lib-package-command` (24.12.2026). Kit rows of the Windows reading of a path part (the rule of the Windows reading of a path part): a trailing dot or space, `:` and device names are refused.
 use fs_module_packages_system::windows_name::parts_are_plain;
 
 fn plain(path: &str) -> bool {

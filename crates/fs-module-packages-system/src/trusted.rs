@@ -86,7 +86,7 @@ impl TrustedProgram {
     }
 }
 
-/// HONEST LIMIT (card K10 of Advisor4): device and inode prove WHICH file, not its CONTENT. A declared binary in a place the person can write
+/// HONEST LIMIT: device and inode prove WHICH file, not its CONTENT. A declared binary in a place the person can write
 /// can be rewritten in place and keeps its identity. For seats that matter, the binary must lie in a root-owned place or its digest must come
 /// from the signed package and be compared too (a card of the install path).
 ///

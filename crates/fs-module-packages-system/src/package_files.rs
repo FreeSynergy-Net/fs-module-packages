@@ -2,7 +2,7 @@
 //!
 //! Pattern: Value Object - built by one constructor that checks the list, never filled field by field. The paths are the system's
 //! own record (rpm, dpkg, the package database), never a guess. The INSTALL SCOPE says whose package it is; a family may skip the
-//! processes of other users only for [`InstallScope::ThisUser`] (rule of the advisors, 24.12.2026).
+//! processes of other users only for [`InstallScope::ThisUser`] (the rule of the file lists).
 
 use std::path::{Component, PathBuf};
 

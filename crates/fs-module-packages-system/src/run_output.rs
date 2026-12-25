@@ -1,7 +1,7 @@
 //! What an elevated run said, for people only.
 //!
 //! Pattern: Value Object - a bounded, cleaned tail of the output of one elevated run. It has a display and nothing else: no
-//! `as_str`, no parser, no `PartialEq` on the text, so no machine can match on it (rule of the advisors, 24.12.2026). The exit code
+//! `as_str`, no parser, no `PartialEq` on the text, so no machine can match on it (the rule of the run output). The exit code
 //! is a separate typed value. Capture is through a pipe into a [`TailBuffer`] in memory (no file, no run folder); the bound holds
 //! WHILE reading, never read-all-then-cut.
 

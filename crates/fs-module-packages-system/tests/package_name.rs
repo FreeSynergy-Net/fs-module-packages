@@ -1,4 +1,4 @@
-//! Rows of the package name (card K8 of Advisor3, decision of C6): a text that `dnf` or `apt` would read as a LOCAL FILE is no name.
+//! Rows of the package name: a text that `dnf` or `apt` would read as a LOCAL FILE is no name.
 
 use fs_module_packages_system::{PackageName, PackageNameRefusal};
 

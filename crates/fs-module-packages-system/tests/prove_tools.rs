@@ -1,4 +1,4 @@
-//! Rows of the proof of a system tool (advisor row M3 of fs-kernel-os 0.10.0, `tests/prove_tools.rs` and `tests/prove.rs`): the
+//! Rows of the proof of a system tool (from `tests/prove_tools.rs` and `tests/prove.rs` of fs-kernel-os 0.10.0): the
 //! closed list, the names, the floors and the walk on the real tools of the system. Ported 25.12.2026; only the construction changed
 //! (the two lists are parameters, no `Places`).
 
