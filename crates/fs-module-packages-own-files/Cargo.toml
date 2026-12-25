@@ -13,7 +13,7 @@ publish = ["freesynergy"]
 # The trait this crate is a kind of, and the typed values it speaks (`Order`, `PackageName`, `Version`, `OsRefusal`).
 fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system" }
 # The hostile-input reader of the archive (bytes in, entries out; nothing is written by it).
-fs-format-targz = { version = "0.0.1", registry = "freesynergy" }
+fs-format-targz = { version = "0.0.2", registry = "freesynergy" }
 # `CheckedName::parse` of `PackageSystemName` (same version as fs-module-packages-system).
 fs-kernel-types = { version = "0.2.6", registry = "freesynergy" }
 sha2 = "0.10"

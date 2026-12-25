@@ -2,7 +2,7 @@
 
 Open items for this repo. Done = tick the line in the same commit that does the work.
 
-- [ ] 25.12. own-files (`crates/fs-module-packages-own-files`): the manifest asks `fs-format-targz` 0.0.1, but the rows of the second gzip member, the invisible direction mark and the exact wrapper name need the reader of main `0c160eca` (K1 and name rules), which is NOT in the published 0.0.1. Before this lands: the reader is released, the minimum here is raised in the same commit, and the tool refreshes `Cargo.lock` (the commit carries no lock line for the new crate, no `[patch]`)
+- [x] 26.12. own-files (`crates/fs-module-packages-own-files`): the manifest asks `fs-format-targz` 0.0.2 (the release that carries the second-gzip-member refusal, the name rules and the exact wrapper name), the lock is committed from the registry, no `[patch]` anywhere.
 - [ ] 25.12. own-files: the Windows port of the `current` link (a symbolic link of Unix; `platform.rs` says `unsupported-on-windows{symlink}` and does not act) and the fixed permission bits
 - [ ] 25.12. own-files: `files()` (the list of files of an installed package from the kind's own list, scope `ThisUser`), `origin()` and `launchable()` are the defaults of the trait (fail closed); fill them from the manifest when the host asks
 - [ ] 25.12. own-files: the limits of the reader are its default (`Limits::default()`); a profile that lets a host choose stricter bounds is not built
