@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use fs_lib_system_program::{Commander, Ended, SystemCommander};
 use fs_module_packages_system::{
     Anchor, Argument, Fingerprint, OsRefusal as Refusal, PackageName, Presence, PrivatePath,
-    RootRun, TrustedProgram, Version,
+    RepoId, RootRun, TrustedProgram, Version,
 };
 
 use crate::{flags, tool};
@@ -44,6 +44,8 @@ pub(crate) fn succeeded(program: &str, ended: &Ended) -> Result<(), Refusal> {
 pub struct Rpm {
     dir: PathBuf,
     key: Fingerprint,
+    /// The repositories to switch off for installs: data of the host, never user or package input.
+    pub(crate) off: Vec<RepoId>,
     pub(crate) commander: Box<dyn Commander>,
     /// A tool made up for the tests (the system crate proves a real file; a test has none): never set in a release.
     #[cfg(test)]
@@ -66,6 +68,14 @@ impl Rpm {
         Self::with_commander(dir, key, Box::new(SystemCommander))
     }
 
+    /// The repositories `dnf` must not use for an install (for example the channel repository of the package host). A list of the
+    /// composition root, never user or package input; ids `dnf` does not list are left out of a run, empty means no flag.
+    #[must_use]
+    pub fn switching_off(mut self, repositories: Vec<RepoId>) -> Self {
+        self.off = repositories;
+        self
+    }
+
     pub(crate) fn with_commander(
         dir: &Path,
         key: Fingerprint,
@@ -74,6 +84,7 @@ impl Rpm {
         Self {
             dir: std::path::absolute(dir).unwrap_or_else(|_| dir.to_owned()),
             key,
+            off: Vec::new(),
             commander,
             #[cfg(test)]
             made_up_tool: None,
@@ -120,10 +131,15 @@ impl Rpm {
         }
     }
 
-    /// The arguments of ONE install of `files`: the reviewed flags, `--`, then each file, which must be a regular file of the private place.
-    pub(crate) fn install_arguments(&self, files: &[&Path]) -> Result<Vec<Argument>, Refusal> {
+    /// The arguments of ONE install of `files`: the reviewed flags, one `--disablerepo` per id of `off`, `--`, then each file, which
+    /// must be a regular file of the private place.
+    pub(crate) fn install_arguments(
+        &self,
+        files: &[&Path],
+        off: &[RepoId],
+    ) -> Result<Vec<Argument>, Refusal> {
         let place = Anchor::new(&self.dir).map_err(|e| Refusal::forbidden(&e.to_string()))?;
-        let mut arguments = flags::before_positionals(&flags::INSTALL);
+        let mut arguments = flags::before_positionals(&flags::INSTALL, off);
         for file in files {
             arguments.push(Argument::File(PrivatePath::new(&place, file)?));
         }
@@ -134,13 +150,14 @@ impl Rpm {
     /// nothing runs as root.
     pub(crate) fn install_files(&self, files: &[&Path], root: RootRun<'_>) -> Result<(), Refusal> {
         self.key_present()?;
-        let arguments = self.install_arguments(files)?;
+        let off = self.known_off()?;
+        let arguments = self.install_arguments(files, &off)?;
         tool::run(self.dnf_tool()?, arguments, root)
     }
 
     /// The arguments of the removal of `name`: the reviewed flags, `--`, the name (a plain name, never a file).
     pub(crate) fn remove_arguments(name: &PackageName) -> Vec<Argument> {
-        let mut arguments = flags::before_positionals(&flags::REMOVE);
+        let mut arguments = flags::before_positionals(&flags::REMOVE, &[]);
         arguments.push(Argument::Package(name.clone()));
         arguments
     }

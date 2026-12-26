@@ -44,7 +44,11 @@ fn the_flags_are_one_reviewed_list_and_nothing_else_is_a_flag() {
     );
     let bench = Bench::new();
     let file = one_file(&bench);
-    let install = bench.object.system().install_arguments(&[&file]).unwrap();
+    let install = bench
+        .object
+        .system()
+        .install_arguments(&[&file], &[])
+        .unwrap();
     let remove = Rpm::remove_arguments(&name());
     for word in words(&install).into_iter().chain(words(&remove)) {
         assert!(flags::REVIEWED.contains(&word), "{word} is not reviewed");
@@ -57,7 +61,11 @@ fn the_flags_are_one_reviewed_list_and_nothing_else_is_a_flag() {
 fn the_marker_stands_before_the_first_positional_in_every_run() {
     let bench = Bench::new();
     let file = one_file(&bench);
-    let install = bench.object.system().install_arguments(&[&file]).unwrap();
+    let install = bench
+        .object
+        .system()
+        .install_arguments(&[&file], &[])
+        .unwrap();
     for run in [install, Rpm::remove_arguments(&name())] {
         let marker = run
             .iter()
@@ -80,7 +88,7 @@ fn only_a_regular_file_of_the_private_place_is_handed_to_dnf() {
     let bench = Bench::new();
     let rpm = bench.object.system();
     std::fs::create_dir_all(&bench.files).unwrap();
-    let refused = |path: &Path| rpm.install_arguments(&[path]).unwrap_err().kind();
+    let refused = |path: &Path| rpm.install_arguments(&[path], &[]).unwrap_err().kind();
     assert_eq!(
         refused(Path::new("/usr/bin/dnf5")),
         OsRefusalKind::Forbidden

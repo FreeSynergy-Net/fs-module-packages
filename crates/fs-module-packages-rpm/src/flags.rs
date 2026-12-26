@@ -4,7 +4,7 @@
 //! no flag but `Argument::EndOfOptions`. A run is built from [`INSTALL`] or [`REMOVE`] only; a test lists [`REVIEWED`], so an added
 //! flag fails it. Written with AI help (Claude Sonnet 5.5).
 
-use fs_module_packages_system::Argument;
+use fs_module_packages_system::{Argument, RepoId};
 
 /// What makes `-y` unable to import a key (measured 2026-12-21, dnf5 5.4.10, root, packages signed by a key unknown to the rpm db):
 /// with the default `-y` imports the key a repository names in `gpgkey` and installs; with an empty `gpgkey` list for every repository
@@ -44,9 +44,11 @@ pub(crate) const REVIEWED: [&str; 8] = [
     "remove",
 ];
 
-/// The flags of `words`, then the end-of-options marker: every package or file after it is read as a positional.
-pub(crate) fn before_positionals(words: &[&'static str]) -> Vec<Argument> {
+/// The flags of `words`, one `--disablerepo` per id of `off` in list order, then the end-of-options marker: every package or file
+/// after it is read as a positional.
+pub(crate) fn before_positionals(words: &[&'static str], off: &[RepoId]) -> Vec<Argument> {
     let mut arguments: Vec<Argument> = words.iter().copied().map(Argument::Flag).collect();
+    arguments.extend(off.iter().cloned().map(Argument::DisableRepo));
     arguments.push(Argument::EndOfOptions);
     arguments
 }

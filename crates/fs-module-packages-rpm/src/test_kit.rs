@@ -12,7 +12,8 @@ use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
 use fs_module_packages_system::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
 use fs_module_packages_system::{
-    Fingerprint, Native, Order, PackageName, Privilege, ProgramOrigin, TrustedProgram, Version,
+    Fingerprint, Native, Order, PackageName, Privilege, ProgramOrigin, RepoId, TrustedProgram,
+    Version,
 };
 
 use crate::Rpm;
@@ -38,6 +39,8 @@ pub(crate) struct System {
     pub(crate) listing: (i32, String),
     /// The answer to `rpmkeys --list`: the keys the rpm db trusts, one per line (fingerprint, then the name).
     pub(crate) keys: String,
+    /// Replaces the answer to `dnf repolist --all`: exit code and output.
+    pub(crate) repolist: Option<(i32, String)>,
     /// The answers about where a package came from.
     pub(crate) origin: Says,
     /// The elevated run fails (anything but 0) and changes nothing.
@@ -57,6 +60,7 @@ impl Default for System {
             says: (String::new(), String::new()),
             listing: (0, String::new()),
             keys: format!("{PIN} FreeSynergy Release <support@freesynergy.net> public key\n"),
+            repolist: None,
             origin: Says::default(),
             root: 0,
             timeout: false,
@@ -72,6 +76,10 @@ fn answer(system: &System, program: &str, args: &[&str]) -> Ended {
     let last = args.last().copied().unwrap_or_default();
     if program == "/usr/bin/rpmkeys" && args == ["--list"] {
         return ended(0, &system.keys);
+    }
+    if args == ["repolist", "--all"] {
+        let (code, out) = system.repolist.clone().unwrap_or((0, String::new()));
+        return ended(code, &out);
     }
     if args.first() == Some(&"-ql") {
         return ended(system.listing.0, &system.listing.1);
@@ -140,13 +148,18 @@ pub(crate) struct Bench {
 impl Bench {
     /// A bench below the folder of the test binary (inside the build's target folder, never below /tmp); the path is its own real path.
     pub(crate) fn new() -> Self {
+        Self::new_off(Vec::new())
+    }
+
+    /// A bench whose kind switches off `off` for installs.
+    pub(crate) fn new_off(off: Vec<RepoId>) -> Self {
         let folder = bench_folder("fs-rpm-");
         let files = folder.files.clone();
         let system = Arc::new(Mutex::new(System::default()));
         let seen = Arc::clone(&system);
         let fake = Fake::new(move |program, args| Ok(answer(&seen.lock().unwrap(), program, args)));
         let pin = Fingerprint::parse(PIN).expect("a fingerprint");
-        let mut rpm = Rpm::with_commander(&files, pin, Box::new(fake.clone()));
+        let mut rpm = Rpm::with_commander(&files, pin, Box::new(fake.clone())).switching_off(off);
         rpm.made_up_tool = Some(TrustedProgram::made_up_for_kit(
             "/usr/bin/dnf5".into(),
             ProgramOrigin::SystemTool,

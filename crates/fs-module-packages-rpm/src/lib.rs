@@ -16,6 +16,7 @@ mod capability;
 mod flags;
 mod launchable;
 mod origin;
+mod repos;
 mod requires;
 mod rpm;
 mod system;
@@ -36,6 +37,8 @@ mod tests_key;
 mod tests_launchable;
 #[cfg(all(test, unix))]
 mod tests_origin;
+#[cfg(all(test, unix))]
+mod tests_repos;
 #[cfg(all(test, unix))]
 mod tests_requires;
 #[cfg(all(test, unix))]
