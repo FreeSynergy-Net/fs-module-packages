@@ -10,10 +10,13 @@
 //!
 //! A job holds the lock across the system install, which can wait minutes for a password; the lock is NOT narrowed (a sync between
 //! the install and the record would race with the job). So a hello does not wait for it: it is answered [`Reconciled::Busy`], and
-//! the job runs the sync when it releases the lock.
+//! the job runs the sync when it releases the lock. Every sync writes its outcome on the health board, which the service reads
+//! through [`Reconcile::health`] (the port [`HealthLine`](crate::HealthLine)).
 use crate::ports::Ports;
-use crate::sync::{release, sync_held};
-use crate::{Answer, Cause, Drained, JobFailure, JobStore, SyncEntry, SyncTable};
+use crate::sync::{release, synced};
+use crate::{
+    Answer, Cause, Drained, Health, HealthLine, JobFailure, JobStore, SyncEntry, SyncTable,
+};
 
 /// Something the person is shown about the sync.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,7 +76,7 @@ impl<'a> Reconcile<'a> {
     /// The store could not be read or written, or the table generation is used up.
     pub fn on_start(&self) -> Result<Reconciled, JobFailure> {
         let held = self.ports.store.lock().hold();
-        let done = sync_held(self.ports);
+        let done = synced(self.ports);
         release(self.ports, held);
         done
     }
@@ -94,9 +97,21 @@ impl<'a> Reconcile<'a> {
             return Ok(Reconciled::Busy);
         };
         let _ = lock.take_sync();
-        let done = sync_held(self.ports);
+        let done = synced(self.ports);
         release(self.ports, held);
         done
+    }
+
+    /// The health of the push now: what the last sync came to (a deferred one too) and what the journal holds.
+    #[must_use]
+    pub fn health(&self) -> Health {
+        self.ports.store.lock().health().read()
+    }
+}
+
+impl HealthLine for Reconcile<'_> {
+    fn health(&self) -> Health {
+        Reconcile::health(self)
     }
 }
 

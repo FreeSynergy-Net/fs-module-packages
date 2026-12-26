@@ -1,8 +1,10 @@
 //! The store of the push in memory.
 //!
 //! Pattern: Test Double (fake) - a [`JobStore`] over maps keyed by the owner's text; every write is applied whole under one mutex and
-//! written to the timeline as ONE event, so a row can see what went together.
+//! written to the timeline as ONE event, so a row can see what went together. A row can make the reading of the installed records
+//! fail.
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use super::log::{Event, Log};
@@ -32,6 +34,7 @@ pub struct MemoryStore {
     lock: JobLock,
     held: Mutex<Held>,
     log: Log,
+    failing: AtomicBool,
 }
 
 impl MemoryStore {
@@ -42,6 +45,7 @@ impl MemoryStore {
             lock: JobLock::default(),
             held: Mutex::new(Held::default()),
             log,
+            failing: AtomicBool::new(false),
         }
     }
 
@@ -51,6 +55,11 @@ impl MemoryStore {
     /// When a row poisoned the store.
     pub fn held(&self) -> MutexGuard<'_, Held> {
         self.held.lock().expect("the store of the row")
+    }
+
+    /// The reading of the installed records fails from now on (a broken disk), or works again.
+    pub fn fail_reads(&self, failing: bool) {
+        self.failing.store(failing, Ordering::SeqCst);
     }
 
     /// The installed record of `owner`.
@@ -108,6 +117,11 @@ impl JobStore for MemoryStore {
     }
 
     fn installed(&self) -> Result<Vec<InstalledRecord>, StoreFault> {
+        if self.failing.load(Ordering::SeqCst) {
+            return Err(StoreFault(
+                "the installed records cannot be read".to_owned(),
+            ));
+        }
         Ok(self.held().installed.values().cloned().collect())
     }
 

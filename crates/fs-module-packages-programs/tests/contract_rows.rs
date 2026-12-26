@@ -157,3 +157,21 @@ fn a_table_over_the_capacity_sends_nothing_and_is_a_notice() {
     holds(kit::over_the_capacity);
     red(kit::over_the_capacity, Mutant::CutTable);
 }
+
+#[test]
+fn the_outcome_of_the_sync_a_job_sends_for_a_busy_hello_is_on_the_health_board() {
+    holds(kit::deferred_outcome_shown);
+    red(kit::deferred_outcome_shown, Mutant::DropDeferredOutcome);
+}
+
+#[test]
+fn a_later_sync_replaces_an_earlier_failure_on_the_health_board() {
+    holds(kit::later_sync_overwrites);
+    red(kit::later_sync_overwrites, Mutant::KeepFirst);
+}
+
+#[test]
+fn a_fault_of_the_store_is_shown_as_a_store_fault() {
+    holds(kit::fault_is_shown);
+    red(kit::fault_is_shown, Mutant::FaultAsAccepted);
+}

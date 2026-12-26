@@ -5,10 +5,10 @@
 //! call was its parent is gone, and the table generation the store holds now) until it is `Accepted` or `Refused(Stale)` (a newer job owns the package); then it is deleted. An
 //! entry older than the stale bound is not sent and not deleted: it is returned as a notice for the person. A drain on its own never
 //! waits for a running job (which holds the lock across the system install): it is [`DrainFailure::Busy`], and the job drained
-//! the journal itself before its first call.
+//! the journal itself before its first call. Every drain writes what it left in the journal on the health board.
 use crate::ports::Ports;
 use crate::sync::release;
-use crate::{Answer, CallContext, Change, Reason, StaleWithdraw, StoreFault};
+use crate::{Answer, CallContext, Change, Reason, StaleWithdraw, StoreFault, Withdraws};
 
 /// Why a drain on its own did not run.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -95,6 +95,11 @@ impl<'a> Journal<'a> {
                 Answer::Refused(_) | Answer::Unreachable => drained.waiting += 1,
             }
         }
+        self.ports
+            .store
+            .lock()
+            .health()
+            .journal_drained(Withdraws::left_by(&drained));
         Ok(drained)
     }
 }

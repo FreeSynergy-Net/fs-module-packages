@@ -52,7 +52,12 @@ impl<'a> Installer<'a> {
         done
     }
 
-    fn install_held(&self, owner: &Owner, parent: ParentCall) -> Result<Installed, JobFailure> {
+    /// [`Installer::install`] inside the lock the caller holds (the caller releases it).
+    pub(crate) fn install_held(
+        &self,
+        owner: &Owner,
+        parent: ParentCall,
+    ) -> Result<Installed, JobFailure> {
         let store = self.ports.store;
         let journal = Journal::new(self.ports).drain_held()?;
         let (record, mut changes) = self.ports.begin(owner, JobKind::Install)?;

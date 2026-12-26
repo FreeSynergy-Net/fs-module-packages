@@ -13,12 +13,14 @@ mod host_lists;
 mod host_model;
 mod keys;
 mod log;
+mod mutant_health;
 mod mutant_hello;
 mod mutant_paths;
 mod mutant_ports;
 mod mutants;
 mod pause;
 mod rows_busy;
+mod rows_health;
 mod rows_install;
 mod rows_removal;
 mod rows_replay;
@@ -37,6 +39,7 @@ pub use mutant_ports::{HostSwitch, KeepingSystem, MutantHost};
 pub use mutants::Mutant;
 pub use pause::{GateClock, PAUSE_BOUND, PausingSystem};
 pub use rows_busy::{hello_during_a_job, over_the_capacity, two_hellos_at_once};
+pub use rows_health::{deferred_outcome_shown, fault_is_shown, later_sync_overwrites};
 pub use rows_install::{
     fresh, install_in_order, nothing_ran, refusal_rolls_back, retry_keeps_the_key, undo_accepted,
     withdraw_pending,

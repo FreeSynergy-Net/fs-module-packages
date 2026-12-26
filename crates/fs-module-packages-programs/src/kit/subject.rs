@@ -35,6 +35,19 @@ pub trait Subject: Sync {
         Uninstaller::new(world.ports()).uninstall(owner, parent)
     }
 
+    /// Install `owner` as a job over `ports` (a row that pauses the system install hands its own ports in).
+    ///
+    /// # Errors
+    /// The job failed.
+    fn job(
+        &self,
+        ports: Ports<'_>,
+        owner: &Owner,
+        parent: ParentCall,
+    ) -> Result<Installed, JobFailure> {
+        Installer::new(ports).install(owner, parent)
+    }
+
     /// Drain the journal.
     ///
     /// # Errors

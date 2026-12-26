@@ -8,7 +8,7 @@ use std::time::Duration;
 use fs_module_packages_programs::kit::{Fate, World, parent};
 use fs_module_packages_programs::{
     Actor, Bounds, BoundsData, Change, Clock, DrainFailure, Generation, JobStore, Journal,
-    Reconcile, Reconciled, Withdraw, Word,
+    Reconcile, Reconciled, Withdraw, Withdraws, Word,
 };
 
 #[test]
@@ -27,6 +27,15 @@ fn an_entry_older_than_the_stale_bound_is_shown_and_never_deleted() {
     assert_eq!(drained.stale[0].owner, clock);
     assert_eq!(world.store.held().journal.len(), 1);
     assert_eq!(world.log.asked(), []);
+    let health = Reconcile::new(world.ports()).health();
+    assert_eq!(
+        health.withdraws,
+        Withdraws {
+            pending: 1,
+            stale: 1
+        }
+    );
+    assert_eq!(health.last_sync, None);
 }
 
 #[test]

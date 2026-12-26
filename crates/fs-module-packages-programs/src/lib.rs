@@ -1,6 +1,6 @@
 //! The programs push of the package host: the contract with the workflow host and the order of one install and one removal.
 //!
-//! Pattern: Ports (`WorkflowHost`, `JobStore`, `SystemInstall`, `KeyMaker`, `Clock`) and Process Managers (`Installer`,
+//! Pattern: Ports (`WorkflowHost`, `JobStore`, `SystemInstall`, `KeyMaker`, `Clock`, `HealthLine`) and Process Managers (`Installer`,
 //! `Uninstaller`, `Journal`, `Reconcile`).
 //!
 //! One responsibility: a flow never outlives its program, also when the workflow host does not answer, and an old attempt never
@@ -21,6 +21,7 @@ mod clock;
 mod context;
 mod failure;
 mod generation;
+mod health;
 mod installer;
 mod journal;
 mod key;
@@ -46,6 +47,7 @@ pub use clock::Clock;
 pub use context::{Actor, CallContext, ParentCall, VerifiedCall};
 pub use failure::{Cause, JobFailure, StaleWithdraw};
 pub use generation::{Generation, TableGeneration};
+pub use health::{Health, HealthBoard, HealthLine, LastSync, SyncOutcome, Withdraws};
 pub use installer::{Installed, Installer};
 pub use journal::{DrainFailure, Drained, Journal};
 pub use key::{JobKey, JobKeyRefusal, KeyMaker};

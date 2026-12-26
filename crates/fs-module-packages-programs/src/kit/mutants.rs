@@ -4,9 +4,10 @@
 //! short broken path of [`mutant_paths`](super::mutant_paths); everything it does not break is the real process.
 use std::sync::atomic::AtomicU32;
 
+use super::mutant_health::{self, Record};
 use super::mutant_hello;
 use super::mutant_paths::{self, Break, Knob};
-use super::mutant_ports::{HostSwitch, KeepingSystem, MutantHost};
+use super::mutant_ports::{self, HostSwitch, KeepingSystem, MutantHost};
 use super::subject::Subject;
 use super::system::FolderSystem;
 use super::world::World;
@@ -60,6 +61,12 @@ pub enum Mutant {
     FlagLost,
     /// The hello spacing is checked and set in two steps.
     SpacingApart,
+    /// The sync a job sends after a busy hello drops its outcome (the health board never hears of it).
+    DropDeferredOutcome,
+    /// The health board keeps the first sync and ignores every later one.
+    KeepFirst,
+    /// A sync that failed on the store is shown as accepted.
+    FaultAsAccepted,
 }
 
 impl Mutant {
@@ -125,26 +132,7 @@ impl Subject for Mutant {
     ) -> Result<(), JobFailure> {
         match self {
             Self::FilesFirst => mutant_paths::uninstall_files_first(world, owner, parent),
-            Self::WordWithoutPrograms => {
-                let generation = world
-                    .store
-                    .held()
-                    .generations
-                    .get(&owner.to_string())
-                    .copied()
-                    .unwrap_or_default();
-                let context = crate::CallContext::InsideJob {
-                    parent: parent.clone(),
-                };
-                let _ = crate::WorkflowHost::uninstall(
-                    &world.host,
-                    &context,
-                    owner,
-                    generation,
-                    crate::TableGeneration::NONE,
-                );
-                Uninstaller::new(world.ports()).uninstall(owner, parent)
-            }
+            Self::WordWithoutPrograms => mutant_ports::word_without_programs(world, owner, parent),
             _ => self.with_ports(world, &|ports| {
                 Uninstaller::new(ports).uninstall(owner, parent.clone())
             }),
@@ -164,8 +152,24 @@ impl Subject for Mutant {
             Self::PagesAfterFailure => mutant_paths::reconcile(world, Break::GoOn),
             Self::NoPackageBound => mutant_paths::reconcile(world, Break::Unbounded),
             Self::CutTable => mutant_paths::reconcile(world, Break::Truncate),
+            Self::KeepFirst => mutant_health::reconcile(world.ports(), Record::KeepFirst),
+            Self::FaultAsAccepted => {
+                mutant_health::reconcile(world.ports(), Record::FaultAsAccepted)
+            }
             _ => crate::Reconcile::new(world.ports()).on_start(),
         }
+    }
+
+    fn job(
+        &self,
+        ports: Ports<'_>,
+        owner: &Owner,
+        parent: ParentCall,
+    ) -> Result<Installed, JobFailure> {
+        if *self == Self::DropDeferredOutcome {
+            return mutant_health::job_dropping_outcome(ports, owner, parent);
+        }
+        Installer::new(ports).install(owner, parent)
     }
 
     fn hello(&self, ports: Ports<'_>) -> Result<Reconciled, JobFailure> {

@@ -5,10 +5,13 @@
 //! Instead a caller that must not wait that long (a hello of the workflow host, a drain of the journal) asks [`JobLock::try_hold`]
 //! and gets [`Busy`]; a hello leaves the flag "a sync is asked", and whoever releases the lock next runs that sync. The spacing of
 //! the syncs that answer hellos is checked and set in ONE step ([`JobLock::claim_hello`]), so of two hellos at the same moment
-//! exactly one passes.
+//! exactly one passes. The lock also keeps the ONE [`HealthBoard`] of the push, so the sync a job sends for a busy hello has a
+//! place for its outcome.
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 use std::time::{Duration, SystemTime};
+
+use crate::HealthBoard;
 
 /// Another job or sync holds the lock now; the caller did not wait.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +23,7 @@ pub struct JobLock {
     jobs: Mutex<()>,
     last_hello_sync: Mutex<Option<SystemTime>>,
     sync_asked: AtomicBool,
+    health: HealthBoard,
 }
 
 impl JobLock {
@@ -87,5 +91,11 @@ impl JobLock {
     #[must_use]
     pub fn sync_is_asked(&self) -> bool {
         self.sync_asked.load(Ordering::SeqCst)
+    }
+
+    /// The ONE health board of the push (what the last sync came to, what the journal holds).
+    #[must_use]
+    pub const fn health(&self) -> &HealthBoard {
+        &self.health
     }
 }

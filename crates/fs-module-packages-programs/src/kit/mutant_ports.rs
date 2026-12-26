@@ -5,9 +5,11 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::host::FakeWorkflowHost;
 use super::system::FakeSystem;
+use super::world::World;
 use crate::{
-    Answer, Attempt, CallContext, Generation, JobKey, KeyMaker, Owner, ProgramsCall, Reason,
-    SyncPage, SystemFault, SystemInstall, TableGeneration, WorkflowHost,
+    Answer, Attempt, CallContext, Generation, JobFailure, JobKey, KeyMaker, Owner, ParentCall,
+    ProgramsCall, Reason, SyncPage, SystemFault, SystemInstall, TableGeneration, Uninstaller,
+    WorkflowHost,
 };
 
 /// What the broken host adapter does.
@@ -96,4 +98,33 @@ impl SystemInstall for KeepingSystem<'_> {
     fn remove(&self, _owner: &Owner) -> Result<(), SystemFault> {
         Ok(())
     }
+}
+
+/// The broken uninstall of a package without programs: the word goes anyway, then the real uninstall.
+///
+/// # Errors
+/// The job failed.
+pub fn word_without_programs(
+    world: &World,
+    owner: &Owner,
+    parent: ParentCall,
+) -> Result<(), JobFailure> {
+    let generation = world
+        .store
+        .held()
+        .generations
+        .get(&owner.to_string())
+        .copied()
+        .unwrap_or_default();
+    let context = CallContext::InsideJob {
+        parent: parent.clone(),
+    };
+    let _ = WorkflowHost::uninstall(
+        &world.host,
+        &context,
+        owner,
+        generation,
+        TableGeneration::NONE,
+    );
+    Uninstaller::new(world.ports()).uninstall(owner, parent)
 }
