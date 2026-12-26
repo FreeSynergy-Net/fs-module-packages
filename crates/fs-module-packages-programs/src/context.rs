@@ -29,8 +29,8 @@ pub(crate) use sealed::Sealed;
 
 /// A call the door has VERIFIED: the only source of a [`ParentCall`].
 ///
-/// SEALED: it is implemented in this crate for the door's [`Verified`] and for nothing else (the kit's `VerifiedFake` only under the
-/// feature `kit`, which no normal dependency takes). A crate that implements it over a free text does not compile:
+/// SEALED: it is implemented in this crate for the door's [`Verified`] and for nothing else, sealed except the kit fake, which only
+/// dev-dependencies may enable (the kit's `VerifiedFake`, under the feature `kit`; a test guards that no normal dependency takes it). A crate that implements it over a free text does not compile:
 ///
 /// ```compile_fail
 /// use fs_module_packages_programs::{Actor, ParentCall, VerifiedCall};

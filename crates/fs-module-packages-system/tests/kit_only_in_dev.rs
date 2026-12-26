@@ -196,3 +196,35 @@ fn the_check_sees_the_kit_of_the_programs_crate_and_a_kit_in_default() {
     assert!(feature_value(without, "default").is_some_and(|value| !value.contains("\"kit\"")));
     assert_eq!(feature_value(without, "kit").as_deref(), Some("[]"));
 }
+
+/// The kit of the programs crate holds `VerifiedFake`, which implements the seal of `VerifiedCall`: whoever turns `kit` on
+/// outside the dev tables can make a parent out of a free text. The door crate is the one consumer of the programs crate.
+#[test]
+fn the_door_crate_takes_the_programs_kit_only_as_a_dev_dependency() {
+    let programs = "fs-module-packages-programs";
+    let door = workspace_manifests()
+        .into_iter()
+        .find(|path| path.ends_with("fs-module-packages-door/Cargo.toml"))
+        .expect("the manifest of the door crate");
+    let text = fs::read_to_string(&door).expect("the door manifest");
+    assert_eq!(takes_the_kit(&text, programs), Vec::<String>::new());
+    assert!(
+        lines_in_tables(&text).iter().any(|(table, line)| {
+            table == "[dev-dependencies]" && line.starts_with(programs) && line.contains("\"kit\"")
+        }),
+        "the door rows are expected to take the kit as a dev-dependency"
+    );
+}
+
+#[test]
+fn the_check_sees_a_door_that_takes_the_kit_with_the_verified_fake() {
+    let programs = "fs-module-packages-programs";
+    let bad_door = "[package]\nname = \"fs-module-packages-door\"\n\n[dependencies]\nfs-module-packages-programs = { version = \"0.1.0\", path = \"../fs-module-packages-programs\", features = [\"kit\"] }\n";
+    let bad_door_table = "[dependencies.fs-module-packages-programs]\npath = \"../fs-module-packages-programs\"\nfeatures = [\"kit\"]\n";
+    let bad_door_forward = "[features]\nfakes = [\"fs-module-packages-programs/kit\"]\n";
+    let good_door = "[dependencies]\nfs-module-packages-programs = { path = \"../fs-module-packages-programs\" }\n\n[dev-dependencies]\nfs-module-packages-programs = { path = \"../fs-module-packages-programs\", features = [\"kit\"] }\n";
+    assert_eq!(takes_the_kit(bad_door, programs).len(), 1);
+    assert_eq!(takes_the_kit(bad_door_table, programs).len(), 1);
+    assert_eq!(takes_the_kit(bad_door_forward, programs).len(), 1);
+    assert_eq!(takes_the_kit(good_door, programs), Vec::<String>::new());
+}
