@@ -13,6 +13,7 @@ use crate::door::Handover;
 use crate::handler::ServiceHandler;
 use crate::installer::Installer;
 use crate::own_files::OwnFilesTarget;
+use crate::record_host::dev_records;
 use crate::signatures::{AcceptAll, gate_verifiers};
 use crate::trusted_file::read_trusted;
 
@@ -80,5 +81,6 @@ pub fn from_folder(folder: &Path, root: &Path) -> Result<(ServiceHandler, Handov
         ));
     }
     let installer = installer(feed.to_path_buf(), tree)?;
-    Ok((ServiceHandler::new(installer), door))
+    let records = dev_records().map_err(|refused| SetupRefused(refused.0))?;
+    Ok((ServiceHandler::new(installer, Box::new(records)), door))
 }

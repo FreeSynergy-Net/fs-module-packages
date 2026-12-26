@@ -9,6 +9,7 @@ mod support;
 
 use fs_core_contract::{LEVEL, Word, encode_call};
 use fs_package_core_service::jobs::State;
+use fs_package_core_service::record_host::dev_records;
 use support::{Epoch, Fixed, code, exchange, installer, offer_of, output, tar_of, word};
 
 fn fixed(kind: Option<&str>) -> Fixed {
@@ -26,7 +27,14 @@ fn run(
     bodies: &[Vec<u8>],
 ) -> (support::Seen, tempfile::TempDir) {
     let tree = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    let seen = exchange(installer(source, tree.path()), epoch, stamped, bodies);
+    let records = Box::new(dev_records().unwrap());
+    let seen = exchange(
+        installer(source, tree.path()),
+        records,
+        epoch,
+        stamped,
+        bodies,
+    );
     (seen, tree)
 }
 

@@ -1,5 +1,11 @@
 //! Pattern: Template Method – the order of a call (fail closed, the first refusal ends it): the word of the module contract (`hello`)
-//! or the command `package.install`; for the command the write grant of the verified call, the job, then the install.
+//! or the command `package.install`; for the command the write grant of the verified call, the job, the install, then the installed
+//! record, written as the person who asked.
+//!
+//! What is left when the record is not written: the install is NOT undone (the files stay placed, the own-files target has no way back
+//! that is safe at this point), the job ends `Refused("record-not-written")` and the answer is that refusal with the keeper's code in its
+//! detail, so the caller sees an install that is on the disk and not on record. Nothing is hidden: asking again installs the same
+//! version again (a second install of an offer is allowed) and writes the record.
 
 use fs_core_command::{Command, decode};
 use fs_core_connector::{Answer, Handler};
@@ -9,20 +15,26 @@ use fs_core_door_client::Verified;
 use crate::answer::{hello, installed, refused};
 use crate::installer::Installer;
 use crate::jobs::{Jobs, State};
+use crate::record::{InstalledFacts, RecordPort};
 use crate::word::offer_of;
 
 /// The handler of the module socket.
 pub struct ServiceHandler {
     installer: Installer,
+    records: Box<dyn RecordPort>,
     jobs: Jobs,
 }
 
+/// The code word of an install whose files are placed and whose record could not be written.
+pub const RECORD_NOT_WRITTEN: &str = "record-not-written";
+
 impl ServiceHandler {
-    /// A handler over its installer, with an empty job table.
+    /// A handler over its installer and the keeper of the installed record, with an empty job table.
     #[must_use]
-    pub fn new(installer: Installer) -> Self {
+    pub fn new(installer: Installer, records: Box<dyn RecordPort>) -> Self {
         Self {
             installer,
+            records,
             jobs: Jobs::default(),
         }
     }
@@ -46,6 +58,16 @@ impl ServiceHandler {
         };
         match self.installer.install(offer) {
             Ok(done) => {
+                let facts = InstalledFacts {
+                    package: &done.package,
+                    version: &done.version,
+                    digest: &done.digest,
+                };
+                // the stamp of the caller goes through: the record is written as the person who asked
+                if let Err(no) = self.records.installed(call, &facts) {
+                    self.jobs.end(job, State::Refused(RECORD_NOT_WRITTEN));
+                    return refused(RECORD_NOT_WRITTEN, Some(&no.code));
+                }
                 self.jobs.end(job, State::Done);
                 installed(&done.package, &done.version)
             }

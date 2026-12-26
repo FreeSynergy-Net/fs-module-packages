@@ -1,0 +1,44 @@
+format = "fsp/1"
+role = "module"
+module = "packages"
+contract = "packages"
+contract_version = "0.1.0"
+scope = "own-contract"
+form_source_level = 2
+
+[[kinds]]
+kind = "package-owner"
+object = "PackageOwner"
+names = "title"
+sets = [{ "set" = "records", "version" = 1 }]
+field = [
+  { name = "title", basic = "text", required = true },
+  { name = "kind", basic = "choice", choices = ["rpm", "deb", "own-files"], required = true },
+  { name = "package", basic = "text", required = true },
+  { name = "generation", basic = "integer", required = true },
+  { name = "installed", basic = "flag" },
+  { name = "version", basic = "text" },
+  { name = "programs", basic = "text" },
+  { name = "digest", basic = "text" },
+  { name = "signer", basic = "text" },
+  { name = "source", basic = "text" },
+  { name = "jobKind", basic = "choice", choices = ["install", "uninstall"] },
+  { name = "jobKey", basic = "text" },
+  { name = "jobGeneration", basic = "integer" },
+  { name = "jobTableGeneration", basic = "integer" },
+  { name = "jobStarted", basic = "dateTime" },
+]
+part = [
+  { name = "withdraw", max = 16, field = [
+    { name = "generation", basic = "integer", required = true },
+    { name = "journalled", basic = "dateTime", required = true } ] },
+]
+
+[[kinds]]
+kind = "package-table"
+object = "PackageTable"
+names = "title"
+field = [
+  { name = "title", basic = "text", required = true },
+  { name = "tableGeneration", basic = "integer", required = true },
+]

@@ -18,7 +18,7 @@ kit = []
 # `PackageName`: the package the call names.
 fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system" }
 # `ProgramName`: the checked name of a program (published value crate of the core).
-fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.3.0", registry = "freesynergy" }
 # `Verified`, the call the door verified: the one real implementor of the sealed `VerifiedCall`; `Acting`, the kind of its first actor.
 fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
 fs-core-contract = { version = "0.1.0", registry = "freesynergy" }

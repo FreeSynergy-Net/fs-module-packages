@@ -16,7 +16,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use fs_core_command::{Command, CommandAnswer, Mode, ParamName, Target, decode_answer, encode};
+use fs_core_command::{
+    Command, CommandAnswer, Mode, Param, ParamName, Target, decode_answer, encode,
+};
 use fs_core_connector::{
     Accepted, Audit, Client, ConnectionFacts, PeerLookup, Signed, accept, frame::FrameError,
 };
@@ -32,6 +34,7 @@ use fs_package::{Gates, Kinds, Machine};
 use fs_package_core_service::handler::ServiceHandler;
 use fs_package_core_service::installer::Installer;
 use fs_package_core_service::own_files::OwnFilesTarget;
+use fs_package_core_service::record::RecordPort;
 use fs_package_core_service::signatures::{AcceptAll, gate_verifiers};
 use seats::RecordGuard;
 
@@ -42,7 +45,7 @@ pub const HOST: &str = "host-package";
 pub fn word(params: &[(&str, &str)]) -> Vec<u8> {
     let params = params
         .iter()
-        .map(|(n, v)| (ParamName::parse(n).unwrap(), (*v).to_owned()))
+        .map(|(n, v)| (ParamName::parse(n).unwrap(), Param::Text((*v).to_owned())))
         .collect();
     let target = Target::Word {
         module: ModuleName::parse("package").unwrap(),
@@ -122,10 +125,18 @@ pub struct Seen {
     pub answers: Vec<Option<CommandAnswer>>,
     pub raw: Vec<Option<Vec<u8>>>,
     pub handler: Arc<ServiceHandler>,
+    /// The call of the same person again (the stamp of the exchange, verified once more after it): to ask the keeper of the record as them.
+    pub again: Option<fs_core_door_client::Verified>,
 }
 
 /// One real connection: the person gets a stamp from the door (`stamped` false: none is sent) and sends `bodies` in order.
-pub fn exchange(installer: Installer, epoch: Epoch, stamped: bool, bodies: &[Vec<u8>]) -> Seen {
+pub fn exchange(
+    installer: Installer,
+    records: Box<dyn RecordPort>,
+    epoch: Epoch,
+    stamped: bool,
+    bodies: &[Vec<u8>],
+) -> Seen {
     let dir = tempfile::Builder::new()
         .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
         .unwrap();
@@ -141,21 +152,22 @@ pub fn exchange(installer: Installer, epoch: Epoch, stamped: bool, bodies: &[Vec
         3,
     )
     .unwrap();
-    let door = DoorClient::new(
+    let door = Arc::new(DoorClient::new(
         DoorKey::load(dir.path()).unwrap().public(),
         HOST,
         Arc::new(BootClock),
-    );
+    ));
     if epoch == Epoch::Heard {
         door.hear_epoch(&minter.announce_epoch().unwrap()).unwrap();
     }
-    let handler = Arc::new(ServiceHandler::new(installer));
+    let handler = Arc::new(ServiceHandler::new(installer, records));
     let shared = Arc::clone(&handler);
     let (mine, theirs) = UnixStream::pair().unwrap();
     let accepted: Accepted = accept(&mine, &Same).unwrap();
+    let served = Arc::clone(&door);
     let server = std::thread::spawn(move || {
         let mut stream = mine;
-        let _ = serve_host(&mut stream, &accepted, &door, shared.as_ref(), &Quiet);
+        let _ = serve_host(&mut stream, &accepted, &served, shared.as_ref(), &Quiet);
     });
     let mut client = Client::connect(theirs).unwrap();
     let stamp: Option<Signed> = stamped.then(|| {
@@ -167,8 +179,16 @@ pub fn exchange(installer: Installer, epoch: Epoch, stamped: bool, bodies: &[Vec
         .iter()
         .map(|body| client.call(stamp.clone(), body.clone()).ok())
         .collect();
+    let connection = client.connection();
     drop(client);
     server.join().unwrap();
+    let again = stamp.as_ref().map(|signed| {
+        let facts = ConnectionFacts {
+            connection,
+            peer: peer(),
+        };
+        door.verify(&facts, Some(signed)).unwrap()
+    });
     let answers = raw
         .iter()
         .map(|reply| reply.as_deref().and_then(|bytes| decode_answer(bytes).ok()))
@@ -177,6 +197,7 @@ pub fn exchange(installer: Installer, epoch: Epoch, stamped: bool, bodies: &[Vec
         answers,
         raw,
         handler,
+        again,
     }
 }
 

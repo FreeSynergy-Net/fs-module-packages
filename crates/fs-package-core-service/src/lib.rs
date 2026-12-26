@@ -29,7 +29,9 @@
 //! 3. the signature (`signatures`): every byte is vouched for; two versions of the signing crate are in the graph until `fs-package`
 //!    moves to the newer one;
 //! 4. the store (`jobs`): in memory, gone with the process;
-//! 5. the install target: own-files in a dev folder, no rpm, no root.
+//! 5. the install target: own-files in a dev folder, no rpm, no root;
+//! 6. the keeper of the installed record (`record_host`): an object host IN this process over an in-memory store, no socket, no door in
+//!    front of it. The adapter itself (`host_records`) is real and takes any host; only this composition is the dev start's.
 //!
 //! `module/` is the sample of the module folder (`module.toml`, `commands.toml` with the word) the module host finds next to the
 //! program file `service`.
@@ -51,12 +53,16 @@ pub mod dev_feed;
 #[cfg(feature = "dev-fakes")]
 pub mod door;
 pub mod handler;
+pub mod host_records;
 pub mod installer;
 pub mod jobs;
 #[cfg(unix)]
 mod listen;
 pub mod own_files;
 pub mod ports;
+pub mod record;
+#[cfg(feature = "dev-fakes")]
+pub mod record_host;
 #[cfg(unix)]
 mod run;
 #[cfg(feature = "dev-fakes")]

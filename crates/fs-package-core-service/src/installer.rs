@@ -17,6 +17,8 @@ pub struct Installed {
     pub package: String,
     /// The version that was placed.
     pub version: String,
+    /// The digest of the placed bytes, as the offer names it.
+    pub digest: String,
 }
 
 /// Why an install did not happen: a code word for the answer and a detail for people.
@@ -121,6 +123,7 @@ impl Installer {
         Ok(Installed {
             package: package.to_owned(),
             version: version.to_owned(),
+            digest: digest.as_str().to_owned(),
         })
     }
 }

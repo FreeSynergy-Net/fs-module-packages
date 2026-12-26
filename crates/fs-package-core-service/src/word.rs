@@ -1,7 +1,7 @@
 //! Pattern: Specification – the one call this service takes as a command: an act on `package.install` with exactly the parameter
 //! `offer`. Anything else is not the word.
 
-use fs_core_command::{Command, Mode, Target};
+use fs_core_command::{Command, Mode, Param, Target};
 
 /// The module whose word this is.
 pub const MODULE: &str = "package";
@@ -22,7 +22,7 @@ pub fn offer_of(command: &Command) -> Option<&str> {
         return None;
     }
     match command.params() {
-        [(name, value)] if name.to_string() == PARAM => Some(value.as_str()),
+        [(name, Param::Text(value))] if name.to_string() == PARAM => Some(value.as_str()),
         _ => None,
     }
 }
