@@ -5,13 +5,19 @@
 //! Pattern: Test Double - [`staged`] makes a stage entry for exactly the bytes of a test, [`Agreeing`] is a pretended privilege (the
 //! person always agrees; what the pretended tool changes is the kind's closure) that records every elevated run as a [`Ran`], and
 //! [`bench_folder`] makes a fresh folder below the test binary (inside the build's target folder, never below /tmp). The pretended
-//! SYSTEM (what is installed, what a query answers) stays with the kind, because only the kind knows its tool. Ported from the local
-//! fakes of the deb kind. Written with AI help (Claude Sonnet 5.5).
+//! SYSTEM (what is installed, what a query answers) stays with the kind, because only the kind knows its tool; the rows a kind runs
+//! over it are [`check_prepared_drop`] (K14) and [`check_switching_defaults`] (K15), and [`FakePackageSystem`] is the plain system
+//! that overrides nothing. Ported from the local fakes of the deb kind and the kit of fs-kernel-os 0.10.0. Written with AI help
+//! (Claude Sonnet 5.5, Claude Opus 5.5).
 
 mod elevation;
+mod fake_package;
 mod folder;
+mod rows;
 mod staged;
 
 pub use elevation::{Agreeing, Ran};
+pub use fake_package::FakePackageSystem;
 pub use folder::{Bench, bench_folder};
+pub use rows::{check_prepared_drop, check_switching_defaults};
 pub use staged::staged;
