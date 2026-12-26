@@ -128,7 +128,7 @@ impl ElevatedRun {
     }
 }
 
-/// The rules of the marker `--`: written only as `EndOfOptions`, at most once, and before the first package or file. Whatever
+/// The rules of the marker `--`: written only as `EndOfOptions`, at most once, before the first package or file, and no option after it. Whatever
 /// follows the marker is passed on unchanged.
 fn check_end_of_options(arguments: &[Argument]) -> Result<(), OsRefusal> {
     let mut marker_seen = false;
@@ -151,6 +151,11 @@ fn check_end_of_options(arguments: &[Argument]) -> Result<(), OsRefusal> {
                 ));
             }
             Argument::EndOfOptions => marker_seen = true,
+            Argument::DisableRepo(_) if marker_seen => {
+                return Err(OsRefusal::forbidden(
+                    "an option stands before the end-of-options marker: after it the program would read it as a file",
+                ));
+            }
             Argument::Package(_) | Argument::File(_) => positional_seen = true,
             _ => {}
         }

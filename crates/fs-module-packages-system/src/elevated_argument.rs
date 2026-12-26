@@ -8,7 +8,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use crate::{Anchor, OsRefusal, PackageName};
+use crate::{Anchor, OsRefusal, PackageName, RepoId};
 
 /// Pattern: Value Object - a regular file that lies inside a private place: below the place (the place itself is a folder, so never one) and no
 /// `.` part, no link at any level (the path IS the real path), and a file, not a folder. It is absolute, so it can never start with `-`
@@ -76,6 +76,9 @@ pub enum Argument {
     Package(PackageName),
     /// A file of the private place.
     File(PrivatePath),
+    /// `--disablerepo=<id>`: one repository of the package tool that is switched off for this run (the ids are data of the composition
+    /// root, checked as [`RepoId`]). An option, so it stands before the end-of-options marker (refused after it, when the run is built).
+    DisableRepo(RepoId),
 }
 
 impl Argument {
@@ -87,6 +90,7 @@ impl Argument {
             Self::EndOfOptions => OsString::from("--"),
             Self::Package(name) => OsString::from(name.as_str()),
             Self::File(file) => file.path().as_os_str().to_owned(),
+            Self::DisableRepo(id) => OsString::from(format!("--disablerepo={}", id.as_str())),
         }
     }
 }
