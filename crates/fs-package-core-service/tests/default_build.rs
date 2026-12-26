@@ -45,11 +45,10 @@ fn the_fakes_are_named_only_in_the_gated_modules() {
     for module in ["dev_feed", "door", "setup", "signatures"] {
         let line = format!("pub mod {module};");
         let at = lib.find(&line).unwrap();
-        let before = &lib[..at];
+        // the two attribute lines above the module: the feature is one of them
+        let before: Vec<&str> = lib[..at].lines().rev().take(2).collect();
         assert!(
-            before
-                .trim_end()
-                .ends_with("#[cfg(feature = \"dev-fakes\")]"),
+            before.contains(&"#[cfg(feature = \"dev-fakes\")]"),
             "{module} is not behind the feature"
         );
     }

@@ -60,6 +60,7 @@ pub mod ports;
 #[cfg(unix)]
 mod run;
 #[cfg(feature = "dev-fakes")]
+#[cfg(unix)]
 pub mod setup;
 #[cfg(feature = "dev-fakes")]
 pub mod signatures;
