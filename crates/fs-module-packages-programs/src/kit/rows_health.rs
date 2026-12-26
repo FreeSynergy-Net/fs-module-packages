@@ -1,5 +1,5 @@
 //! The rows of the health of the push: the sync a job sends for a busy hello is shown, a later sync replaces an earlier one with
-//! its own time, and a fault of the store is shown as a fault.
+//! its own time, a fault of the store is shown as a fault, and a used-up table generation is shown as that.
 //!
 //! Pattern: Conformance suite (as [`rows_install`](super::rows_install)), with two threads where a job holds the lock.
 use std::sync::mpsc;
@@ -12,7 +12,9 @@ use super::pause::PausingSystem;
 use super::rows_install::fresh;
 use super::subject::{Real, Subject};
 use super::world::{World, parent};
-use crate::{Actor, Health, Ports, Reason, Reconcile, Reconciled, SyncOutcome, Word};
+use crate::{
+    Actor, Health, Ports, Reason, Reconcile, Reconciled, SyncOutcome, TableGeneration, Word,
+};
 
 fn health(world: &World) -> Health {
     Reconcile::new(world.ports()).health()
@@ -100,6 +102,25 @@ pub fn fault_is_shown(subject: &dyn Subject, host: HostMutant) -> Vec<&'static s
     }
     if outcome(&world) != Some(SyncOutcome::StoreFault) {
         broken.push("a fault of the store is shown as a store fault, not as accepted");
+    }
+    broken
+}
+
+/// The table generation is used up (the counter cannot be raised): the sync fails, sends no page, and the board shows
+/// `GenerationUsedUp`, neither accepted nor a fault of the store.
+#[must_use]
+pub fn used_up_is_shown(subject: &dyn Subject, host: HostMutant) -> Vec<&'static str> {
+    let world = fresh(host);
+    let clock = world.offer("net.freesynergy.clock", &["clock"]);
+    let _ = Real.install(&world, &clock, parent(Actor::Person));
+    world.store.held().table = TableGeneration::stored(u64::MAX);
+    let done = subject.reconcile(&world);
+    let mut broken = Vec::new();
+    if done.is_ok() || world.asked_at(Word::Sync).is_some() {
+        broken.push("a sync whose table generation is used up fails and sends no page");
+    }
+    if outcome(&world) != Some(SyncOutcome::GenerationUsedUp) {
+        broken.push("a used-up table generation is shown as generation used up, not as a fault of the store");
     }
     broken
 }

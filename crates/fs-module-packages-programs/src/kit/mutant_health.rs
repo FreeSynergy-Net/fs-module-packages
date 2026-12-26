@@ -13,6 +13,8 @@ pub enum Record {
     KeepFirst,
     /// A failed sync (the store, the table generation) is written as accepted.
     FaultAsAccepted,
+    /// A table generation that is used up is written as a fault of the store.
+    UsedUpAsFault,
 }
 
 /// An install job whose release runs the sync a busy hello asked and drops its outcome.
@@ -50,6 +52,7 @@ pub fn reconcile(ports: Ports<'_>, record: Record) -> Result<Reconciled, JobFail
     let outcome = match record {
         Record::KeepFirst if lock.health().read().last_sync.is_some() => None,
         Record::FaultAsAccepted if done.is_err() => Some(SyncOutcome::Accepted),
+        Record::UsedUpAsFault if done.is_err() => Some(SyncOutcome::StoreFault),
         _ => SyncOutcome::of(&done),
     };
     if let Some(outcome) = outcome {

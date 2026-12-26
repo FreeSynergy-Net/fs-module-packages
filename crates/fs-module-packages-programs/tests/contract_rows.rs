@@ -175,3 +175,9 @@ fn a_fault_of_the_store_is_shown_as_a_store_fault() {
     holds(kit::fault_is_shown);
     red(kit::fault_is_shown, Mutant::FaultAsAccepted);
 }
+
+#[test]
+fn a_used_up_table_generation_is_shown_as_generation_used_up() {
+    holds(kit::used_up_is_shown);
+    red(kit::used_up_is_shown, Mutant::UsedUpAsFault);
+}

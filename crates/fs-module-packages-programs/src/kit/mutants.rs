@@ -67,6 +67,8 @@ pub enum Mutant {
     KeepFirst,
     /// A sync that failed on the store is shown as accepted.
     FaultAsAccepted,
+    /// A used-up table generation is shown as a fault of the store.
+    UsedUpAsFault,
 }
 
 impl Mutant {
@@ -156,6 +158,7 @@ impl Subject for Mutant {
             Self::FaultAsAccepted => {
                 mutant_health::reconcile(world.ports(), Record::FaultAsAccepted)
             }
+            Self::UsedUpAsFault => mutant_health::reconcile(world.ports(), Record::UsedUpAsFault),
             _ => crate::Reconcile::new(world.ports()).on_start(),
         }
     }
