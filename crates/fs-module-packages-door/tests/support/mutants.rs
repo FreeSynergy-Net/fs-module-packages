@@ -5,6 +5,7 @@
 
 use fs_core_command::{Command, decode, encode};
 use fs_core_connector::{Answer, Handler};
+use fs_core_contract::Acting;
 use fs_core_contract::names::ParticipantName;
 use fs_core_door_client::Verified;
 use fs_module_packages_door::{HelloResync, ReadyHandler, Resync, Seat, WorkflowHostSeat};
@@ -47,6 +48,10 @@ pub enum Mutant {
     NoSpacing,
     /// The word is answered without a resync.
     NoResync,
+    /// The seat check forgets that writes are stopped.
+    IgnoreWritesStopped,
+    /// The seat check forgets the acting (only the seat name and open writes count).
+    IgnoreActing,
 }
 
 /// The seat that says yes to everyone.
@@ -55,6 +60,24 @@ struct Everyone;
 impl Seat<Verified> for Everyone {
     fn is_workflow_host(&self, _call: &Verified) -> bool {
         true
+    }
+}
+
+/// The seat check without the writes condition.
+struct WritesForgotten(ParticipantName);
+
+impl Seat<Verified> for WritesForgotten {
+    fn is_workflow_host(&self, call: &Verified) -> bool {
+        call.stamp().acting() == Acting::Machine && call.stamp().seat() == Some(&self.0)
+    }
+}
+
+/// The seat check without the acting condition.
+struct ActingForgotten(ParticipantName);
+
+impl Seat<Verified> for ActingForgotten {
+    fn is_workflow_host(&self, call: &Verified) -> bool {
+        call.stamp().seat() == Some(&self.0) && call.write().is_ok()
     }
 }
 
@@ -95,7 +118,7 @@ impl Subject for Mutant {
         seat: ParticipantName,
         reconcile: Reconcile<'a>,
     ) -> Box<dyn Handler<Verified> + 'a> {
-        let real_seat = WorkflowHostSeat::named(seat);
+        let real_seat = WorkflowHostSeat::named(seat.clone());
         match self {
             Self::AnySeat => Box::new(ReadyHandler::new(Everyone, HelloResync::new(reconcile))),
             Self::ParamsPass => Box::new(Stripped(ReadyHandler::new(
@@ -104,6 +127,14 @@ impl Subject for Mutant {
             ))),
             Self::NoSpacing => Box::new(ReadyHandler::new(real_seat, Unspaced(reconcile))),
             Self::NoResync => Box::new(ReadyHandler::new(real_seat, Nothing)),
+            Self::IgnoreWritesStopped => Box::new(ReadyHandler::new(
+                WritesForgotten(seat),
+                HelloResync::new(reconcile),
+            )),
+            Self::IgnoreActing => Box::new(ReadyHandler::new(
+                ActingForgotten(seat),
+                HelloResync::new(reconcile),
+            )),
         }
     }
 }

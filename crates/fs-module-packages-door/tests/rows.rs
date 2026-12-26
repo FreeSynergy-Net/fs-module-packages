@@ -6,6 +6,8 @@
 
 mod support;
 
+use fs_core_contract::Acting;
+
 use support::mutants::{Mutant, Real, Subject};
 use support::{Caller, WORKFLOW_HOST_SEAT, code, exchange, is_accepted, ready, word};
 
@@ -16,8 +18,12 @@ fn holds(row: Row) {
     assert_eq!(row(&Real), Vec::<&str>::new());
 }
 
-fn red(row: Row, mutant: &'static Mutant) {
-    assert_ne!(row(mutant), Vec::<&str>::new(), "{mutant:?}");
+/// The mutant breaks the row; what it broke is printed, so the reason can be read (`--nocapture`).
+fn red(row: Row, mutant: Mutant) {
+    // the server thread of the rig needs the subject for the whole run
+    let broken = row(Box::leak(Box::new(mutant)));
+    eprintln!("{mutant:?} breaks: {broken:?}");
+    assert_ne!(broken, Vec::<&str>::new(), "{mutant:?}");
 }
 
 /// Another module's machine seat and a person are both `not-your-seat`, and nothing is synced.
@@ -32,6 +38,39 @@ fn wrong_seat_refused(subject: &'static dyn Subject) -> Vec<&'static str> {
         }
         if seen.syncs != 0 {
             broken.push("a refused caller made a sync");
+        }
+    }
+    broken
+}
+
+/// The workflow host's own seat while the host's door client heard no epoch (writes stopped): `not-your-seat`, no sync.
+fn writes_stopped_refused(subject: &'static dyn Subject) -> Vec<&'static str> {
+    let seen = exchange(subject, Caller::Stopped(WORKFLOW_HOST_SEAT), &[ready(&[])]);
+    let mut broken = Vec::new();
+    if code(seen.answers[0].as_ref()) != "not-your-seat" {
+        broken.push("the workflow host's seat is not refused while writes are stopped");
+    }
+    if seen.syncs != 0 {
+        broken.push("a call while writes are stopped made a sync");
+    }
+    broken
+}
+
+/// The workflow host's seat NAME acting as a person, as an AI actor or as a run (writes open): `not-your-seat`, no sync.
+fn other_acting_refused(subject: &'static dyn Subject) -> Vec<&'static str> {
+    let mut broken = Vec::new();
+    let callers = [
+        Caller::Acting(WORKFLOW_HOST_SEAT, Acting::Person),
+        Caller::Acting(WORKFLOW_HOST_SEAT, Acting::Ai),
+        Caller::Run(WORKFLOW_HOST_SEAT),
+    ];
+    for caller in callers {
+        let seen = exchange(subject, caller, &[ready(&[])]);
+        if code(seen.answers[0].as_ref()) != "not-your-seat" {
+            broken.push("the workflow host's seat name with another acting is not refused");
+        }
+        if seen.syncs != 0 {
+            broken.push("a call with another acting made a sync");
         }
     }
     broken
@@ -95,23 +134,35 @@ fn plain_answer(subject: &'static dyn Subject) -> Vec<&'static str> {
 #[test]
 fn a_caller_that_is_not_the_workflow_host_seat_is_refused() {
     holds(wrong_seat_refused);
-    red(wrong_seat_refused, &Mutant::AnySeat);
+    red(wrong_seat_refused, Mutant::AnySeat);
+}
+
+#[test]
+fn the_workflow_host_seat_is_refused_while_writes_are_stopped() {
+    holds(writes_stopped_refused);
+    red(writes_stopped_refused, Mutant::IgnoreWritesStopped);
+}
+
+#[test]
+fn the_workflow_host_seat_name_with_another_acting_is_refused() {
+    holds(other_acting_refused);
+    red(other_acting_refused, Mutant::IgnoreActing);
 }
 
 #[test]
 fn a_call_with_parameters_is_refused() {
     holds(params_refused);
-    red(params_refused, &Mutant::ParamsPass);
+    red(params_refused, Mutant::ParamsPass);
 }
 
 #[test]
 fn a_repeated_call_inside_the_spacing_sends_nothing() {
     holds(repeated_call_spaced);
-    red(repeated_call_spaced, &Mutant::NoSpacing);
+    red(repeated_call_spaced, Mutant::NoSpacing);
 }
 
 #[test]
 fn the_plain_call_is_accepted_after_one_sync() {
     holds(plain_answer);
-    red(plain_answer, &Mutant::NoResync);
+    red(plain_answer, Mutant::NoResync);
 }

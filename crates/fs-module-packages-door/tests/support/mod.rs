@@ -27,7 +27,7 @@ use fs_core_value::{BasicType, CheckedName as _, CommandWord, ModuleName};
 use fs_module_packages_programs::kit::World;
 use fs_module_packages_programs::{Reconcile, Word};
 
-use door::{Quiet, Same, Yes, ask};
+use door::{Quiet, Same};
 use mutants::Subject;
 
 /// The seat record of the workflow host names this seat (data of the test, handed to the handler).
@@ -83,7 +83,9 @@ pub fn exchange(subject: &'static dyn Subject, caller: Caller, bodies: &[Vec<u8>
         HOST,
         Arc::new(Clock),
     );
-    door.hear_epoch(&minter.announce_epoch().unwrap()).unwrap();
+    if caller.hears() {
+        door.hear_epoch(&minter.announce_epoch().unwrap()).unwrap();
+    }
     let (mine, theirs) = UnixStream::pair().unwrap();
     let accepted = accept(&mine, &Same).unwrap();
     let server = std::thread::spawn(move || {
@@ -101,9 +103,7 @@ pub fn exchange(subject: &'static dyn Subject, caller: Caller, bodies: &[Vec<u8>
             .count()
     });
     let mut client = Client::connect(theirs).unwrap();
-    let stamp = minter
-        .mint(&ask(caller, client.connection()), &Yes)
-        .unwrap();
+    let stamp = door::stamp(&minter, caller, client.connection());
     let answers = bodies
         .iter()
         .map(|body| {

@@ -5,10 +5,10 @@
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
-use fs_core_connector::{Audit, ConnectionFacts, PeerLookup};
+use fs_core_connector::{Audit, ConnectionFacts, PeerLookup, Signed};
 use fs_core_contract::names::{HostName, ParticipantName};
 use fs_core_contract::{Acting, ConnectionId, PeerFacts};
-use fs_core_door_service::{Decider, Declined, MintRequest};
+use fs_core_door_service::{Decider, Declined, MintRequest, Minter};
 use fs_core_os::PeerError;
 use fs_core_time::{BootId, Ticks, TicksSource};
 use fs_core_value::{CheckedName as _, PartyKind, PersonRef, Reference};
@@ -62,11 +62,39 @@ impl Audit for Quiet {
     fn dropped(&self, _facts: &ConnectionFacts, _why: &fs_core_connector::frame::FrameError) {}
 }
 
-/// Who calls: a machine seat of this name, or a person.
+/// Who calls: a machine seat of this name, the same while the host's door client heard no epoch (writes stopped), a seat name
+/// with another acting (`Person`, `Ai`), a run asked by the seat of this name, or a person without a seat.
 #[derive(Clone, Copy)]
 pub enum Caller {
     Seat(&'static str),
+    Stopped(&'static str),
+    Acting(&'static str, Acting),
+    Run(&'static str),
     Person,
+}
+
+impl Caller {
+    /// Whether the host's door client hears the door's epoch (without it, writes stay closed).
+    pub const fn hears(self) -> bool {
+        !matches!(self, Self::Stopped(_))
+    }
+}
+
+/// The stamp the door makes for `caller` on `connection` (a run: a person's call to the seat as the parent, then the run of it).
+pub fn stamp(minter: &Minter, caller: Caller, connection: ConnectionId) -> Signed {
+    let Caller::Run(name) = caller else {
+        return minter.mint(&ask(caller, connection), &Yes).unwrap();
+    };
+    let parent = MintRequest {
+        audience: HostName::parse(name).unwrap(),
+        ..ask(Caller::Person, connection)
+    };
+    let parent = minter.mint(&parent, &Yes).unwrap();
+    let run = MintRequest {
+        caller: reference("urn:uuid:0193a5c0-7d3e-7000-8000-0000000000aa"),
+        ..ask(Caller::Seat(name), connection)
+    };
+    minter.mint_run(&run, &parent, &Yes).unwrap()
 }
 
 fn reference(text: &str) -> Reference {
@@ -81,11 +109,17 @@ fn owner() -> PersonRef {
     }
 }
 
-pub fn ask(caller: Caller, connection: ConnectionId) -> MintRequest {
+fn ask(caller: Caller, connection: ConnectionId) -> MintRequest {
     let (who, acting, seat, principal) = match caller {
-        Caller::Seat(name) => (
+        Caller::Seat(name) | Caller::Stopped(name) | Caller::Run(name) => (
             reference("urn:uuid:0192f5a0-7b1c-7cde-8f00-00000000f002"),
             Acting::Machine,
+            Some(ParticipantName::parse(name).unwrap()),
+            Some(owner()),
+        ),
+        Caller::Acting(name, acting) => (
+            reference("urn:uuid:0192f5a0-7b1c-7cde-8f00-00000000f003"),
+            acting,
             Some(ParticipantName::parse(name).unwrap()),
             Some(owner()),
         ),
