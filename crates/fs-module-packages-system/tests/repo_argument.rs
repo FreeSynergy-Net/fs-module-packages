@@ -80,3 +80,29 @@ fn an_option_after_the_marker_is_refused_when_the_run_is_built() {
             .unwrap_err();
     assert_eq!(refused.kind(), OsRefusalKind::Forbidden);
 }
+
+#[test]
+fn every_option_after_the_marker_is_refused_a_flag_too() {
+    let refused = ElevatedRun::made_up_for_kit(
+        tool(),
+        vec![
+            Argument::EndOfOptions,
+            Argument::Flag("-y"),
+            Argument::Package(PackageName::new("tasks").unwrap()),
+        ],
+    )
+    .unwrap_err();
+    assert_eq!(refused.kind(), OsRefusalKind::Forbidden);
+    // the same flag before the marker is the ordinary run
+    assert!(
+        ElevatedRun::made_up_for_kit(
+            tool(),
+            vec![
+                Argument::Flag("-y"),
+                Argument::EndOfOptions,
+                Argument::Package(PackageName::new("tasks").unwrap()),
+            ],
+        )
+        .is_ok()
+    );
+}

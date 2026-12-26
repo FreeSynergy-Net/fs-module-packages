@@ -151,13 +151,15 @@ fn check_end_of_options(arguments: &[Argument]) -> Result<(), OsRefusal> {
                 ));
             }
             Argument::EndOfOptions => marker_seen = true,
-            Argument::DisableRepo(_) if marker_seen => {
+            Argument::Flag(_) | Argument::DisableRepo(_) if marker_seen => {
                 return Err(OsRefusal::forbidden(
                     "an option stands before the end-of-options marker: after it the program would read it as a file",
                 ));
             }
             Argument::Package(_) | Argument::File(_) => positional_seen = true,
-            _ => {}
+            // every option variant is written out, so a new variant of `Argument` does not compile until it is classified as an option
+            // (refused after the marker, above) or a positional (above)
+            Argument::Flag(_) | Argument::DisableRepo(_) => {}
         }
     }
     Ok(())
