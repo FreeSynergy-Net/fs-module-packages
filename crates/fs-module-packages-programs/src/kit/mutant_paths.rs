@@ -142,22 +142,32 @@ pub fn uninstall_files_first(
     Ok(())
 }
 
-/// A reconcile that breaks the sync: without the lock (`unlocked`), sending every page even after a failure (`go_on`), or with
-/// no bound of packages per page (`unbounded`).
+/// Which rule the sync path breaks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Break {
+    /// The sync runs without the lock of jobs and syncs.
+    Unlocked,
+    /// Every page is sent, also after a page failed.
+    GoOn,
+    /// A page takes any number of packages.
+    Unbounded,
+    /// A table over the capacity is cut to it and sent.
+    Truncate,
+}
+
+/// A reconcile that breaks the sync as `broken` says.
 ///
 /// # Errors
 /// The store failed.
-pub fn reconcile(
-    world: &World,
-    unlocked: bool,
-    go_on: bool,
-    unbounded: bool,
-) -> Result<Reconciled, JobFailure> {
+pub fn reconcile(world: &World, broken: Break) -> Result<Reconciled, JobFailure> {
     let ports = world.ports();
-    let held = (!unlocked).then(|| ports.store.lock().hold());
-    let table = table(ports.store)?;
+    let held = (broken != Break::Unlocked).then(|| ports.store.lock().hold());
+    let mut table = table(ports.store)?;
+    if broken == Break::Truncate {
+        table.packages.truncate(ports.bounds.capacity());
+    }
     let data = BoundsData {
-        page_packages: if unbounded {
+        page_packages: if broken == Break::Unbounded {
             usize::MAX
         } else {
             ports.bounds.data().page_packages
@@ -175,7 +185,7 @@ pub fn reconcile(
         sent = page.page;
         if this != Answer::Accepted {
             answer = this;
-            if !go_on {
+            if broken != Break::GoOn {
                 break;
             }
         }

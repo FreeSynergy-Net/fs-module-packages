@@ -3,12 +3,12 @@
 //! Pattern: Strategy - [`Subject`] runs the processes of this crate by default; a mutant overrides one of them.
 use super::world::World;
 use crate::{
-    Drained, Installed, Installer, JobFailure, Journal, Owner, ParentCall, Reconcile, Reconciled,
-    StoreFault, Uninstaller, Word, check_catalog,
+    DrainFailure, Drained, Installed, Installer, JobFailure, Journal, Owner, ParentCall, Ports,
+    Reconcile, Reconciled, Uninstaller, Word, check_catalog,
 };
 
-/// What a row runs: the processes of this crate, unless a mutant overrides one.
-pub trait Subject {
+/// What a row runs: the processes of this crate, unless a mutant overrides one. Shared by the threads of a row.
+pub trait Subject: Sync {
     /// Install `owner`.
     ///
     /// # Errors
@@ -38,17 +38,25 @@ pub trait Subject {
     /// Drain the journal.
     ///
     /// # Errors
-    /// The store failed.
-    fn drain(&self, world: &World) -> Result<Drained, StoreFault> {
+    /// The lock is busy, or the store failed.
+    fn drain(&self, world: &World) -> Result<Drained, DrainFailure> {
         Journal::new(world.ports()).drain()
     }
 
-    /// Reconcile after a hello (a fresh reconcile: no hello came before).
+    /// Reconcile as after a start (the whole sync, with no hello spacing).
     ///
     /// # Errors
     /// The store failed.
     fn reconcile(&self, world: &World) -> Result<Reconciled, JobFailure> {
-        Reconcile::new(world.ports()).on_hello()
+        Reconcile::new(world.ports()).on_start()
+    }
+
+    /// Answer a hello of the workflow host over `ports`.
+    ///
+    /// # Errors
+    /// The store failed.
+    fn hello(&self, ports: Ports<'_>) -> Result<Reconciled, JobFailure> {
+        Reconcile::new(ports).on_hello()
     }
 
     /// The adapter may start with the command names of the installed host.

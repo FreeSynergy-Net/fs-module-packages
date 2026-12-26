@@ -5,8 +5,9 @@ use std::time::Duration;
 
 use fs_core_value::{CheckedName, ProgramName};
 use fs_module_packages_programs::{
-    Bounds, BoundsData, BoundsRefusal, Generation, JobKey, JobKeyRefusal, MAX_PROGRAMS, Owner,
-    PackageKind, ProgramsCall, ProgramsRefusal, SyncEntry, page_line,
+    Actor, Bounds, BoundsData, BoundsRefusal, Generation, JobKey, JobKeyRefusal, LEAST_CAPACITY,
+    MAX_PROGRAMS, Owner, PackageKind, ParentCall, ProgramsCall, ProgramsRefusal, SyncEntry,
+    VerifiedCall, page_line,
 };
 use fs_module_packages_system::PackageName;
 
@@ -61,7 +62,7 @@ fn the_bounds_refuse_a_time_box_smaller_than_the_retries() {
             bounds.data().page_bytes,
             bounds.data().pages
         ),
-        (15, 1024, 64)
+        (15, 1024, 128)
     );
     let small = BoundsData {
         job_time_box: Duration::from_secs(14),
@@ -78,6 +79,27 @@ fn the_bounds_refuse_a_time_box_smaller_than_the_retries() {
         ..BoundsData::default()
     };
     assert_eq!(Bounds::new(no_page), Err(BoundsRefusal::PageBoundZero));
+}
+
+#[test]
+fn a_sync_must_hold_at_least_the_least_capacity() {
+    assert_eq!(Bounds::default().capacity(), 15 * 128);
+    assert!(Bounds::default().capacity() >= LEAST_CAPACITY);
+    let old_default = BoundsData {
+        pages: 64,
+        ..BoundsData::default()
+    };
+    assert_eq!(
+        Bounds::new(old_default),
+        Err(BoundsRefusal::CapacityTooSmall),
+        "15 x 64 = 960 packages is below the least capacity"
+    );
+    let just = BoundsData {
+        page_packages: 10,
+        pages: 100,
+        ..BoundsData::default()
+    };
+    assert_eq!(Bounds::new(just).map(|bounds| bounds.capacity()), Ok(1000));
 }
 
 #[test]
@@ -144,4 +166,23 @@ fn a_page_line_is_kind_package_generation_and_the_programs_with_tabs() {
         page_line(&entry),
         format!("{kind}\tnet.freesynergy.clock\t7\tclock,alarm")
     );
+}
+
+struct DoorVerified;
+
+impl VerifiedCall for DoorVerified {
+    fn call(&self) -> &'static str {
+        "call-7"
+    }
+
+    fn actor(&self) -> Actor {
+        Actor::AiActor
+    }
+}
+
+#[test]
+fn a_parent_is_built_from_a_verified_call_and_carries_exactly_its_call_and_actor() {
+    let parent = ParentCall::of(&DoorVerified);
+    assert_eq!(parent.call(), "call-7");
+    assert_eq!(parent.actor(), Actor::AiActor);
 }

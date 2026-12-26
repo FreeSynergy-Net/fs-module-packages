@@ -12,7 +12,7 @@ use super::keys::CountingKeys;
 use super::log::{Event, Log};
 use super::store::MemoryStore;
 use super::system::FakeSystem;
-use crate::{Actor, Bounds, Change, Owner, PackageKind, ParentCall, Ports, Word};
+use crate::{Actor, Bounds, Change, Owner, PackageKind, ParentCall, Ports, VerifiedCall, Word};
 
 /// The ports of one row.
 pub struct World {
@@ -149,11 +149,30 @@ pub fn names(names: &[&str]) -> Option<Vec<String>> {
     Some(names.iter().map(|name| (*name).to_owned()).collect())
 }
 
-/// The call of a job of `actor`.
+/// A pretended call the door verified (the adapter's real one is the door's verified call).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VerifiedFake {
+    /// The identity of the call.
+    pub call: String,
+    /// Who made it.
+    pub actor: Actor,
+}
+
+impl VerifiedCall for VerifiedFake {
+    fn call(&self) -> &str {
+        &self.call
+    }
+
+    fn actor(&self) -> Actor {
+        self.actor
+    }
+}
+
+/// The call of a job of `actor`, as if the door verified it.
 #[must_use]
 pub fn parent(actor: Actor) -> ParentCall {
-    ParentCall {
+    ParentCall::of(&VerifiedFake {
         call: "call-1".to_owned(),
         actor,
-    }
+    })
 }

@@ -138,3 +138,22 @@ fn a_late_old_sync_cannot_remove_a_newer_install() {
     holds(kit::late_sync_refused);
     red_on_host(kit::late_sync_refused, HostMutant::CompareOnlyApplied);
 }
+
+#[test]
+fn a_hello_during_a_job_is_busy_and_its_sync_follows_the_job_once() {
+    holds(kit::hello_during_a_job);
+    red(kit::hello_during_a_job, Mutant::HelloWaits);
+    red(kit::hello_during_a_job, Mutant::FlagLost);
+}
+
+#[test]
+fn of_two_hellos_at_the_same_moment_exactly_one_sends_the_sync() {
+    holds(kit::two_hellos_at_once);
+    red(kit::two_hellos_at_once, Mutant::SpacingApart);
+}
+
+#[test]
+fn a_table_over_the_capacity_sends_nothing_and_is_a_notice() {
+    holds(kit::over_the_capacity);
+    red(kit::over_the_capacity, Mutant::CutTable);
+}

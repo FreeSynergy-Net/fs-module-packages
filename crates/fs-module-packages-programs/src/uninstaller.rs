@@ -2,8 +2,10 @@
 //!
 //! Pattern: Process Manager. The word goes BEFORE the files: the flows are surely gone before their program is. A refusal or no
 //! answer within the time box keeps the package installed and the job fails (there is no force word); a refusal of the seat is the
-//! notice "removal waits", so the owner can fix the seat and try again.
+//! notice "removal waits", so the owner can fix the seat and try again. The job holds the ONE lock to its end and then sends the
+//! sync a hello asked meanwhile.
 use crate::ports::Ports;
+use crate::sync::release;
 use crate::{Answer, CallContext, Cause, Change, JobFailure, JobKind, Owner, ParentCall, Reason};
 
 /// The uninstaller of one package host.
@@ -23,8 +25,14 @@ impl<'a> Uninstaller<'a> {
     /// # Errors
     /// [`JobFailure`]: on every failure the package is still installed.
     pub fn uninstall(&self, owner: &Owner, parent: ParentCall) -> Result<(), JobFailure> {
+        let held = self.ports.store.lock().hold();
+        let done = self.uninstall_held(owner, parent);
+        release(self.ports, held);
+        done
+    }
+
+    fn uninstall_held(&self, owner: &Owner, parent: ParentCall) -> Result<(), JobFailure> {
         let store = self.ports.store;
-        let _held = store.lock().hold();
         let installed = store
             .installed()?
             .into_iter()

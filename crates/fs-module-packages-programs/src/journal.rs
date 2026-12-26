@@ -3,9 +3,28 @@
 //! Pattern: Transactional Outbox (the drain side). The journal is drained at the start of the package service, at every hello of
 //! the workflow host, and before any new install call. Every entry is sent again (with the module's own seat stamp: the job whose
 //! call was its parent is gone, and the table generation the store holds now) until it is `Accepted` or `Refused(Stale)` (a newer job owns the package); then it is deleted. An
-//! entry older than the stale bound is not sent and not deleted: it is returned as a notice for the person.
+//! entry older than the stale bound is not sent and not deleted: it is returned as a notice for the person. A drain on its own never
+//! waits for a running job (which holds the lock across the system install): it is [`DrainFailure::Busy`], and the job drained
+//! the journal itself before its first call.
 use crate::ports::Ports;
+use crate::sync::release;
 use crate::{Answer, CallContext, Change, Reason, StaleWithdraw, StoreFault};
+
+/// Why a drain on its own did not run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum DrainFailure {
+    /// A job or a sync holds the lock now; nothing was sent (that job or sync drains the journal itself).
+    Busy,
+    /// The store could not be read or written.
+    Store(StoreFault),
+}
+
+impl From<StoreFault> for DrainFailure {
+    fn from(fault: StoreFault) -> Self {
+        Self::Store(fault)
+    }
+}
 
 /// What one drain did.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -30,13 +49,21 @@ impl<'a> Journal<'a> {
         Self { ports }
     }
 
-    /// Drain the journal under the lock of the store.
+    /// Drain the journal under the lock of the store, if nobody holds it now.
     ///
     /// # Errors
-    /// The store could not be read or written.
-    pub fn drain(&self) -> Result<Drained, StoreFault> {
-        let _held = self.ports.store.lock().hold();
-        self.drain_held()
+    /// [`DrainFailure::Busy`] when a job or a sync holds the lock; [`DrainFailure::Store`] when the store could not be read or
+    /// written.
+    pub fn drain(&self) -> Result<Drained, DrainFailure> {
+        let held = self
+            .ports
+            .store
+            .lock()
+            .try_hold()
+            .map_err(|_| DrainFailure::Busy)?;
+        let done = self.drain_held().map_err(DrainFailure::from);
+        release(self.ports, held);
+        done
     }
 
     /// Drain the journal; the caller holds the lock.

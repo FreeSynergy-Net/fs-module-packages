@@ -7,8 +7,14 @@
 //! `Unreachable` answer is asked again (the SAME call) inside the time box; then the install is undone with an uninstall of the same
 //! generation, and when that is not answered either one withdraw is journalled - in the same write that deletes a record
 //! already written, BEFORE the files go - and the files go anyway: a package never stays installed because another service is down.
+//!
+//! The job holds the ONE lock from its first write to its end, ACROSS the system install, which can wait minutes for a password.
+//! The lock is not narrowed: a sync between the system install and the installed record would race with the job. A hello or a
+//! drain that comes meanwhile does not wait (it is answered busy), and the job sends the sync a hello asked when it releases the
+//! lock.
 use crate::journal::{Drained, Journal};
 use crate::ports::{Ports, attempt_of};
+use crate::sync::release;
 use crate::{
     Answer, CallContext, Cause, Change, Generation, InstalledRecord, JobFailure, JobKind,
     JobRecord, Owner, ParentCall, Reason, Withdraw,
@@ -40,8 +46,14 @@ impl<'a> Installer<'a> {
     /// # Errors
     /// [`JobFailure`]: its cause says what the job left behind.
     pub fn install(&self, owner: &Owner, parent: ParentCall) -> Result<Installed, JobFailure> {
+        let held = self.ports.store.lock().hold();
+        let done = self.install_held(owner, parent);
+        release(self.ports, held);
+        done
+    }
+
+    fn install_held(&self, owner: &Owner, parent: ParentCall) -> Result<Installed, JobFailure> {
         let store = self.ports.store;
-        let _held = store.lock().hold();
         let journal = Journal::new(self.ports).drain_held()?;
         let (record, mut changes) = self.ports.begin(owner, JobKind::Install)?;
         changes.push(Change::SupersedeWithdraws(owner.clone(), record.generation));

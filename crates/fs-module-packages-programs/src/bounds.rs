@@ -1,10 +1,14 @@
 //! The bounds of the programs push, as module data.
 //!
 //! Pattern: Value Object (checked when it is built from the data: a time box that cannot hold the retries is refused, so the bound
-//! cannot quietly cut the retry count; a page bound of zero is refused). The defaults are the agreed module data; a host reads its
+//! cannot quietly cut the retry count; a page bound of zero is refused; a sync must hold at least [`LEAST_CAPACITY`] packages:
+//! packages per page times pages). The defaults are the agreed module data; a host reads its
 //! own values into a [`BoundsData`] and checks them with [`Bounds::new`].
 
 use std::time::Duration;
+
+/// The fewest packages one sync must be able to hold (packages per page times pages). The default bounds hold 15 x 128 = 1920.
+pub const LEAST_CAPACITY: usize = 1000;
 
 /// Why a set of bounds is refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,6 +18,8 @@ pub enum BoundsRefusal {
     TimeBoxTooSmall,
     /// A page bound (packages, bytes or pages of a sync) is zero.
     PageBoundZero,
+    /// Packages per page times pages is below [`LEAST_CAPACITY`].
+    CapacityTooSmall,
 }
 
 /// The bounds as the module data holds them, not yet checked.
@@ -41,7 +47,7 @@ pub struct BoundsData {
 
 impl Default for BoundsData {
     /// 3 retries, 30 seconds time box of a job, 5 seconds per call, 7 days stale journal, 1 hour stage, 5 seconds between two
-    /// syncs that answer hellos, 15 packages and 1 KiB per page, 64 pages.
+    /// syncs that answer hellos, 15 packages and 1 KiB per page, 128 pages (a capacity of 1920 packages).
     fn default() -> Self {
         Self {
             retries: 3,
@@ -52,7 +58,7 @@ impl Default for BoundsData {
             hello_spacing: Duration::from_secs(5),
             page_packages: 15,
             page_bytes: 1024,
-            pages: 64,
+            pages: 128,
         }
     }
 }
@@ -66,7 +72,8 @@ impl Bounds {
     ///
     /// # Errors
     /// [`BoundsRefusal::TimeBoxTooSmall`] when the time box is smaller than the retries times the call bound;
-    /// [`BoundsRefusal::PageBoundZero`] when a page bound is zero.
+    /// [`BoundsRefusal::PageBoundZero`] when a page bound is zero; [`BoundsRefusal::CapacityTooSmall`] when packages per page times
+    /// pages is below [`LEAST_CAPACITY`].
     pub fn new(data: BoundsData) -> Result<Self, BoundsRefusal> {
         if data
             .call
@@ -77,6 +84,9 @@ impl Bounds {
         }
         if data.page_packages == 0 || data.page_bytes == 0 || data.pages == 0 {
             return Err(BoundsRefusal::PageBoundZero);
+        }
+        if capacity_of(&data) < LEAST_CAPACITY {
+            return Err(BoundsRefusal::CapacityTooSmall);
         }
         Ok(Self(data))
     }
@@ -116,4 +126,15 @@ impl Bounds {
     pub const fn hello_spacing(&self) -> Duration {
         self.0.hello_spacing
     }
+
+    /// The most packages one sync can hold: packages per page times pages (long lines fill a page sooner).
+    #[must_use]
+    pub fn capacity(&self) -> usize {
+        capacity_of(&self.0)
+    }
+}
+
+fn capacity_of(data: &BoundsData) -> usize {
+    data.page_packages
+        .saturating_mul(usize::try_from(data.pages).unwrap_or(usize::MAX))
 }

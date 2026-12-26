@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use fs_module_packages_programs::kit::{Fate, World, parent};
 use fs_module_packages_programs::{
-    Actor, Bounds, BoundsData, Change, Clock, Generation, JobStore, Journal, Reconcile, Reconciled,
-    Withdraw, Word,
+    Actor, Bounds, BoundsData, Change, Clock, DrainFailure, Generation, JobStore, Journal,
+    Reconcile, Reconciled, Withdraw, Word,
 };
 
 #[test]
@@ -70,4 +70,13 @@ fn the_time_box_cuts_the_retries() {
         stages, 10,
         "every call takes the call bound: 50 s hold the first call and 9 retries"
     );
+}
+
+#[test]
+fn a_drain_on_its_own_does_not_wait_for_a_running_job() {
+    let world = World::default();
+    let held = world.store.lock().hold();
+    assert_eq!(Journal::new(world.ports()).drain(), Err(DrainFailure::Busy));
+    drop(held);
+    assert_eq!(world.log.asked(), []);
 }

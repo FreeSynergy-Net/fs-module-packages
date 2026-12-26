@@ -4,13 +4,14 @@
 //! short broken path of [`mutant_paths`](super::mutant_paths); everything it does not break is the real process.
 use std::sync::atomic::AtomicU32;
 
-use super::mutant_paths::{self, Knob};
+use super::mutant_hello;
+use super::mutant_paths::{self, Break, Knob};
 use super::mutant_ports::{HostSwitch, KeepingSystem, MutantHost};
 use super::subject::Subject;
 use super::system::FolderSystem;
 use super::world::World;
 use crate::{
-    Drained, Installed, Installer, JobFailure, Owner, ParentCall, Ports, Reconciled, StoreFault,
+    DrainFailure, Drained, Installed, Installer, JobFailure, Owner, ParentCall, Ports, Reconciled,
     Uninstaller, Word,
 };
 
@@ -51,6 +52,14 @@ pub enum Mutant {
     PagesAfterFailure,
     /// A page takes any number of packages (only the bytes bound).
     NoPackageBound,
+    /// A table over the capacity is cut to it and sent (the workflow host would remove the rest).
+    CutTable,
+    /// A hello waits for the lock of a running job.
+    HelloWaits,
+    /// A hello that finds the lock busy leaves no flag: the sync after the job is lost.
+    FlagLost,
+    /// The hello spacing is checked and set in two steps.
+    SpacingApart,
 }
 
 impl Mutant {
@@ -142,19 +151,29 @@ impl Subject for Mutant {
         }
     }
 
-    fn drain(&self, world: &World) -> Result<Drained, StoreFault> {
+    fn drain(&self, world: &World) -> Result<Drained, DrainFailure> {
         if *self == Self::ReplayCurrentGeneration {
-            return mutant_paths::drain_current(world);
+            return mutant_paths::drain_current(world).map_err(DrainFailure::from);
         }
         crate::Journal::new(world.ports()).drain()
     }
 
     fn reconcile(&self, world: &World) -> Result<Reconciled, JobFailure> {
         match self {
-            Self::SyncWithoutLock => mutant_paths::reconcile(world, true, false, false),
-            Self::PagesAfterFailure => mutant_paths::reconcile(world, false, true, false),
-            Self::NoPackageBound => mutant_paths::reconcile(world, false, false, true),
-            _ => crate::Reconcile::new(world.ports()).on_hello(),
+            Self::SyncWithoutLock => mutant_paths::reconcile(world, Break::Unlocked),
+            Self::PagesAfterFailure => mutant_paths::reconcile(world, Break::GoOn),
+            Self::NoPackageBound => mutant_paths::reconcile(world, Break::Unbounded),
+            Self::CutTable => mutant_paths::reconcile(world, Break::Truncate),
+            _ => crate::Reconcile::new(world.ports()).on_start(),
+        }
+    }
+
+    fn hello(&self, ports: Ports<'_>) -> Result<Reconciled, JobFailure> {
+        match self {
+            Self::HelloWaits => mutant_hello::waits(ports),
+            Self::FlagLost => mutant_hello::flag_lost(ports),
+            Self::SpacingApart => mutant_hello::spacing_apart(ports),
+            _ => crate::Reconcile::new(ports).on_hello(),
         }
     }
 

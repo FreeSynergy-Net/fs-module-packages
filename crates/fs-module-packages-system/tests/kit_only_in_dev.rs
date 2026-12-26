@@ -1,5 +1,9 @@
-//! The feature `kit` of this crate is a set of test doubles (a privilege that always agrees, a signer that vouches for any bytes). No
-//! crate of the workspace may turn it on through a normal or build dependency, and it is not a default feature.
+//! A feature named `kit` is a set of test doubles (a privilege that always agrees, a signer that vouches for any bytes, a pretended
+//! workflow host). For EVERY crate of the workspace that has one: it is not a default feature, and no crate of the workspace turns
+//! it on through a normal or build dependency (a `features` list of the dependency, or a feature other than `kit` that names
+//! `<crate>/kit`).
+//!
+//! Pattern: Test (a guard over the manifests of the workspace, with rows that show the guard sees a broken manifest).
 
 use std::fs;
 use std::path::PathBuf;
@@ -19,76 +23,176 @@ fn workspace_manifests() -> Vec<PathBuf> {
     found
 }
 
-/// The lines of a manifest that sit in a table that is not a dev-dependencies table, with their table header.
-fn outside_dev(text: &str) -> Vec<(String, String)> {
+/// Every line of a manifest with its table header.
+fn lines_in_tables(text: &str) -> Vec<(String, String)> {
     let mut table = String::new();
     let mut lines = Vec::new();
     for line in text.lines() {
         let line = line.trim();
         if line.starts_with('[') {
             line.clone_into(&mut table);
-        } else if !table.contains("dev-dependencies") {
+        } else if !line.is_empty() && !line.starts_with('#') {
             lines.push((table.clone(), line.to_owned()));
         }
     }
     lines
 }
 
-/// Every line, outside the dev tables, that names the crate and the feature `kit` (on one line, or in a `features` list of its own).
-fn takes_the_kit(text: &str) -> Vec<String> {
+/// The name of the package of a manifest.
+fn package_name(text: &str) -> Option<String> {
+    lines_in_tables(text)
+        .into_iter()
+        .find(|(table, line)| table == "[package]" && line.starts_with("name"))
+        .and_then(|(_, line)| Some(line.split('"').nth(1)?.to_owned()))
+}
+
+/// The value of `feature` in the `[features]` table (an array over several lines is joined), if the manifest has it.
+fn feature_value(text: &str, feature: &str) -> Option<String> {
+    let mut value: Option<String> = None;
+    for (table, line) in lines_in_tables(text) {
+        if table != "[features]" {
+            continue;
+        }
+        match &mut value {
+            Some(open) if !open.contains(']') => open.push_str(&line),
+            Some(_) => break,
+            None => {
+                let Some((name, rest)) = line.split_once('=') else {
+                    continue;
+                };
+                if name.trim() == feature {
+                    value = Some(rest.trim().to_owned());
+                }
+            }
+        }
+    }
+    value
+}
+
+/// Every place, outside the dev tables, where `text` turns on the feature `kit` of the crate `name`.
+fn takes_the_kit(text: &str, name: &str) -> Vec<String> {
     let mut found = Vec::new();
-    let mut about_us = false;
-    for (table, line) in outside_dev(text) {
+    let mut about_it = false;
+    let forward = [format!("\"{name}/kit\""), format!("\"{name}?/kit\"")];
+    for (table, line) in lines_in_tables(text) {
+        if table.contains("dev-dependencies") {
+            about_it = false;
+            continue;
+        }
         let dependency_table = table.contains("dependencies");
-        if dependency_table && line.starts_with("fs-module-packages-system") {
-            about_us = true;
+        let named = line
+            .split(['=', ' ', '.'])
+            .next()
+            .is_some_and(|key| key == name);
+        if dependency_table && named {
+            about_it = true;
             if line.contains("\"kit\"") {
                 found.push(format!("{table}: {line}"));
             }
-        } else if about_us && line.contains("\"kit\"") && line.contains("features") {
+            continue;
+        }
+        let table_names_it = dependency_table && table.ends_with(&format!(".{name}]"));
+        let listed = (about_it || table_names_it)
+            && line.starts_with("features")
+            && line.contains("\"kit\"");
+        let forwarded = table == "[features]"
+            && !line.starts_with("kit")
+            && forward.iter().any(|it| line.contains(it.as_str()));
+        if listed || forwarded {
             found.push(format!("{table}: {line}"));
-        } else if !line.is_empty() && !line.starts_with("features") {
-            about_us = false;
+        }
+        if !line.starts_with("features") {
+            about_it = false;
         }
     }
     found
 }
 
+/// The crates of the workspace that have a feature named `kit`, with their manifest text.
+fn crates_with_a_kit() -> Vec<(String, String)> {
+    workspace_manifests()
+        .into_iter()
+        .filter_map(|manifest| {
+            let text = fs::read_to_string(&manifest).expect("a manifest");
+            let name = package_name(&text)?;
+            feature_value(&text, "kit").map(|_| (name, text))
+        })
+        .collect()
+}
+
 #[test]
-fn no_crate_takes_the_kit_through_a_normal_or_build_dependency() {
+fn the_guard_sees_every_crate_with_a_kit() {
+    let names: Vec<String> = crates_with_a_kit()
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
+    for known in ["fs-module-packages-system", "fs-module-packages-programs"] {
+        assert!(names.iter().any(|name| name == known), "{names:?}");
+    }
+}
+
+#[test]
+fn no_crate_takes_a_kit_through_a_normal_or_build_dependency() {
     let mut offenders = Vec::new();
-    for manifest in workspace_manifests() {
-        let text = fs::read_to_string(&manifest).expect("a manifest");
-        for hit in takes_the_kit(&text) {
-            offenders.push(format!("{}: {hit}", manifest.display()));
+    for (name, _) in crates_with_a_kit() {
+        for manifest in workspace_manifests() {
+            let text = fs::read_to_string(&manifest).expect("a manifest");
+            for hit in takes_the_kit(&text, &name) {
+                offenders.push(format!("{}: {hit}", manifest.display()));
+            }
         }
     }
     assert!(offenders.is_empty(), "{offenders:#?}");
 }
 
 #[test]
-fn the_kit_is_no_default_feature() {
-    let text = fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml"))
-        .expect("the manifest");
-    let default = text
-        .lines()
-        .find(|line| line.trim_start().starts_with("default"));
-    assert!(
-        default.is_none_or(|line| !line.contains("kit")),
-        "{default:?}"
-    );
+fn no_kit_is_a_default_feature() {
+    for (name, text) in crates_with_a_kit() {
+        let default = feature_value(&text, "default");
+        assert!(
+            default
+                .as_deref()
+                .is_none_or(|value| !value.contains("\"kit\"")),
+            "{name}: {default:?}"
+        );
+    }
 }
 
 #[test]
 fn the_check_sees_a_kit_in_a_normal_dependency_and_lets_a_dev_one_pass() {
+    let us = "fs-module-packages-system";
     let bad = "[dependencies]\nfs-module-packages-system = { version = \"0.1.0\", path = \"../x\", features = [\"kit\"] }\n";
     let bad_build = "[build-dependencies]\nfs-module-packages-system = { path = \"../x\", features = [\"kit\"] }\n";
     let bad_split = "[target.'cfg(unix)'.dependencies]\nfs-module-packages-system = { path = \"../x\" }\nfeatures = [\"kit\"]\n";
+    let bad_table =
+        "[dependencies.fs-module-packages-system]\npath = \"../x\"\nfeatures = [\"kit\"]\n";
+    let bad_forward = "[features]\nextra = [\"fs-module-packages-system/kit\"]\n";
+    let good_forward = "[features]\nkit = [\"fs-module-packages-system/kit\"]\n";
     let good = "[dev-dependencies]\nfs-module-packages-system = { path = \"../x\", features = [\"kit\"] }\n";
     let plain = "[dependencies]\nfs-module-packages-system = { path = \"../x\" }\n";
-    assert_eq!(takes_the_kit(bad).len(), 1);
-    assert_eq!(takes_the_kit(bad_build).len(), 1);
-    assert_eq!(takes_the_kit(bad_split).len(), 1);
-    assert_eq!(takes_the_kit(good), Vec::<String>::new());
-    assert_eq!(takes_the_kit(plain), Vec::<String>::new());
+    let other = "[dependencies]\nfs-module-packages-system-more = { path = \"../x\", features = [\"kit\"] }\n";
+    assert_eq!(takes_the_kit(bad, us).len(), 1);
+    assert_eq!(takes_the_kit(bad_build, us).len(), 1);
+    assert_eq!(takes_the_kit(bad_split, us).len(), 1);
+    assert_eq!(takes_the_kit(bad_table, us).len(), 1);
+    assert_eq!(takes_the_kit(bad_forward, us).len(), 1);
+    assert_eq!(takes_the_kit(good_forward, us), Vec::<String>::new());
+    assert_eq!(takes_the_kit(good, us), Vec::<String>::new());
+    assert_eq!(takes_the_kit(plain, us), Vec::<String>::new());
+    assert_eq!(takes_the_kit(other, us), Vec::<String>::new());
+}
+
+#[test]
+fn the_check_sees_the_kit_of_the_programs_crate_and_a_kit_in_default() {
+    let programs = "fs-module-packages-programs";
+    let bad =
+        "[dependencies]\nfs-module-packages-programs = { path = \"../x\", features = [\"kit\"] }\n";
+    assert_eq!(takes_the_kit(bad, programs).len(), 1);
+    let in_default =
+        "[package]\nname = \"x\"\n\n[features]\ndefault = [\n  \"std\",\n  \"kit\",\n]\nkit = []\n";
+    let default = feature_value(in_default, "default");
+    assert!(default.is_some_and(|value| value.contains("\"kit\"")));
+    let without = "[features]\nother = [\n  \"std\",\n]\ndefault = [\"std\"]\nkit = []\n";
+    assert!(feature_value(without, "default").is_some_and(|value| !value.contains("\"kit\"")));
+    assert_eq!(feature_value(without, "kit").as_deref(), Some("[]"));
 }

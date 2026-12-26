@@ -26,8 +26,6 @@ pub enum Cause {
     NotInstalled,
     /// The store could not be read or written.
     Store(StoreFault),
-    /// The table needs more pages than the bound allows; no sync was sent.
-    TableTooLarge,
     /// The generation counter of the owner (or of the table) is used up.
     GenerationUsedUp,
 }
