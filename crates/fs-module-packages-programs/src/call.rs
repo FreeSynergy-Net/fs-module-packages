@@ -2,9 +2,9 @@
 //!
 //! Pattern: Value Object (built once, checked once). The text form is the one the workflow host reads: the programs as ONE text of
 //! names separated by single spaces.
-use fs_module_packages_system::PackageName;
-
 use fs_core_value::{CheckedName, ProgramName};
+
+use crate::Owner;
 
 /// The most programs one package may own in one call.
 pub const MAX_PROGRAMS: usize = 16;
@@ -21,19 +21,19 @@ pub enum ProgramsRefusal {
     Twice(String),
 }
 
-/// The programs of one checked package.
+/// The programs of one checked package of one kind.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProgramsCall {
-    package: PackageName,
+    owner: Owner,
     programs: Vec<ProgramName>,
 }
 
 impl ProgramsCall {
-    /// The call of `package` with the programs of its VERIFIED declaration.
+    /// The call of `owner` with the programs of its VERIFIED declaration.
     ///
     /// # Errors
     /// No program, more than [`MAX_PROGRAMS`], or a duplicate; nothing is built.
-    pub fn new(package: PackageName, programs: Vec<ProgramName>) -> Result<Self, ProgramsRefusal> {
+    pub fn new(owner: Owner, programs: Vec<ProgramName>) -> Result<Self, ProgramsRefusal> {
         if programs.is_empty() {
             return Err(ProgramsRefusal::None);
         }
@@ -45,13 +45,13 @@ impl ProgramsCall {
                 return Err(ProgramsRefusal::Twice(program.as_str().to_owned()));
             }
         }
-        Ok(Self { package, programs })
+        Ok(Self { owner, programs })
     }
 
-    /// The package.
+    /// The owner: the kind and the package.
     #[must_use]
-    pub fn package(&self) -> &PackageName {
-        &self.package
+    pub fn owner(&self) -> &Owner {
+        &self.owner
     }
 
     /// The programs, in the order of the declaration.

@@ -1,18 +1,59 @@
-//! The programs push of the package host. Pattern: Port (`WorkflowHost`) and a small Process Manager (`Push`: the ORDER of the calls).
+//! The programs push of the package host: the contract with the workflow host and the order of one install and one removal.
 //!
-//! One responsibility: tell the workflow host which programs a package owns, and take them back. The names come from the VERIFIED
-//! declaration of the package only (`Declared.programs`), never from a file of the package folder; the workflow host accepts a flow's
-//! `for` only on the stamp of the package host and only for a program that is in the call. This crate knows the two words as a port
-//! and owns the rules of the call (1 to 16 names, no duplicate, one text) and the order: install AFTER the system install and the
-//! signature check, uninstall BEFORE the files go, and a refused uninstall keeps the package installed. No transport, no kernel crate.
-//! Written with AI help (Claude Sonnet 5.5).
+//! Pattern: Ports (`WorkflowHost`, `JobStore`, `SystemInstall`, `KeyMaker`, `Clock`) and Process Managers (`Installer`,
+//! `Uninstaller`, `Journal`, `Reconcile`).
+//!
+//! One responsibility: a flow never outlives its program, also when the workflow host does not answer, and an old attempt never
+//! undoes a newer one. The workflow host hears of a package only after the system install and the signature check, and only the
+//! programs of the VERIFIED declaration; install STAGES a list and a commit after the installed record makes it active; every word
+//! carries the owner (kind and package) and a generation per owner, stage and commit also the key of the job; a withdraw that could not be told is
+//! journalled and replayed; a full `sync` (in pages) after every start and hello is the guarantee. No transport, no door client, no kernel crate:
+//! the adapter on the door client signs and sends. The kit (feature `kit`) holds the test doubles, the rows and their mutants.
+//! Written with AI help (Claude Sonnet 5.5, Claude Opus 5.5).
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
 
+mod answer;
+mod bounds;
 mod call;
+mod clock;
+mod context;
+mod failure;
+mod generation;
+mod installer;
+mod journal;
+mod key;
+mod owner;
+mod page;
 mod port;
-mod push;
+mod ports;
+mod reconcile;
+mod store;
+mod system;
+mod uninstaller;
+mod words;
 
+#[cfg(feature = "kit")]
+pub mod kit;
+
+pub use answer::{Answer, Reason};
+pub use bounds::{Bounds, BoundsData, BoundsRefusal};
 pub use call::{MAX_PROGRAMS, ProgramsCall, ProgramsRefusal};
-pub use port::{PushRefusal, WorkflowHost};
-pub use push::Push;
+pub use clock::Clock;
+pub use context::{Actor, CallContext, ParentCall};
+pub use failure::{Cause, JobFailure, StaleWithdraw};
+pub use generation::{Generation, TableGeneration};
+pub use installer::{Installed, Installer};
+pub use journal::{Drained, Journal};
+pub use key::{JobKey, JobKeyRefusal, KeyMaker};
+pub use owner::{Owner, PackageKind, PackageKindRefusal};
+pub use page::{TooManyPages, page_line, page_text, pages};
+pub use port::{Attempt, SyncEntry, SyncPage, SyncTable, WorkflowHost};
+pub use ports::Ports;
+pub use reconcile::{Reconcile, Reconciled, table};
+pub use store::{
+    Change, InstalledRecord, JobKind, JobLock, JobRecord, JobStore, StoreFault, Withdraw,
+};
+pub use system::{SystemFault, SystemInstall};
+pub use uninstaller::Uninstaller;
+pub use words::{Word, check_catalog};

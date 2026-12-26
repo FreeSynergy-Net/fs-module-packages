@@ -1,4 +1,6 @@
 //! The rule of `ProgramName` (the real one of fs-core-value: the rows stay here as the rule this crate relies on).
+//!
+//! Pattern: Test (rows of the value object this crate relies on).
 
 use fs_core_value::{CheckedName, ProgramName};
 
