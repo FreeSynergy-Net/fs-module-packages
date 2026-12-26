@@ -1,0 +1,30 @@
+[package]
+name = "fs-module-packages-door"
+description = "The package host's word packages.workflow-ready on the door client: exactly the workflow host's seat, no parameters, then the reconcile of the programs push (hello spacing inside it)"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-module-packages"
+publish = ["freesynergy"]
+
+[lib]
+name = "fs_module_packages_door"
+
+# New parts depend on no fs-kernel-* and no fs-lib-* crate. The core crates of the door and the connector are not in the registry yet:
+# this crate stays OUT of the workspace (root `exclude`) until they are indexed, so the workspace and its lock keep building from the registry.
+[dependencies]
+fs-module-packages-programs = { version = "0.1.0", path = "../fs-module-packages-programs" }
+fs-core-command = { version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
+fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
+
+[dev-dependencies]
+fs-module-packages-programs = { version = "0.1.0", path = "../fs-module-packages-programs", features = ["kit"] }
+fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
+fs-core-time = { version = "0.1.0", registry = "freesynergy" }
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+tempfile = "3"

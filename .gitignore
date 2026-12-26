@@ -17,3 +17,5 @@ Thumbs.db
 *.swp
 # local secrets (crates.io token etc. live in ~/.cargo, never here)
 .env
+# the lock of the crate outside the workspace names local core crates by path until they are in the registry: never committed
+/crates/fs-module-packages-door/Cargo.lock
