@@ -1,5 +1,5 @@
-//! The facts of the kind that the contract asks: its name, that it never hands a file to a package manager, that no manager is at
-//! work, and that it says nothing where it has no record (fail closed defaults).
+//! The facts of the kind that the contract asks: its name, that it never hands a file to a package manager, and that no manager is at
+//! work. What it says of an installed package is in `system_facts_installed.rs`.
 
 mod common;
 

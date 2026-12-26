@@ -4,8 +4,8 @@
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_module_packages_system::{
-    Order, OsRefusal, PackageName, PackageSystem, PackageSystemName, PackageWork, Prepared,
-    Presence, RootRun, Version,
+    Launch, Order, Origin, OsRefusal, PackageFiles, PackageName, PackageSystem, PackageSystemName,
+    PackageWork, Prepared, Presence, RootRun, Version,
 };
 
 use crate::OwnFiles;
@@ -68,6 +68,23 @@ impl PackageSystem for OwnFiles {
         })?;
         // The files are gone, so the lists of them go too; a list that stays is told, not swallowed.
         Ledger::new(&self.root, name).forget_lists()
+    }
+
+    /// The files of the active version from its list, as real absolute paths in the person's tree. Nothing installed is `NotFound`; a
+    /// list that is missing or damaged is `CannotProve`, never an empty list.
+    fn files(&self, name: &PackageName) -> Result<PackageFiles, OsRefusal> {
+        self.files_of(name)
+    }
+
+    /// The signer and the source the list kept at install; `Unknown` where the list keeps none.
+    fn origin(&self, name: &PackageName) -> Result<Origin, OsRefusal> {
+        self.origin_of(name)
+    }
+
+    /// The one safe program the active version offers to start. The check looks at the file by its path and the starter runs it by its
+    /// path later: two looks, and a process of the same user can swap the file between them; a handle-based form is the later fix.
+    fn launchable(&self, name: &PackageName) -> Result<Option<Launch>, OsRefusal> {
+        self.launch_of(name)
     }
 
     /// The version the last switch replaced, when its folder is still there: the one older version the ledger names. A damaged

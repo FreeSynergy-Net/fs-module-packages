@@ -13,7 +13,9 @@
 // `OsRefusal` is the one refusal type of the contract, returned as it is.
 #![allow(clippy::result_large_err)]
 
+mod facts;
 mod files_list;
+mod launch;
 mod ledger;
 mod manifest;
 mod own_judge;

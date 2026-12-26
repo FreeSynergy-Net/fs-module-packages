@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use crate::files_list::package_dir;
+use crate::files_list::{package_dir, within};
 use crate::manifest::{Manifest, ManifestStore};
 use crate::own_judge::{judge, stray};
 use crate::record::adopt_missing;
@@ -52,7 +52,11 @@ fn check(root: &Path, manifest: &Manifest) -> Vec<(String, Verdict)> {
     manifest
         .files
         .iter()
-        .map(|f| (f.path.clone(), judge(&dir.join(&f.path), f)))
+        .map(|f| {
+            // a path of the list that leaves the folder is never read
+            let verdict = within(&dir, &f.path).map_or(Verdict::Unreadable, |path| judge(&path, f));
+            (f.path.clone(), verdict)
+        })
         .collect()
 }
 

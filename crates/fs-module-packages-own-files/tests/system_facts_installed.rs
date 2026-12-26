@@ -1,19 +1,19 @@
 #![cfg(unix)] // installs through the symbolic link of Unix: Windows port open
-//! What the kind says about an installed package: nothing where it has no record, no kept version before a second install (fail
-//! closed defaults).
+//! What the kind says about an installed package: the answers of the record, and no kept version before a second install.
 
 mod common;
 
 use common::{Idle, name, put};
 use fs_module_packages_own_files::OwnFiles;
-use fs_module_packages_system::{Origin, OsRefusalKind, PackageSystem, Version};
+use fs_module_packages_system::{Origin, PackageSystem, Version};
 
 fn kind(root: &std::path::Path) -> OwnFiles {
     OwnFiles::new(root, Box::new(Idle)).unwrap()
 }
 
 #[test]
-fn it_says_nothing_where_it_has_no_record() {
+fn the_files_the_origin_and_the_launch_are_answered_from_the_record_and_nothing_is_kept_before_a_second_install()
+ {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("root");
     put(
@@ -25,12 +25,9 @@ fn it_says_nothing_where_it_has_no_record() {
     .unwrap();
     let object = kind(&root);
     let tasks = name("tasks");
-    assert_eq!(object.origin(&tasks).unwrap(), Origin::Unknown);
-    assert!(object.launchable(&tasks).unwrap().is_none());
-    assert_eq!(
-        object.files(&tasks).unwrap_err().kind(),
-        OsRefusalKind::Unsupported
-    );
+    assert_ne!(object.origin(&tasks).unwrap(), Origin::Unknown);
+    assert!(object.launchable(&tasks).unwrap().is_some());
+    assert_eq!(object.files(&tasks).unwrap().paths().len(), 1);
     assert_eq!(object.kept(&tasks).unwrap(), Vec::<Version>::new());
 }
 

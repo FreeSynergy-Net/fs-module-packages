@@ -12,6 +12,10 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+/// The most bytes of one list that are read: generous for a list of files, small enough that a damaged or hostile file cannot fill the
+/// memory. A larger file is refused as damaged, never cut.
+pub(crate) const MAX_LIST_BYTES: u64 = 8 * 1024 * 1024;
+
 /// Why a list was not read or written.
 #[derive(Debug)]
 pub enum StoreError {
@@ -76,6 +80,22 @@ fn plain(name: &str) -> bool {
     !name.is_empty() && !name.contains(['/', '\\']) && !name.starts_with('.')
 }
 
+/// The text of the file, at most [`MAX_LIST_BYTES`]: one byte more is a refusal, not a cut text.
+fn read_bounded(path: &Path) -> std::io::Result<String> {
+    use std::io::Read;
+    let mut text = String::new();
+    std::fs::File::open(path)?
+        .take(MAX_LIST_BYTES + 1)
+        .read_to_string(&mut text)?;
+    if text.len() as u64 > MAX_LIST_BYTES {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "the list is larger than the bound",
+        ));
+    }
+    Ok(text)
+}
+
 impl ManifestStore {
     /// The lists of the store at `root` (`<root>/manifests/`).
     #[must_use]
@@ -107,7 +127,7 @@ impl ManifestStore {
     /// # Errors
     /// `StoreError` when the file exists but cannot be read or parsed.
     pub fn load(&self, name: &str) -> Result<Option<Manifest>, StoreError> {
-        match std::fs::read_to_string(self.file(name)?) {
+        match read_bounded(&self.file(name)?) {
             Ok(text) => toml::from_str(&text)
                 .map(Some)
                 .map_err(|e| StoreError::Format(e.to_string())),

@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
@@ -82,4 +82,22 @@ pub fn collect(dir: &Path) -> std::io::Result<Vec<FileRecord>> {
 
 pub(crate) fn package_dir(root: &Path, name: &str, version: &str) -> PathBuf {
     root.join("packages").join(name).join(version)
+}
+
+/// Whether a path of a record is relative and plain: written with `/`, every part a normal name (no empty part, no `.`, no `..`, no
+/// root or drive, no control character). One function for every place that reads a path from a list.
+pub(crate) fn plain_relative(rel: &str) -> bool {
+    !rel.is_empty()
+        && !rel.chars().any(char::is_control)
+        && rel.split('/').all(|part| !matches!(part, "" | "." | ".."))
+        && Path::new(rel)
+            .components()
+            .all(|part| matches!(part, Component::Normal(_)))
+}
+
+/// The path of a record below `dir`: `Path::join` never replaces the base because `rel` is plain, and the result stays below `dir`.
+/// `None` for anything else. The ONE place where a path read from a list becomes a path on the disk.
+pub(crate) fn within(dir: &Path, rel: &str) -> Option<PathBuf> {
+    let path = dir.join(rel);
+    (plain_relative(rel) && path.starts_with(dir)).then_some(path)
 }
