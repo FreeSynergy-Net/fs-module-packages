@@ -7,9 +7,10 @@
 mod support;
 
 use fs_core_contract::Acting;
+use fs_module_packages_programs::Actor;
 
 use support::mutants::{Mutant, Real, Subject};
-use support::{Caller, WORKFLOW_HOST_SEAT, code, exchange, is_accepted, ready, word};
+use support::{Caller, WORKFLOW_HOST_SEAT, code, exchange, is_accepted, parents_made, ready, word};
 
 /// A row returns the rules it saw broken; empty means the subject keeps it.
 type Row = fn(&'static dyn Subject) -> Vec<&'static str>;
@@ -165,4 +166,39 @@ fn a_repeated_call_inside_the_spacing_sends_nothing() {
 fn the_plain_call_is_accepted_after_one_sync() {
     holds(plain_answer);
     red(plain_answer, Mutant::NoResync);
+}
+
+/// The parent of a job's call is made only from the call the door verified, and it keeps the KIND of the actor that started the chain:
+/// a person's call is a person's, an AI actor's call and a machine's stay marked as an AI actor, and a run of an AI keeps its first
+/// actor's mark. Not a free text anywhere: `ParentCall::of` takes only the sealed `VerifiedCall`, which a crate cannot implement over
+/// a text (a compile-fail example in `fs-module-packages-programs` shows the forged parent refused by the compiler). The identity of the
+/// parent is the door's own nonce of the call: never empty, and another connection has another one.
+///
+/// By hand (the mapping is the crate `fs-module-packages-programs`' `impl VerifiedCall for Verified`, which a test cannot swap): with
+/// `Acting::Person => Actor::Person` replaced by `_ => Actor::Person` the AI row below turns red.
+#[test]
+fn a_parent_is_made_only_from_the_verified_call_and_keeps_the_kind_of_its_first_actor() {
+    let one = |caller| {
+        let made = parents_made(caller);
+        assert_eq!(made.len(), 1, "one call, one parent");
+        made.into_iter().next().unwrap()
+    };
+    let person = one(Caller::Person);
+    assert_eq!(person.actor(), Actor::Person);
+    let ai = one(Caller::Acting(WORKFLOW_HOST_SEAT, Acting::Ai));
+    assert_eq!(ai.actor(), Actor::AiActor);
+    let machine = one(Caller::Seat(WORKFLOW_HOST_SEAT));
+    assert_eq!(machine.actor(), Actor::AiActor);
+    let run = one(Caller::Run(WORKFLOW_HOST_SEAT));
+    assert_eq!(
+        run.actor(),
+        Actor::Person,
+        "a run keeps the mark of its first actor (a person)"
+    );
+    assert_ne!(person.call(), "");
+    assert_ne!(
+        person.call(),
+        one(Caller::Person).call(),
+        "a fresh stamp, a fresh identity"
+    );
 }

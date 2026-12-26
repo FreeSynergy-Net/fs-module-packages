@@ -5,9 +5,8 @@ use std::time::Duration;
 
 use fs_core_value::{CheckedName, ProgramName};
 use fs_module_packages_programs::{
-    Actor, Bounds, BoundsData, BoundsRefusal, Generation, JobKey, JobKeyRefusal, LEAST_CAPACITY,
-    MAX_PROGRAMS, Owner, PackageKind, ParentCall, ProgramsCall, ProgramsRefusal, SyncEntry,
-    VerifiedCall, page_line,
+    Bounds, BoundsData, BoundsRefusal, Generation, JobKey, JobKeyRefusal, LEAST_CAPACITY,
+    MAX_PROGRAMS, Owner, PackageKind, ProgramsCall, ProgramsRefusal, SyncEntry, page_line,
 };
 use fs_module_packages_system::PackageName;
 
@@ -166,23 +165,4 @@ fn a_page_line_is_kind_package_generation_and_the_programs_with_tabs() {
         page_line(&entry),
         format!("{kind}\tnet.freesynergy.clock\t7\tclock,alarm")
     );
-}
-
-struct DoorVerified;
-
-impl VerifiedCall for DoorVerified {
-    fn call(&self) -> &'static str {
-        "call-7"
-    }
-
-    fn actor(&self) -> Actor {
-        Actor::AiActor
-    }
-}
-
-#[test]
-fn a_parent_is_built_from_a_verified_call_and_carries_exactly_its_call_and_actor() {
-    let parent = ParentCall::of(&DoorVerified);
-    assert_eq!(parent.call(), "call-7");
-    assert_eq!(parent.actor(), Actor::AiActor);
 }

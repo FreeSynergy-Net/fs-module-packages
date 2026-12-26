@@ -158,9 +158,11 @@ pub struct VerifiedFake {
     pub actor: Actor,
 }
 
+impl crate::context::Sealed for VerifiedFake {}
+
 impl VerifiedCall for VerifiedFake {
-    fn call(&self) -> &str {
-        &self.call
+    fn call(&self) -> String {
+        self.call.clone()
     }
 
     fn actor(&self) -> Actor {

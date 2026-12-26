@@ -14,19 +14,19 @@ pub use door::{Caller, Clock, HOST};
 
 use std::os::unix::net::UnixStream;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use fs_core_command::{
     AnswerValue, Command, CommandAnswer, Mode, ParamName, Target, decode_answer, encode,
 };
-use fs_core_connector::{Client, accept};
+use fs_core_connector::{Accepted, Answer, Client, Handler, accept};
 use fs_core_contract::names::ParticipantName;
-use fs_core_door_client::{DoorClient, serve_host};
+use fs_core_door_client::{DoorClient, Verified, serve_host};
 use fs_core_door_service::{DoorKey, Minter};
 use fs_core_value::{BasicType, CheckedName as _, CommandWord, ModuleName};
 use fs_module_packages_programs::kit::World;
-use fs_module_packages_programs::{Reconcile, Word};
+use fs_module_packages_programs::{ParentCall, Reconcile, Word};
 
 use door::{Quiet, Same};
 use mutants::Subject;
@@ -68,9 +68,13 @@ pub struct Seen {
     pub syncs: usize,
 }
 
-/// One real connection: `caller` gets one stamp from the door for it and sends `bodies` in order; the package host serves them with the
-/// handler `subject` builds over the reconcile of a fresh pretended world, and counts the syncs it sent.
-pub fn exchange(subject: &'static dyn Subject, caller: Caller, bodies: &[Vec<u8>]) -> Seen {
+/// One real connection: `caller` gets one stamp from the door for it and sends `bodies` in order; the host side runs `serve` over the
+/// accepted connection and the host's door client. Returns the answer of each call and what `serve` returned.
+fn rig<R: Send + 'static>(
+    caller: Caller,
+    bodies: &[Vec<u8>],
+    serve: impl FnOnce(UnixStream, Accepted, DoorClient) -> R + Send + 'static,
+) -> (Vec<Option<CommandAnswer>>, R) {
     let dir = private_folder(Path::new(env!("CARGO_TARGET_TMPDIR")));
     let minter = Minter::new(
         DoorKey::create(dir.path()).unwrap(),
@@ -89,20 +93,7 @@ pub fn exchange(subject: &'static dyn Subject, caller: Caller, bodies: &[Vec<u8>
     }
     let (mine, theirs) = UnixStream::pair().unwrap();
     let accepted = accept(&mine, &Same).unwrap();
-    let server = std::thread::spawn(move || {
-        let world = World::default();
-        let seat = ParticipantName::parse(WORKFLOW_HOST_SEAT).unwrap();
-        let handler = subject.handler(seat, Reconcile::new(world.ports()));
-        let mut stream = mine;
-        let _ = serve_host(&mut stream, &accepted, &door, handler.as_ref(), &Quiet);
-        drop(handler);
-        world
-            .log
-            .asked()
-            .iter()
-            .filter(|asked| asked.word == Word::Sync)
-            .count()
-    });
+    let server = std::thread::spawn(move || serve(mine, accepted, door));
     let mut client = Client::connect(theirs).unwrap();
     let stamp = door::stamp(&minter, caller, client.connection());
     let answers = bodies
@@ -115,10 +106,47 @@ pub fn exchange(subject: &'static dyn Subject, caller: Caller, bodies: &[Vec<u8>
         })
         .collect();
     drop(client);
-    Seen {
-        answers,
-        syncs: server.join().unwrap(),
+    (answers, server.join().unwrap())
+}
+
+/// One real connection served by the handler `subject` builds over the reconcile of a fresh pretended world; the package host counts the
+/// syncs it sent.
+pub fn exchange(subject: &'static dyn Subject, caller: Caller, bodies: &[Vec<u8>]) -> Seen {
+    let (answers, syncs) = rig(caller, bodies, move |mut stream, accepted, door| {
+        let world = World::default();
+        let seat = ParticipantName::parse(WORKFLOW_HOST_SEAT).unwrap();
+        let handler = subject.handler(seat, Reconcile::new(world.ports()));
+        let _ = serve_host(&mut stream, &accepted, &door, handler.as_ref(), &Quiet);
+        drop(handler);
+        world
+            .log
+            .asked()
+            .iter()
+            .filter(|asked| asked.word == Word::Sync)
+            .count()
+    });
+    Seen { answers, syncs }
+}
+
+/// The handler that keeps the parent the package host makes of every verified call it serves .
+struct Keeps(Arc<Mutex<Vec<ParentCall>>>);
+
+impl Handler<Verified> for Keeps {
+    fn handle(&self, call: &Verified, _body: &[u8]) -> Answer {
+        self.0.lock().unwrap().push(ParentCall::of(call));
+        Answer::Refused("kept")
     }
+}
+
+/// The parents the package host makes of the calls `caller` sends over one real connection (one call).
+pub fn parents_made(caller: Caller) -> Vec<ParentCall> {
+    let kept = Arc::new(Mutex::new(Vec::new()));
+    let served = Arc::clone(&kept);
+    let _ = rig(caller, &[ready(&[])], move |mut stream, accepted, door| {
+        let handler = Keeps(served);
+        let _ = serve_host(&mut stream, &accepted, &door, &handler, &Quiet);
+    });
+    kept.lock().unwrap().clone()
 }
 
 /// The refusal code of an answer, or what it was instead.
