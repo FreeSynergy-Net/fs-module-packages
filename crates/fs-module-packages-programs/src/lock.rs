@@ -57,10 +57,10 @@ impl JobLock {
             .last_hello_sync
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let spaced = last.is_some_and(|last| {
-            now.duration_since(last)
-                .map_or(true, |since| since < spacing)
-        });
+        // A clock that went BACK (`now` before the last slot) is not "inside the spacing": the old slot says nothing about the new
+        // time, so the hello passes and takes the slot at `now`.
+        let spaced =
+            last.is_some_and(|last| now.duration_since(last).is_ok_and(|since| since < spacing));
         if !spaced {
             *last = Some(now);
         }

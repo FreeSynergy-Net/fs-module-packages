@@ -4,6 +4,7 @@
 //! Pattern: Conformance suite (as [`rows_install`](super::rows_install)), with two threads where the rule is about the same moment.
 use std::sync::mpsc;
 use std::thread;
+use std::time::Duration;
 
 use super::host_model::HostMutant;
 use super::pause::{GateClock, PausingSystem};
@@ -140,6 +141,28 @@ pub fn over_the_capacity(subject: &dyn Subject, host: HostMutant) -> Vec<&'stati
     }
     if syncs(&world) != 0 {
         broken.push("a table over the capacity sends no page");
+    }
+    broken
+}
+
+/// The clock goes back after a hello's sync: the next hello is NOT blocked (an old slot says nothing about the new time) and takes
+/// the slot at the new time, so a third hello right after it is spaced again.
+#[must_use]
+pub fn clock_back_does_not_block(subject: &dyn Subject, host: HostMutant) -> Vec<&'static str> {
+    let world = fresh(host);
+    let first = subject.hello(world.ports());
+    world.clock.set_back(Duration::from_secs(3600));
+    let after_back = subject.hello(world.ports());
+    let right_after = subject.hello(world.ports());
+    let mut broken = Vec::new();
+    if !matches!(first, Ok(Reconciled::Sent { .. })) {
+        broken.push("the first hello sends the sync");
+    }
+    if !matches!(after_back, Ok(Reconciled::Sent { .. })) {
+        broken.push("a hello after the clock went back is blocked");
+    }
+    if right_after != Ok(Reconciled::Spaced) {
+        broken.push("the hello after the clock went back takes the slot at the new time");
     }
     broken
 }

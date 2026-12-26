@@ -65,3 +65,21 @@ pub fn spacing_apart(ports: Ports<'_>) -> Result<Reconciled, JobFailure> {
     release(ports, held);
     done
 }
+
+/// A hello whose spacing treats a clock that went back as inside the spacing (the old reading: it blocks every hello until the clock
+/// passes the old slot).
+///
+/// # Errors
+/// The store failed.
+pub fn back_blocks(ports: Ports<'_>) -> Result<Reconciled, JobFailure> {
+    let lock = ports.store.lock();
+    let now = ports.clock.now();
+    let spaced = lock.last_hello_sync().is_some_and(|last| {
+        now.duration_since(last)
+            .map_or(true, |since| since < ports.bounds.hello_spacing())
+    });
+    if spaced {
+        return Ok(Reconciled::Spaced);
+    }
+    crate::Reconcile::new(ports).on_hello()
+}

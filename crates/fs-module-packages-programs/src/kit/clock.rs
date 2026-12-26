@@ -30,6 +30,17 @@ impl StepClock {
     }
 }
 
+impl StepClock {
+    /// Move the clock BACK by `by` (a clock that is set back by a person or by time sync).
+    ///
+    /// # Panics
+    /// When a row poisoned the clock.
+    pub fn set_back(&self, by: Duration) {
+        let mut now = self.0.lock().expect("the clock of the row");
+        *now -= by;
+    }
+}
+
 impl Clock for StepClock {
     fn now(&self) -> SystemTime {
         *self.0.lock().expect("the clock of the row")

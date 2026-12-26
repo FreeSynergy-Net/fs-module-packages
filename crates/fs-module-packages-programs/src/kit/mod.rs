@@ -38,7 +38,9 @@ pub use log::{Asked, Event, Log};
 pub use mutant_ports::{HostSwitch, KeepingSystem, MutantHost};
 pub use mutants::Mutant;
 pub use pause::{GateClock, PAUSE_BOUND, PausingSystem};
-pub use rows_busy::{hello_during_a_job, over_the_capacity, two_hellos_at_once};
+pub use rows_busy::{
+    clock_back_does_not_block, hello_during_a_job, over_the_capacity, two_hellos_at_once,
+};
 pub use rows_health::{
     deferred_outcome_shown, fault_is_shown, later_sync_overwrites, used_up_is_shown,
 };

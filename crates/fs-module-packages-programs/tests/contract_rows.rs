@@ -181,3 +181,9 @@ fn a_used_up_table_generation_is_shown_as_generation_used_up() {
     holds(kit::used_up_is_shown);
     red(kit::used_up_is_shown, Mutant::UsedUpAsFault);
 }
+
+#[test]
+fn a_hello_after_the_clock_went_back_is_not_blocked() {
+    holds(kit::clock_back_does_not_block);
+    red(kit::clock_back_does_not_block, Mutant::BackwardsBlocks);
+}

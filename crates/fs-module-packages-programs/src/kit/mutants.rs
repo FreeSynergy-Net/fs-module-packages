@@ -61,6 +61,8 @@ pub enum Mutant {
     FlagLost,
     /// The hello spacing is checked and set in two steps.
     SpacingApart,
+    /// A clock that went back is read as inside the spacing: hellos are blocked until the clock passes the old slot.
+    BackwardsBlocks,
     /// The sync a job sends after a busy hello drops its outcome (the health board never hears of it).
     DropDeferredOutcome,
     /// The health board keeps the first sync and ignores every later one.
@@ -180,6 +182,7 @@ impl Subject for Mutant {
             Self::HelloWaits => mutant_hello::waits(ports),
             Self::FlagLost => mutant_hello::flag_lost(ports),
             Self::SpacingApart => mutant_hello::spacing_apart(ports),
+            Self::BackwardsBlocks => mutant_hello::back_blocks(ports),
             _ => crate::Reconcile::new(ports).on_hello(),
         }
     }
