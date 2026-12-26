@@ -1,7 +1,7 @@
 //! Pattern: Adapter – the door client of this service from the handover of the dev start.
 //!
 //! FAKE handover: the module host will give each service the public key of the door and the epoch events itself (a card of the module
-//! host); until then a dev start gives them in ONE variable, `FS_DEV_DOOR`: `<audience>:<public key, 64 hex>:<epoch event and its 64
+//! host); until then a dev start gives them in the line `door=` of the handover file: `<audience>:<public key, 64 hex>:<epoch event and its 64
 //! signature bytes, hex>`. The key is the PUBLIC key; nothing private reaches this process.
 
 use std::sync::Arc;
@@ -23,7 +23,7 @@ pub struct Handover {
 }
 
 impl Handover {
-    /// Reads the text of `FS_DEV_DOOR`.
+    /// Reads the value of the `door` line.
     ///
     /// # Errors
     /// [`BadHandover`] when a part is missing, is not hex, or is not a key.
