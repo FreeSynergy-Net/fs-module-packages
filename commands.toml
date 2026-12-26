@@ -1,6 +1,5 @@
 # Source of catalog/commands.json (`fs-blueprint commands`, never edited by hand).
-# The five words a person uses (install, update, open, uninstall, cancel a job) and the seat-only word of the workflow host (the last row).
-# The shipped catalog/commands.json lacks the last row until the service runs on the core host: the old kernel shell refuses to start with a declared word that has no handler (CHECKLIST card 12).
+# The five words a person uses (install, update, open, uninstall, cancel a job). The seat-only word of the workflow host stands in commands-core-host.toml until the service runs on the core host.
 module = "packages"
 contract = "packages"
 contract_version = "0.1.0"
@@ -63,14 +62,4 @@ call = "FormSource.invoke"
 human_only = true
 label = "packages.cmd.job-cancel"
 help = { topic = "packages-job-cancel", text = "packages.help.job-cancel" }
-params = []
-
-# The workflow host says it once after each of its hellos; the package host answers by sending the full program table (at most once inside the hello spacing).
-# Only the workflow host's seat may call it (the handler of `fs-module-packages-door` checks the name of the seat record); it carries no data, and a repeated call changes nothing.
-[[commands]]
-capability = "packages.workflow-ready"
-object = "Package"
-activity = "Update"
-access = "write"
-seat_only = true
 params = []
