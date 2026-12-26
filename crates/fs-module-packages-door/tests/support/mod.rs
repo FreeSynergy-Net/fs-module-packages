@@ -8,6 +8,7 @@
 
 mod door;
 pub mod mutants;
+mod seats;
 
 pub use door::{Caller, Clock, HOST};
 
