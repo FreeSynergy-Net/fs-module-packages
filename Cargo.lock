@@ -1288,6 +1288,76 @@ source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "8d6bf6409956a4890873ca18ae7dc9c20cf1de5d0b825ef370befcc4393335f7"
 
 [[package]]
+name = "fs-core-command"
+version = "0.1.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "f235bd6e928e5cdd58e93bdb0a9b83ec5df90dbe52c7c00e5cc9331084f74cc1"
+dependencies = [
+ "fs-core-value",
+]
+
+[[package]]
+name = "fs-core-connector"
+version = "0.1.0"
+dependencies = [
+ "fs-core-contract",
+ "fs-core-os",
+ "rustix 1.1.6",
+]
+
+[[package]]
+name = "fs-core-contract"
+version = "0.1.0"
+dependencies = [
+ "capnp",
+ "fs-core-command",
+ "fs-core-time",
+ "fs-core-value",
+]
+
+[[package]]
+name = "fs-core-door-client"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "fs-core-connector",
+ "fs-core-contract",
+ "fs-core-time",
+ "fs-core-value",
+]
+
+[[package]]
+name = "fs-core-door-service"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "fs-core-connector",
+ "fs-core-contract",
+ "fs-core-door-client",
+ "fs-core-os",
+ "fs-core-time",
+ "fs-core-value",
+ "rustix 1.1.6",
+ "zeroize",
+]
+
+[[package]]
+name = "fs-core-os"
+version = "0.1.0"
+dependencies = [
+ "fs-core-contract",
+ "fs-core-time",
+ "fs-core-value",
+ "rustix 1.1.6",
+]
+
+[[package]]
+name = "fs-core-time"
+version = "0.1.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "035a3f99623be3e1d366cab546003483432978d95aa8e70a53e9502429c43642"
+
+[[package]]
 name = "fs-core-value"
 version = "0.1.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -1594,6 +1664,22 @@ dependencies = [
  "fs-kernel-types",
  "fs-lib-system-program",
  "fs-module-packages-system",
+]
+
+[[package]]
+name = "fs-module-packages-door"
+version = "0.1.0"
+dependencies = [
+ "fs-core-command",
+ "fs-core-connector",
+ "fs-core-contract",
+ "fs-core-door-client",
+ "fs-core-door-service",
+ "fs-core-os",
+ "fs-core-time",
+ "fs-core-value",
+ "fs-module-packages-programs",
+ "tempfile",
 ]
 
 [[package]]

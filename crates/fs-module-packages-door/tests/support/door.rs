@@ -30,7 +30,7 @@ impl TicksSource for Clock {
 pub struct Yes;
 
 impl Decider for Yes {
-    fn decide(&self, _ask: &MintRequest, _epoch: u64) -> Result<(), Declined> {
+    fn decide(&self, _ask: &MintRequest, _origin: Acting, _epoch: u64) -> Result<(), Declined> {
         Ok(())
     }
 }
@@ -131,6 +131,7 @@ fn ask(caller: Caller, connection: ConnectionId) -> MintRequest {
         seat,
         delegated: None,
         audience: HostName::parse(HOST).unwrap(),
+        audiences: vec![HostName::parse(HOST).unwrap()],
         home: None,
         principal,
         peer: peer(),

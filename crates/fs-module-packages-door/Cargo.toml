@@ -12,8 +12,7 @@ publish = ["freesynergy"]
 [lib]
 name = "fs_module_packages_door"
 
-# New parts depend on no fs-kernel-* and no fs-lib-* crate. The core crates of the door and the connector are not in the registry yet:
-# this crate stays OUT of the workspace (root `exclude`) until they are indexed, so the workspace and its lock keep building from the registry.
+# New parts depend on no fs-kernel-* and no fs-lib-* crate.
 [dependencies]
 fs-module-packages-programs = { version = "0.1.0", path = "../fs-module-packages-programs" }
 fs-core-command = { version = "0.1.0", registry = "freesynergy" }
