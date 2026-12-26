@@ -1823,6 +1823,7 @@ dependencies = [
  "fs-module-packages-own-files",
  "fs-module-packages-system",
  "fs-package",
+ "rustix 1.1.6",
  "tar",
  "tempfile",
 ]

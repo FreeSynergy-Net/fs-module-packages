@@ -9,6 +9,11 @@ authors = ["FreeSynergy <support@freesynergy.net>"]
 repository = "https://github.com/FreeSynergy-Net/fs-module-packages"
 publish = false
 
+[features]
+# OFF by default. The fakes of the dev start (accept-all signature, dev feed, door handover file) exist only with it; a build without it
+# refuses to start. A release build with it does not compile (see lib.rs).
+dev-fakes = []
+
 [lib]
 name = "fs_package_core_service"
 
@@ -34,6 +39,7 @@ fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 # The public key of the door (`DoorClient::new` takes it) and the hello message of the module contract.
 ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
 capnp = "0.27"
+rustix = { version = "1", default-features = false, features = ["fs", "process", "std"] }
 
 [dev-dependencies]
 fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
@@ -41,3 +47,12 @@ fs-core-time = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"
 tar = "0.4"
 flate2 = "1"
+
+# The rows that need the fakes run only with the feature (the runner and the gates build with it).
+[[test]]
+name = "word"
+required-features = ["dev-fakes"]
+
+[[test]]
+name = "handover"
+required-features = ["dev-fakes"]

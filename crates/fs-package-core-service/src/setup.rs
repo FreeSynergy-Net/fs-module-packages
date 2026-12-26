@@ -2,7 +2,7 @@
 //! as the offer source, the accept-all signature port and the own-files target below a dev folder. The dev start is described by a
 //! file in the module folder, because a started service gets nothing but its socket and the module host passes no other data.
 
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use fs_package::view::Target;
@@ -14,6 +14,7 @@ use crate::handler::ServiceHandler;
 use crate::installer::Installer;
 use crate::own_files::OwnFilesTarget;
 use crate::signatures::{AcceptAll, gate_verifiers};
+use crate::trusted_file::read_trusted;
 
 /// The file next to the program file of the service that carries the dev handover: one `name=value` per line, the names `door` (see
 /// [`Handover`]), `feed` (the folder of the dev feed) and `tree` (the folder the packages are placed below).
@@ -43,13 +44,28 @@ pub fn installer(feed: PathBuf, tree: &Path) -> Result<Installer, SetupRefused> 
     ))
 }
 
-/// The handler and the door handover of a dev start, read from the handover file in the module folder (where the program file is).
+/// The most bytes of the handover file.
+pub const HANDOVER_MAX: u64 = 4096;
+
+/// Whether `path` lies inside `root`: absolute, in plain form (no `.` or `..` part), and below `root` by its parts. Nothing is looked
+/// up on disk; a link inside the root is the business of the trusted folder check of the target.
+#[must_use]
+pub fn inside(root: &Path, path: &Path) -> bool {
+    path.is_absolute()
+        && path
+            .components()
+            .all(|part| !matches!(part, Component::CurDir | Component::ParentDir))
+        && path.starts_with(root)
+}
+
+/// The handler and the door handover of a dev start, read from the handover file in the module folder (where the program file is)
+/// through the trusted open. The feed folder and the tree folder it names must lie inside `root`, the ONE dev root.
 ///
 /// # Errors
-/// [`SetupRefused`] naming the line that is missing or bad.
-pub fn from_folder(folder: &Path) -> Result<(ServiceHandler, Handover), SetupRefused> {
-    let text = std::fs::read_to_string(folder.join(HANDOVER))
-        .map_err(|_| SetupRefused(format!("{HANDOVER} cannot be read")))?;
+/// [`SetupRefused`] naming the line that is missing or bad, or the file that is not trusted.
+pub fn from_folder(folder: &Path, root: &Path) -> Result<(ServiceHandler, Handover), SetupRefused> {
+    let text = read_trusted(&folder.join(HANDOVER), HANDOVER_MAX)
+        .map_err(|why| SetupRefused(format!("{HANDOVER} is not trusted: {why:?}")))?;
     let line = |name: &str| {
         text.lines()
             .find_map(|line| line.strip_prefix(name)?.strip_prefix('='))
@@ -57,6 +73,12 @@ pub fn from_folder(folder: &Path) -> Result<(ServiceHandler, Handover), SetupRef
     };
     let door =
         Handover::parse(line("door")?).map_err(|_| SetupRefused("door is bad".to_owned()))?;
-    let installer = installer(PathBuf::from(line("feed")?), Path::new(line("tree")?))?;
+    let (feed, tree) = (Path::new(line("feed")?), Path::new(line("tree")?));
+    if !inside(root, feed) || !inside(root, tree) {
+        return Err(SetupRefused(
+            "feed or tree is outside the dev root".to_owned(),
+        ));
+    }
+    let installer = installer(feed.to_path_buf(), tree)?;
     Ok((ServiceHandler::new(installer), door))
 }

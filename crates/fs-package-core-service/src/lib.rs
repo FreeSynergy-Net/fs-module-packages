@@ -6,6 +6,23 @@
 //! offer at a time); the offer is read from the source, judged by the five gates of `fs-package` over its `OfferView`, its bytes are
 //! measured against the hash of the offer, the signature port vouches, and the staged bytes are placed by the target.
 //!
+//! # The feature `dev-fakes` (OFF by default)
+//!
+//! The accept-all signature, the dev feed and the door handover file are the fakes of the dev start. They exist ONLY with the
+//! feature `dev-fakes`: the types are not compiled without it (`signatures`, `dev_feed`, `door`, `setup`), so no other path leads to
+//! `AcceptAll`. A build without the feature has no signature port and REFUSES TO START: exit code 6 and a line on the error output,
+//! never a fall back to a fake. A release build (`debug_assertions` off) with the feature does not compile (`compile_error!` below):
+//! the simplest honest guard, because a release profile is exactly the build that must never carry a fake signature. (A check in the
+//! release tool that the feature is never enabled is a card in `CHECKLIST.md`.) The rows that need the fakes run only with the
+//! feature (`required-features`); the row `tests/default_build.rs` runs only without it and starts the real binary.
+//!
+//! # The wave that removes the copies
+//!
+//! Two things here are copies until ONE wave: row 10, the move of the offer types into `fs-catalog-offers`. In it `fs-package` moves to
+//! version 0.9 of the signing crate (today `fs-package` speaks 0.8.7 and the stage and own-files 0.9.1, so two verifier objects
+//! exist) and `OfferView` takes its checked values (`Name`, `Release`, `Version`, `Target`, copies of the catalog's rules) from
+//! `fs-catalog-offers`: one source. The cards are in `CHECKLIST.md`.
+//!
 //! FAKES, each named where it lives, and the row of the case runner says so:
 //! 1. the door handover (`door`): the module host gives no key to a service yet;
 //! 2. the offer source (`dev_feed`): a folder of files, no catalog, the hash measured from the file itself;
@@ -23,8 +40,15 @@
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
 
+#[cfg(all(feature = "dev-fakes", not(debug_assertions)))]
+compile_error!(
+    "the feature `dev-fakes` carries an accept-all signature and must never be part of a release build"
+);
+
 pub mod answer;
+#[cfg(feature = "dev-fakes")]
 pub mod dev_feed;
+#[cfg(feature = "dev-fakes")]
 pub mod door;
 pub mod handler;
 pub mod installer;
@@ -35,8 +59,12 @@ pub mod own_files;
 pub mod ports;
 #[cfg(unix)]
 mod run;
+#[cfg(feature = "dev-fakes")]
 pub mod setup;
+#[cfg(feature = "dev-fakes")]
 pub mod signatures;
+#[cfg(unix)]
+pub mod trusted_file;
 pub mod word;
 
 #[cfg(unix)]
