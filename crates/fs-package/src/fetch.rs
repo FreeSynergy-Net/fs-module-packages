@@ -3,7 +3,7 @@
 
 use std::io::Write;
 
-use fs_kernel_catalogs::registry::Keyed;
+use fs_kernel_registry::Keyed;
 
 /// Pattern: Strategy – gets the bytes behind ONE address; [`Keyed::key`] is the scheme it serves (`https`, `file`).
 pub trait Fetch: Keyed + Send + Sync {

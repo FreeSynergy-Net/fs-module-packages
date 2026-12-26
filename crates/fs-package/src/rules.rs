@@ -9,7 +9,7 @@ mod no_file;
 mod not_supported;
 mod unsigned;
 
-use fs_kernel_catalogs::software::Offer;
+use crate::OfferView;
 
 pub use cell_matches_offer::CellMatchesOffer;
 pub use coming_soon::ComingSoon;
@@ -20,9 +20,6 @@ pub use not_supported::NotSupported;
 pub use unsigned::Unsigned;
 
 /// The kind of an offer: `fs:kind`, and a program when the entry names none.
-fn kind_of(offer: &Offer) -> &str {
-    offer
-        .properties
-        .get("fs:kind")
-        .map_or("program", String::as_str)
+fn kind_of(offer: &OfferView) -> &str {
+    offer.kind.as_deref().unwrap_or("program")
 }

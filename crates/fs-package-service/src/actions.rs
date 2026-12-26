@@ -7,12 +7,13 @@ use fs_kernel_catalogs::software::{OfferRef, Offered, Offers, PackageName};
 use fs_kernel_interfaces::module::{Context, Refusal, RevisionToken};
 use fs_kernel_interfaces::object::Presence;
 use fs_kernel_types::Utc;
-use fs_package::{Floor, Machine, Reason, Stop};
+use fs_package::{Machine, Reason, Stop};
 
 use crate::adopt;
 use crate::desk::{Desk, reason};
 use crate::jobs::{Job, Stoppable, said};
 use crate::neighbour::no_offer;
+use crate::offer_view;
 use crate::order;
 use crate::placing::{Placing, absent, installed, presence, put, quiet, still_absent, still_older};
 use crate::records::Installed;
@@ -120,7 +121,7 @@ fn as_shown(
     first: &Offered,
     along: &[Offered],
 ) -> Result<(), Stop> {
-    let machine = Machine::new(on.targets());
+    let machine = offer_view::machine(&on.targets());
     let now = shown::revision(&order.desk, &machine, first, along)?;
     shown::seen(order.expect.as_ref(), &now)
 }
@@ -183,7 +184,7 @@ impl Action for Install {
             let noted = order.desk.records.note(order.who.person(), job).await;
             noted.map_err(|r| reason("job-not-recorded", &r))?;
             let to = Placing {
-                machine: Machine::new(on.targets()),
+                machine: offer_view::machine(&on.targets()),
                 on,
                 key: self.key(),
                 activity: "Create",
@@ -230,7 +231,8 @@ async fn newer(
     }
     let by = order::named(found.order()).ok_or_else(|| Reason::new("version-order-unknown"))?;
     let has = installed(&presence(order, on.clone()).await?)?;
-    let machine = Machine::new(on.targets()).above(Floor::new(has, by));
+    let machine = offer_view::machine(&on.targets())
+        .above(offer_view::floor(&has, by).ok_or_else(|| Reason::new("catalog-offer-broken"))?);
     order.desk.admits(found.offer(), &machine)?;
     Ok((found, machine))
 }

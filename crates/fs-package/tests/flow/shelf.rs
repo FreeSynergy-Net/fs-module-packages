@@ -2,9 +2,8 @@
 
 use std::sync::atomic::Ordering;
 
-use fs_kernel_catalogs::software::Offer;
 use fs_kernel_signing::{Digest, Stage};
-use fs_package::{Shelf, ShelfLimits};
+use fs_package::{OfferView, Shelf, ShelfLimits};
 
 use crate::common::{self, gates, machine, offer, release};
 use crate::setup::{BYTES, Setup, artifact, empty, offered};
@@ -59,7 +58,7 @@ fn a_cancelled_guard_gives_nothing_out() {
 }
 
 /// `confirm` against the catalog as `now`, on a shelf with these limits.
-fn confirm(now: &Offer, shelf: &Shelf) -> Result<fs_package::Ready, fs_package::Stop> {
+fn confirm(now: &OfferView, shelf: &Shelf) -> Result<fs_package::Ready, fs_package::Stop> {
     let setup = Setup::new();
     let (then, gates, machine) = (offered(artifact()), gates(), machine());
     let admitted = gates.judge(&then, &machine).unwrap();
@@ -73,13 +72,10 @@ fn confirm(now: &Offer, shelf: &Shelf) -> Result<fs_package::Ready, fs_package::
 #[test]
 fn the_current_catalog_is_judged_again_before_anything_is_staged() {
     let withdrawn = offer(vec![release("1.0.0", Vec::new())]);
-    let mut coming_soon = offered(artifact());
-    coming_soon
-        .properties
-        .insert("fs:kind".to_owned(), "server".to_owned());
+    let coming_soon = offered(artifact()).with_kind("server").unwrap();
     let newer = {
         let mut next = artifact();
-        next.cell.version = common::version("1.0.1");
+        next.version = common::version("1.0.1");
         offer(vec![release("1.0.1", vec![next])])
     };
     let rebuilt = offered({

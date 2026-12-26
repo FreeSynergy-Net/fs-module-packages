@@ -1,7 +1,9 @@
 //! Pattern: Value object (capability token) – the proof that every gate was asked and none said no.
 
-use fs_kernel_catalogs::software::{Artifact, Offer, PackageName, Release, Released};
 use fs_kernel_signing::Digest;
+
+use crate::OfferView;
+use crate::view::{FileView, Name, Release, ReleaseView};
 
 /// One file of one package that passed the gates. Only [`Gates::judge`](crate::Gates::judge) makes one; the install
 /// flow asks for this value, so "install without asking the gates" does not type-check. It is NOT `Verified`:
@@ -27,23 +29,23 @@ use fs_kernel_signing::Digest;
 #[derive(Debug, PartialEq, Eq)]
 #[must_use = "an admission that is not used installs nothing"]
 pub struct Admitted<'o> {
-    offer: &'o Offer,
-    release: &'o Released,
-    artifact: &'o Artifact,
+    offer: &'o OfferView,
+    release: &'o ReleaseView,
+    file: &'o FileView,
 }
 
 impl<'o> Admitted<'o> {
-    pub(crate) fn new(offer: &'o Offer, release: &'o Released, artifact: &'o Artifact) -> Self {
+    pub(crate) fn new(offer: &'o OfferView, release: &'o ReleaseView, file: &'o FileView) -> Self {
         Self {
             offer,
             release,
-            artifact,
+            file,
         }
     }
 
     /// The package.
     #[must_use]
-    pub fn package(&self) -> &PackageName {
+    pub fn package(&self) -> &Name {
         &self.offer.name
     }
 
@@ -53,15 +55,15 @@ impl<'o> Admitted<'o> {
         &self.release.version
     }
 
-    /// The chosen file as the catalog describes it: where it is, how big, which signature.
+    /// The chosen file as the offer describes it: where it is, how big, which signature.
     #[must_use]
-    pub fn artifact(&self) -> &Artifact {
-        self.artifact
+    pub fn file(&self) -> &FileView {
+        self.file
     }
 
     /// The hash the file must have.
     #[must_use]
     pub fn digest(&self) -> &Digest {
-        &self.artifact.digest
+        &self.file.digest
     }
 }

@@ -28,6 +28,7 @@ mod listing;
 mod maker;
 mod needs;
 mod neighbour;
+mod offer_view;
 mod open;
 mod order;
 mod outside;

@@ -1,7 +1,7 @@
 //! Mirrors, limits, addresses and the stop of the person.
 
-use fs_kernel_catalogs::software::MirrorState;
 use fs_package::Machine;
+use fs_package::view::{MirrorState, Target};
 
 use crate::common::{gates, machine};
 use crate::setup::{BYTES, FILE, SIGNATURE, Setup, artifact, mirror, offered};
@@ -46,7 +46,7 @@ fn a_detached_signature_without_a_usable_address_ends_closed() {
 #[test]
 fn a_file_for_any_machine_is_closed_unless_the_machine_names_it() {
     let mut anywhere = artifact();
-    anywhere.cell.target = fs_kernel_catalogs::software::TargetId::parse("any+any+rpm").unwrap();
+    anywhere.target = Target::parse("any+any+rpm").unwrap();
     let offer = offered(anywhere);
     let refused = gates().judge(&offer, &machine()).unwrap_err();
     assert_eq!(refused.all()[0].reason.code(), "no-file-for-this-machine");
@@ -54,7 +54,7 @@ fn a_file_for_any_machine_is_closed_unless_the_machine_names_it() {
     // Named by the machine it takes the same way and the same checks.
     let setup = Setup::new();
     setup.page(SIGNATURE, b"forged");
-    let any = Machine::new(vec![offer.releases[0].artifacts[0].cell.target.clone()]);
+    let any = Machine::new(vec![offer.releases[0].files[0].target.clone()]);
     let admitted = gates().judge(&offer, &any).unwrap();
     let stop = setup
         .downloader()

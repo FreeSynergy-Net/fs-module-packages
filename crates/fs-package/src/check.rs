@@ -4,12 +4,12 @@
 use std::io::{Read, Seek};
 use std::sync::Arc;
 
-use fs_kernel_catalogs::registry::Registry;
-use fs_kernel_catalogs::software::{PackageName, Release, SignatureRef};
+use fs_kernel_registry::Registry;
 use fs_kernel_signing::{
     CheckedName, Digest, Purpose, Staged, Verifier, VerifyError, VerifyRequest,
 };
 
+use crate::view::{Name, Release, SignatureView};
 use crate::{Downloaded, Reason, Stop, Watch};
 
 /// The standard purpose a signature of a package file must name (data of the contract, `purposes.txt`).
@@ -26,10 +26,10 @@ const PURPOSE: &str = "package";
 #[derive(Debug)]
 #[must_use = "checked bytes that are not confirmed install nothing"]
 pub struct Checked {
-    pub(crate) package: PackageName,
+    pub(crate) package: Name,
     pub(crate) version: Release,
     pub(crate) digest: Digest,
-    pub(crate) signature: Option<SignatureRef>,
+    pub(crate) signature: Option<SignatureView>,
     pub(crate) staged: Arc<Staged>,
 }
 
@@ -54,8 +54,8 @@ impl Downloaded<'_> {
         if watch.cancelled() {
             return Err(Reason::new("cancelled"));
         }
-        let artifact = admitted.artifact();
-        let kind = artifact
+        let entry = admitted.file();
+        let kind = entry
             .signature
             .as_ref()
             .filter(|s| !s.kind.is_none())
@@ -78,7 +78,7 @@ impl Downloaded<'_> {
         }
 
         let failed = |e: std::io::Error| Reason::new("check-failed").with(&e.to_string());
-        let size = artifact.size;
+        let size = entry.size;
         let mut bytes = Vec::new();
         file.as_file_mut().rewind().map_err(failed)?;
         file.as_file_mut()
@@ -96,7 +96,7 @@ impl Downloaded<'_> {
             package: admitted.package().clone(),
             version: admitted.version().clone(),
             digest: admitted.digest().clone(),
-            signature: artifact.signature.clone(),
+            signature: entry.signature.clone(),
         })
     }
 }
@@ -125,14 +125,13 @@ fn refused(error: VerifyError) -> Reason {
 mod tests {
     //! The gates refuse an unsigned file long before this step, so only a test inside the crate can bring one here.
 
-    use fs_kernel_catalogs::Line;
-    use fs_kernel_catalogs::registry::Keyed;
-    use fs_kernel_catalogs::software::{Artifact, Cell, Offer, Released, TargetId};
+    use fs_kernel_registry::Keyed;
     use fs_kernel_signing::{SignatureKind, Verified};
     use tempfile::NamedTempFile;
 
     use super::*;
-    use crate::Admitted;
+    use crate::view::{FileView, ReleaseView, Target};
+    use crate::{Admitted, OfferView};
 
     struct Go;
 
@@ -160,31 +159,25 @@ mod tests {
 
     #[test]
     fn a_file_without_a_signature_is_unsigned_and_no_verifier_is_asked() {
-        let package = PackageName::new("net.example.tool").unwrap();
+        let package = Name::new("net.example.tool").unwrap();
         let version = Release::new("1.0.0").unwrap();
-        let none = SignatureRef {
-            kind: SignatureKind::new(SignatureKind::NONE).unwrap(),
-            url: None,
-        };
+        let none =
+            SignatureView::new(SignatureKind::new(SignatureKind::NONE).unwrap(), None).unwrap();
         let mut verifiers: Registry<dyn Verifier> = Registry::new();
         verifiers.register(Box::new(Nothing)).unwrap();
         for signature in [Some(none), None] {
-            let artifact = Artifact {
-                cell: Cell {
-                    package: package.clone(),
-                    version: version.clone(),
-                    target: TargetId::parse("linux-gnu+x86_64+rpm").unwrap(),
-                },
-                digest: Digest::of(b""),
-                size: 0,
-                installed_size: None,
-                signature,
-                mirrors: Vec::new(),
-            };
-            let offer = Offer::new(package.clone(), Line::default());
-            let release = Released::new(version.clone());
+            let mut file = FileView::new(
+                package.clone(),
+                version.clone(),
+                Target::parse("linux-gnu+x86_64+rpm").unwrap(),
+                Digest::of(b""),
+                0,
+            );
+            file.signature = signature;
+            let offer = OfferView::new(package.clone());
+            let release = ReleaseView::new(version.clone());
             let downloaded = Downloaded {
-                admitted: Admitted::new(&offer, &release, &artifact),
+                admitted: Admitted::new(&offer, &release, &file),
                 file: NamedTempFile::new().unwrap(),
                 signature: None,
             };

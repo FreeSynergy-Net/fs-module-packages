@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use fs_kernel_catalogs::registry::{Keyed, Registry};
+use fs_kernel_registry::{Keyed, Registry};
 use fs_kernel_signing::Verifier;
 
 use crate::{Gate, Reason, Ruling, Subject};
@@ -34,7 +34,7 @@ impl Gate for Unsigned {
             return Ruling::Pass;
         };
         let Some(signature) = candidate
-            .artifact
+            .file
             .signature
             .as_ref()
             .filter(|s| !s.kind.is_none() && s.url.as_deref() != Some(""))

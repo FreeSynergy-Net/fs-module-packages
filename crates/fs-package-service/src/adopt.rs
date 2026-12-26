@@ -79,8 +79,8 @@ pub(crate) async fn adoptable(order: &Order) -> Result<Arc<dyn OsObject>, Refusa
 /// Blocking.
 pub(crate) fn still_proven(on: &dyn OsObject, order: &Order, set: &[Ready]) -> Result<(), Stop> {
     let other = || Reason::new("other-source");
-    let entries = set.iter().map(|r| (r.package(), r.signer()));
-    let signer = the_one(entries, &order.package).ok_or_else(other)?;
+    let entries = set.iter().map(|r| (r.package().as_str(), r.signer()));
+    let signer = the_one(entries, order.package.as_str()).ok_or_else(other)?;
     let verified = Fingerprint::parse(signer).ok_or_else(other)?;
     if on.channel_signer().as_ref() != Some(&verified) {
         return Err(other());
@@ -94,10 +94,7 @@ pub(crate) fn still_proven(on: &dyn OsObject, order: &Order, set: &[Ready]) -> R
 }
 
 /// The signer of the ONE entry that is `asked`; none or several: `None` (nothing is checked by guessing).
-fn the_one<'a>(
-    entries: impl Iterator<Item = (&'a PackageName, &'a str)>,
-    asked: &PackageName,
-) -> Option<&'a str> {
+fn the_one<'a>(entries: impl Iterator<Item = (&'a str, &'a str)>, asked: &str) -> Option<&'a str> {
     let mut found = entries.filter(|(name, _)| *name == asked);
     match (found.next(), found.next()) {
         (Some((_, signer)), None) => Some(signer),
@@ -116,14 +113,15 @@ mod tests {
     #[test]
     fn exactly_one_entry_of_the_asked_package_counts() {
         let (tool, dep) = (name("tool"), name("dep"));
-        let one = [(&tool, "a"), (&dep, "b")];
-        assert_eq!(the_one(one.into_iter(), &tool), Some("a"));
-        let none = [(&dep, "b")];
-        assert_eq!(the_one(none.into_iter(), &tool), None);
-        assert_eq!(the_one(std::iter::empty(), &tool), None);
-        let two = [(&tool, "a"), (&tool, "a")];
+        let (tool, dep) = (tool.as_str(), dep.as_str());
+        let one = [(tool, "a"), (dep, "b")];
+        assert_eq!(the_one(one.into_iter(), tool), Some("a"));
+        let none = [(dep, "b")];
+        assert_eq!(the_one(none.into_iter(), tool), None);
+        assert_eq!(the_one(std::iter::empty(), tool), None);
+        let two = [(tool, "a"), (tool, "a")];
         assert_eq!(
-            the_one(two.into_iter(), &tool),
+            the_one(two.into_iter(), tool),
             None,
             "two entries of one package"
         );

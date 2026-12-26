@@ -1,6 +1,6 @@
 //! Pattern: Strategy – refuses a file that says it is something else than the entry it stands in.
 
-use fs_kernel_catalogs::registry::Keyed;
+use fs_kernel_registry::Keyed;
 
 use crate::{Gate, Reason, Ruling, Subject};
 
@@ -20,10 +20,10 @@ impl Gate for CellMatchesOffer {
         let Some(candidate) = subject.candidate else {
             return Ruling::Pass;
         };
-        let cell = &candidate.artifact.cell;
-        if cell.package == subject.offer.name
-            && cell.version == candidate.release.version
-            && subject.machine.targets.contains(&cell.target)
+        let file = candidate.file;
+        if file.package == subject.offer.name
+            && file.version == candidate.release.version
+            && subject.machine.targets.contains(&file.target)
         {
             Ruling::Pass
         } else {

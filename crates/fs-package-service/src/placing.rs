@@ -13,6 +13,7 @@ use crate::actions::{Order, offer, refused};
 use crate::adopt;
 use crate::desk::{Desk, blocking, reason};
 use crate::jobs::Job;
+use crate::offer_view;
 use crate::records::Installed;
 use crate::system::OsObject;
 
@@ -45,7 +46,10 @@ pub(crate) fn still_older(
         .floor
         .as_ref()
         .ok_or_else(|| Reason::new("installed-version-unknown"))?;
-    match floor.at(installed(&there(order, on))?).rule(next) {
+    match floor
+        .at(offer_view::view_of(&installed(&there(order, on))?)?)
+        .rule(&offer_view::view_of(next)?)
+    {
         Ruling::Pass => not_running(order, on),
         Ruling::Refuse(why) | Ruling::CannotDecide(why) => Err(why),
     }
@@ -127,16 +131,16 @@ fn record(
     ready: &Ready,
     to: &Placing,
     source: &SourceId,
-) -> Installed {
-    let name = ready.package().clone();
+) -> Result<Installed, Stop> {
+    let name = offer_view::package_of(ready.package())?;
     let came_with = if name == *asked {
         to.came_with.clone()
     } else {
         Some(asked.clone())
     };
-    Installed {
+    Ok(Installed {
         name,
-        version: ready.version().clone(),
+        version: offer_view::release_of(ready.version())?,
         backend: to.on.key().to_owned(),
         digest: ready.digest().clone(),
         signer: ready.signer().to_owned(),
@@ -148,7 +152,7 @@ fn record(
             .iter()
             .map(|r| r.name.clone())
             .collect(),
-    }
+    })
 }
 
 /// Fetches and checks every file of the set, reads every offer AGAIN from the same source, and places them in one run.
@@ -191,7 +195,7 @@ pub(crate) async fn put(
         let mut records = Vec::with_capacity(read.len());
         for (now, checked) in read {
             let ready = at.desk.confirm(checked, now.offer(), &to.machine)?;
-            records.push(record(&at.package, &now, &ready, &to, &source));
+            records.push(record(&at.package, &now, &ready, &to, &source)?);
             set.push(ready);
         }
         // After every check of signature and hash (a `Ready` exists only then), before the person is asked for root.
@@ -200,8 +204,9 @@ pub(crate) async fn put(
             adopt::still_proven(to.on.as_ref(), &at, &set)?;
         }
         for ready in &set {
-            let about = at.about(ready.package().clone());
-            (to.before)(&about, to.on.as_ref(), &to.machine, ready.version())?;
+            let about = at.about(offer_view::package_of(ready.package())?);
+            let version = offer_view::release_of(ready.version())?;
+            (to.before)(&about, to.on.as_ref(), &to.machine, &version)?;
         }
         Desk::switch(to.key, to.activity, &run, set, to.on.as_ref(), &at)?;
         Ok(records)

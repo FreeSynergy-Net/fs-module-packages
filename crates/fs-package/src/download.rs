@@ -7,7 +7,7 @@
 use std::io::{self, Write};
 use std::path::Path;
 
-use fs_kernel_catalogs::registry::Registry;
+use fs_kernel_registry::Registry;
 use tempfile::NamedTempFile;
 
 use crate::{Admitted, Fetch, FetchError, Reason, Stop, Watch};
@@ -62,12 +62,12 @@ impl Downloader<'_> {
         admitted: Admitted<'o>,
         watch: &dyn Watch,
     ) -> Result<Downloaded<'o>, Stop> {
-        let artifact = admitted.artifact();
-        let size = artifact.size;
+        let entry = admitted.file();
+        let size = entry.size;
         if size > self.limits.file {
             return Err(Reason::new("too-large"));
         }
-        let mirrors = artifact
+        let mirrors = entry
             .mirrors
             .iter()
             .filter(|m| m.state.offered())
@@ -92,7 +92,7 @@ impl Downloader<'_> {
             }
         }
         let Some(file) = file else { return Err(last) };
-        let address = artifact.signature.as_ref().and_then(|s| s.url.as_deref());
+        let address = entry.signature.as_ref().and_then(|s| s.url.as_deref());
         let signature = address.map(|url| self.signature(url, watch)).transpose()?;
         Ok(Downloaded {
             admitted,

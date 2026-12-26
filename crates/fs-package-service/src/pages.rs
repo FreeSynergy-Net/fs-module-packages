@@ -12,7 +12,7 @@ use fs_kernel_interfaces::object::Presence;
 use fs_kernel_interfaces::object::Reply;
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_kernel_types::Utc;
-use fs_package::{Machine, Reason, Stop};
+use fs_package::{Reason, Stop};
 
 use crate::actions::Order;
 use crate::adopt;
@@ -22,6 +22,7 @@ use crate::job_row;
 use crate::jobs::Stoppable;
 use crate::listing::OfferNames;
 use crate::neighbour;
+use crate::offer_view;
 use crate::outside;
 use crate::paging::{page, span, window};
 use crate::records::Installed;
@@ -165,7 +166,7 @@ async fn comes_along(
         .map_err(|why| Reason::new(neighbour::word(&why)))?;
     let on = desk.preferred().map_err(|_| Reason::new("unresolved"))?;
     let along = resolve::required(&order, offers, on.clone(), &first).await?;
-    let machine = Machine::new(on.targets());
+    let machine = offer_view::machine(&on.targets());
     let revision = shown::revision(desk, &machine, &first, &along)?;
     Ok((resolve::names(&along), revision))
 }

@@ -2,13 +2,10 @@
 
 use std::sync::Arc;
 
-use fs_kernel_catalogs::Line;
-use fs_kernel_catalogs::registry::{Keyed, Registry};
-use fs_kernel_catalogs::software::{
-    Artifact, Cell, Offer, PackageName, Release, Released, SignatureRef, TargetId,
-};
+use fs_kernel_registry::{Keyed, Registry};
 use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
-use fs_package::{Gates, Kinds, Machine};
+use fs_package::view::{FileView, Name, Release, ReleaseView, SignatureView, Target};
+use fs_package::{Gates, Kinds, Machine, OfferView};
 
 pub const RPM: &str = "linux-gnu+x86_64+rpm";
 pub const TAR: &str = "linux-gnu+x86_64+tar-gz";
@@ -45,56 +42,50 @@ pub fn gates() -> Gates {
 }
 
 pub fn machine() -> Machine {
-    Machine::new(
-        [RPM, TAR]
-            .map(|t| TargetId::parse(t).expect("target"))
-            .into(),
-    )
-    .with_store(version("1.0.0"))
+    Machine::new([RPM, TAR].map(|t| Target::parse(t).expect("target")).into())
+        .with_store(version("1.0.0"))
 }
 
 pub fn version(text: &str) -> Release {
     Release::new(text).expect("version")
 }
 
-pub fn name() -> PackageName {
-    PackageName::new("net.example.tool").expect("name")
+pub fn name() -> Name {
+    Name::new("net.example.tool").expect("name")
 }
 
 pub fn digest(digit: char) -> Digest {
     Digest::parse(&digit.to_string().repeat(64)).expect("hex")
 }
 
-pub fn signed(kind: &str) -> SignatureRef {
-    SignatureRef {
-        kind: SignatureKind::new(kind).expect("kind"),
-        url: Some("https://example.net/f.asc".to_owned()),
-    }
+pub fn signed(kind: &str) -> SignatureView {
+    let kind = SignatureKind::new(kind).expect("kind");
+    SignatureView::new(kind, Some("https://example.net/f.asc")).expect("signature")
 }
 
-pub fn file(release: &str, target: &str, digit: char) -> Artifact {
-    Artifact {
-        cell: Cell {
-            package: name(),
-            version: version(release),
-            target: TargetId::parse(target).expect("target"),
-        },
-        digest: digest(digit),
-        size: 1,
-        installed_size: None,
-        signature: Some(signed(SignatureKind::OPENPGP_DETACHED)),
-        mirrors: Vec::new(),
-    }
+pub fn file(release: &str, target: &str, digit: char) -> FileView {
+    FileView::new(
+        name(),
+        version(release),
+        Target::parse(target).expect("target"),
+        digest(digit),
+        1,
+    )
+    .signed(signed(SignatureKind::OPENPGP_DETACHED))
 }
 
-pub fn release(text: &str, files: Vec<Artifact>) -> Released {
-    let mut released = Released::new(version(text));
-    released.artifacts = files;
-    released
+pub fn release(text: &str, files: Vec<FileView>) -> ReleaseView {
+    files
+        .into_iter()
+        .fold(ReleaseView::new(version(text)), |release, file| {
+            release.with_file(file).expect("few files")
+        })
 }
 
-pub fn offer(releases: Vec<Released>) -> Offer {
-    let mut offer = Offer::new(name(), Line::default());
-    offer.releases = releases;
-    offer
+pub fn offer(releases: Vec<ReleaseView>) -> OfferView {
+    releases
+        .into_iter()
+        .fold(OfferView::new(name()), |offer, release| {
+            offer.with_release(release).expect("few releases")
+        })
 }

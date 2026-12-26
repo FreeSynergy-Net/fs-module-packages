@@ -3,9 +3,8 @@
 mod common;
 
 use common::{TAR, file, gates, machine, offer, release};
-use fs_kernel_catalogs::registry::{Keyed, Refused};
-use fs_kernel_catalogs::software::Offer;
-use fs_package::{Gate, Reason, Ruling, Subject};
+use fs_kernel_registry::{Keyed, Refused};
+use fs_package::{Gate, OfferView, Reason, Ruling, Subject};
 
 struct Says(&'static str, Ruling);
 
@@ -21,7 +20,7 @@ impl Gate for Says {
     }
 }
 
-fn plain() -> Offer {
+fn plain() -> OfferView {
     offer(vec![release("2.0.0", vec![file("2.0.0", TAR, 'a')])])
 }
 
@@ -41,7 +40,7 @@ fn no_standard_gate_can_be_replaced_by_a_friendlier_one() {
         );
     }
     let mut unsigned = plain();
-    unsigned.releases[0].artifacts[0].signature = None;
+    unsigned.releases[0].files[0].signature = None;
     assert!(gates.judge(&unsigned, &machine()).is_err());
 }
 

@@ -1,6 +1,6 @@
 //! Pattern: Strategy – refuses a release that is not newer than what the system has.
 
-use fs_kernel_catalogs::registry::Keyed;
+use fs_kernel_registry::Keyed;
 
 use crate::{Gate, Ruling, Subject};
 

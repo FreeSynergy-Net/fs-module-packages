@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use fs_kernel_catalogs::registry::Keyed;
+use fs_kernel_registry::Keyed;
 
 use super::kind_of;
 use crate::{Gate, Kinds, Reason, Ruling, Subject};

@@ -2,8 +2,7 @@
 
 use std::sync::Arc;
 
-use fs_kernel_catalogs::registry::{Refused, Registry};
-use fs_kernel_catalogs::software::Offer;
+use fs_kernel_registry::{Refused, Registry};
 use fs_kernel_signing::Verifier;
 
 use crate::rules::{
@@ -11,7 +10,8 @@ use crate::rules::{
     Unsigned,
 };
 use crate::{
-    Admitted, Candidate, Gate, Kinds, Machine, Reason, Refusal, Refusals, Ruling, Subject,
+    Admitted, Candidate, Gate, Kinds, Machine, OfferView, Reason, Refusal, Refusals, Ruling,
+    Subject,
 };
 
 /// The name under which the fold itself refuses.
@@ -62,20 +62,24 @@ impl Gates {
     ///
     /// # Errors
     /// [`Refusals`]: every "no" about the first candidate (or about the offer, when it has no file here).
-    pub fn judge<'o>(&self, offer: &'o Offer, machine: &Machine) -> Result<Admitted<'o>, Refusals> {
+    pub fn judge<'o>(
+        &self,
+        offer: &'o OfferView,
+        machine: &Machine,
+    ) -> Result<Admitted<'o>, Refusals> {
         let release = offer.releases.iter().find(|r| {
             machine
                 .targets
                 .iter()
-                .any(|target| r.artifact(target).is_some())
+                .any(|target| r.file(target).is_some())
         });
         let mut first = None;
         if let Some(release) = release {
-            for artifact in machine.targets.iter().filter_map(|t| release.artifact(t)) {
-                let candidate = Candidate::new(release, artifact);
+            for file in machine.targets.iter().filter_map(|t| release.file(t)) {
+                let candidate = Candidate::new(release, file);
                 let refused = self.ask(&Subject::new(offer, machine, Some(candidate)));
                 match Refusals::of(refused) {
-                    None => return Ok(Admitted::new(offer, release, artifact)),
+                    None => return Ok(Admitted::new(offer, release, file)),
                     Some(refusals) => {
                         first.get_or_insert(refusals);
                     }

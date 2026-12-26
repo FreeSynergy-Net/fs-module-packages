@@ -1,6 +1,6 @@
 //! Pattern: Strategy – refuses an offer without a file for this machine.
 
-use fs_kernel_catalogs::registry::Keyed;
+use fs_kernel_registry::Keyed;
 
 use crate::{Gate, Reason, Ruling, Subject};
 

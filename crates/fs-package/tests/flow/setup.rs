@@ -3,10 +3,10 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use fs_kernel_catalogs::registry::Registry;
-use fs_kernel_catalogs::software::{Artifact, DestinationId, Mirror, MirrorState, Offer};
+use fs_kernel_registry::Registry;
 use fs_kernel_signing::{Digest, SignatureKind, Verifier};
-use fs_package::{DownloadLimits, Downloader, Fetch};
+use fs_package::view::{FileView, MirrorState, MirrorView};
+use fs_package::{DownloadLimits, Downloader, Fetch, OfferView};
 use tempfile::TempDir;
 
 use crate::common::{RPM, file, gates, machine, offer, release, signed};
@@ -16,15 +16,11 @@ pub const BYTES: &[u8] = b"the package";
 pub const FILE: &str = "fake://one/file";
 pub const SIGNATURE: &str = "https://example.net/f.asc";
 
-pub fn mirror(url: &str, state: MirrorState) -> Mirror {
-    Mirror {
-        destination: DestinationId(String::new()),
-        url: url.to_owned(),
-        state,
-    }
+pub fn mirror(url: &str, state: MirrorState) -> MirrorView {
+    MirrorView::new(url, state).expect("a plain address")
 }
 
-pub fn artifact() -> Artifact {
+pub fn artifact() -> FileView {
     let mut artifact = file("1.0.0", RPM, 'a');
     artifact.digest = Digest::of(BYTES);
     artifact.size = BYTES.len() as u64;
@@ -33,7 +29,7 @@ pub fn artifact() -> Artifact {
     artifact
 }
 
-pub fn offered(artifact: Artifact) -> Offer {
+pub fn offered(artifact: FileView) -> OfferView {
     offer(vec![release("1.0.0", vec![artifact])])
 }
 
@@ -89,7 +85,7 @@ impl Setup {
     }
 
     /// Judge, download, check: the reason of the first "no".
-    pub fn stop(&self, offer: &Offer) -> &'static str {
+    pub fn stop(&self, offer: &OfferView) -> &'static str {
         let admitted = gates().judge(offer, &machine()).unwrap();
         let stop = self
             .downloader()

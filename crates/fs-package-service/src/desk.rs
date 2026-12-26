@@ -23,6 +23,7 @@ use tokio::sync::Mutex;
 
 use crate::jobs::{JobId, Stoppable};
 use crate::needs::Ours;
+use crate::offer_view;
 use crate::records::Records;
 use crate::system::OsObject;
 
@@ -195,16 +196,14 @@ impl Desk {
 
     /// The release the gates choose for this machine.
     pub(crate) fn admitted(&self, offer: &Offer, machine: &Machine) -> Result<Release, Stop> {
-        let admitted = self.gates.judge(offer, machine).map_err(|r| gated(&r))?;
-        Ok(admitted.version().clone())
+        let view = offer_view::of(offer)?;
+        let admitted = self.gates.judge(&view, machine).map_err(|r| gated(&r))?;
+        offer_view::release_of(admitted.version())
     }
 
     /// Whether the gates let this offer onto this machine.
     pub(crate) fn admits(&self, offer: &Offer, machine: &Machine) -> Result<(), Stop> {
-        self.gates
-            .judge(offer, machine)
-            .map(|_| ())
-            .map_err(|r| gated(&r))
+        self.admitted(offer, machine).map(|_| ())
     }
 
     /// From an offer to checked bytes: gates, download, check. Blocking.
@@ -214,7 +213,8 @@ impl Desk {
         machine: &Machine,
         stop: &Stoppable,
     ) -> Result<Checked, Stop> {
-        let admitted = self.gates.judge(offer, machine).map_err(|r| gated(&r))?;
+        let view = offer_view::of(offer)?;
+        let admitted = self.gates.judge(&view, machine).map_err(|r| gated(&r))?;
         let downloader = Downloader {
             fetch: &self.fetch,
             folder: &self.folder,
@@ -232,7 +232,7 @@ impl Desk {
         now: &Offer,
         machine: &Machine,
     ) -> Result<Ready, Stop> {
-        checked.confirm(now, &self.gates, machine, &self.shelf)
+        checked.confirm(&offer_view::of(now)?, &self.gates, machine, &self.shelf)
     }
 
     /// What the system has under the name, asked with `package.state`. A system that cannot be asked, or refuses the

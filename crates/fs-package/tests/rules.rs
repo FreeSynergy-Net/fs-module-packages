@@ -6,13 +6,12 @@ use std::cmp::Ordering;
 use std::sync::Arc;
 
 use common::{RPM, TAR, file, gates, machine, offer, release, signed, version};
-use fs_kernel_catalogs::registry::Keyed;
-use fs_kernel_catalogs::software::Offer;
-use fs_kernel_catalogs::software::{Release, VersionOrder};
-use fs_package::Floor;
+use fs_kernel_registry::Keyed;
+use fs_package::view::Release;
+use fs_package::{Floor, OfferView, ReleaseOrder, ViewError};
 
 /// `gate:code` of every refusal; `?` marks "could not be checked". Empty means admitted.
-fn said(offer: &Offer) -> Vec<String> {
+fn said(offer: &OfferView) -> Vec<String> {
     match gates().judge(offer, &machine()) {
         Ok(_) => Vec::new(),
         Err(refusals) => refusals
@@ -26,14 +25,17 @@ fn said(offer: &Offer) -> Vec<String> {
     }
 }
 
-fn plain() -> Offer {
+fn plain() -> OfferView {
     offer(vec![release("2.0.0", vec![file("2.0.0", TAR, 'a')])])
 }
 
-fn with(key: &str, value: &str) -> Offer {
-    let mut o = plain();
-    o.properties.insert(key.to_owned(), value.to_owned());
-    o
+fn with(key: &str, value: &str) -> OfferView {
+    let o = plain();
+    match key {
+        "fs:kind" => o.with_kind(value),
+        _ => o.with_min_store(value),
+    }
+    .expect("a plain text")
 }
 
 #[test]
@@ -116,15 +118,15 @@ fn the_module_version_is_the_one_of_this_package() {
 #[test]
 fn a_file_nobody_could_check_is_refused() {
     let mut none = plain();
-    none.releases[0].artifacts[0].signature = None;
+    none.releases[0].files[0].signature = None;
     assert_eq!(said(&none), ["unsigned:unsigned"]);
 
     let mut kind_none = plain();
-    kind_none.releases[0].artifacts[0].signature = Some(signed("none"));
+    kind_none.releases[0].files[0].signature = Some(signed("none"));
     assert_eq!(said(&kind_none), ["unsigned:unsigned"]);
 
     let mut no_address = plain();
-    no_address.releases[0].artifacts[0]
+    no_address.releases[0].files[0]
         .signature
         .as_mut()
         .expect("signed")
@@ -132,7 +134,7 @@ fn a_file_nobody_could_check_is_refused() {
     assert_eq!(said(&no_address), ["unsigned:unsigned"]);
 
     let mut unknown = plain();
-    unknown.releases[0].artifacts[0].signature = Some(signed("authenticode"));
+    unknown.releases[0].files[0].signature = Some(signed("authenticode"));
     assert_eq!(said(&unknown), ["unsigned:signature-kind-unknown?"]);
 }
 
@@ -150,10 +152,10 @@ fn a_file_for_another_machine_only() {
 
 #[test]
 fn every_reason_is_listed() {
-    let mut o = with("fs:kind", "driver");
-    o.properties
-        .insert("fs:min-store".to_owned(), "9.0.0".to_owned());
-    o.releases[0].artifacts[0].signature = None;
+    let mut o = with("fs:kind", "driver")
+        .with_min_store("9.0.0")
+        .expect("a plain text");
+    o.releases[0].files[0].signature = None;
     assert_eq!(
         said(&o),
         [
@@ -173,7 +175,7 @@ fn the_order_of_the_targets_wins_and_a_refused_file_gives_way_inside_one_release
     let first = gates().judge(&both, &machine()).expect("admitted");
     assert_eq!(first.digest(), &common::digest('b'));
 
-    both.releases[0].artifacts[1].signature = None;
+    both.releases[0].files[1].signature = None;
     let second = gates().judge(&both, &machine()).expect("admitted");
     assert_eq!(second.digest(), &common::digest('a'));
 }
@@ -184,7 +186,7 @@ fn never_an_older_release_because_the_newest_is_refused() {
         release("2.0.0", vec![file("2.0.0", TAR, 'a')]),
         release("1.0.0", vec![file("1.0.0", RPM, 'b')]),
     ]);
-    o.releases[0].artifacts[0].signature = None;
+    o.releases[0].files[0].signature = None;
     assert_eq!(said(&o), ["unsigned:unsigned"]);
 }
 
@@ -204,20 +206,27 @@ fn a_file_that_names_another_package_or_version_is_refused() {
     assert_eq!(said(&wrong_version), ["cell-matches-offer:file-mismatch?"]);
 
     let mut wrong_package = plain();
-    wrong_package.releases[0].artifacts[0].cell.package =
-        fs_kernel_catalogs::software::PackageName::new("net.example.other").expect("name");
+    wrong_package.releases[0].files[0].package =
+        fs_package::view::Name::new("net.example.other").expect("name");
     assert_eq!(said(&wrong_package), ["cell-matches-offer:file-mismatch?"]);
 }
 
 #[test]
 fn values_from_the_catalog_are_cleaned_in_a_reason() {
+    // Control characters and long texts do not get into the view at all ...
     let hostile = format!("x\n\u{202E}y{}", "z".repeat(500));
+    assert_eq!(plain().with_kind(&hostile), Err(ViewError::Text));
+    assert_eq!(plain().with_min_store(&hostile), Err(ViewError::Text));
+    // ... and what the view lets through (invisible direction marks, 64 characters) is cleaned in the reason.
+    let marked = format!("x\u{202E}y{}", "z".repeat(50));
     let refusals = gates()
-        .judge(&with("fs:kind", &hostile), &machine())
+        .judge(&with("fs:kind", &marked), &machine())
         .expect_err("refused");
     let arg = &refusals.all()[0].reason.args()[0];
     assert!(arg.starts_with("xyz"));
-    assert_eq!(arg.chars().count(), 128);
+    assert_eq!(arg.chars().count(), 52);
+    let long = fs_package::Reason::new("not-supported").with(&"z".repeat(500));
+    assert_eq!(long.args()[0].chars().count(), 128);
 }
 
 #[test]
@@ -237,7 +246,7 @@ impl Keyed for Numbered {
     }
 }
 
-impl VersionOrder for Numbered {
+impl ReleaseOrder for Numbered {
     fn compare(&self, a: &Release, b: &Release) -> Ordering {
         a.as_str().cmp(b.as_str())
     }

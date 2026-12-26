@@ -1,10 +1,10 @@
 //! Pattern: State (typestate) – the last step before the command: a [`Checked`] becomes a [`Ready`] only when the
 //! catalog as it is NOW still says the same. A download takes time; a release may have been withdrawn meanwhile.
 
-use fs_kernel_catalogs::software::{Offer, PackageName, Release};
 use fs_kernel_signing::{Digest, Fingerprint};
 
-use crate::{Checked, Gates, Held, Machine, Reason, Shelf, Stop};
+use crate::view::{Name, Release};
+use crate::{Checked, Gates, Held, Machine, OfferView, Reason, Shelf, Stop};
 
 /// What a command to the system names, with the bytes waiting on the shelf. Not copyable; dropping it takes the
 /// bytes off the shelf. The command itself (`package.install`, `package.update`) is made by `fs-package-service` from
@@ -18,7 +18,7 @@ use crate::{Checked, Gates, Held, Machine, Reason, Shelf, Stop};
 #[derive(Debug)]
 #[must_use = "dropping it takes the bytes off the shelf"]
 pub struct Ready {
-    package: PackageName,
+    package: Name,
     version: Release,
     digest: Digest,
     signer: Fingerprint,
@@ -34,7 +34,7 @@ impl Checked {
     /// `catalog-changed` (a refusal now, or another file), `stage-full`, `already-staged`. The bytes are dropped.
     pub fn confirm(
         self,
-        now: &Offer,
+        now: &OfferView,
         gates: &Gates,
         machine: &Machine,
         onto: &Shelf,
@@ -54,7 +54,7 @@ impl Checked {
         if again.package() != &package
             || again.version() != &version
             || again.digest() != &digest
-            || again.artifact().signature != signature
+            || again.file().signature != signature
         {
             return Err(changed());
         }
@@ -72,7 +72,7 @@ impl Checked {
 impl Ready {
     /// The record of the command.
     #[must_use]
-    pub fn package(&self) -> &PackageName {
+    pub fn package(&self) -> &Name {
         &self.package
     }
 

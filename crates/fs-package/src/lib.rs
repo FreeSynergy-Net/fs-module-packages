@@ -2,8 +2,8 @@
 //! Deviation: not a Chain of Responsibility; no gate stops the others, a fold ([`Gates::judge`]) asks all of them.
 //!
 //! The one responsibility of this crate (module `packages`): what is installed here and what may be installed.
-//! This part answers "may it be installed" and brings the file to the system's door. Deliberately NOT here: network,
-//! signature algorithms, trust of the catalog file, release channels, texts,
+//! This part answers "may it be installed" and brings the file to the system's door. Deliberately NOT here: the catalog
+//! itself (the gates read an [`OfferView`], never an offer), network, signature algorithms, trust of the catalog file, release channels, texts,
 //! package formats, system programs, rights.
 //!
 //! # The chain from a catalog entry to the system
@@ -36,12 +36,13 @@ mod refusal;
 pub mod rules;
 mod ruling;
 mod shelf;
+pub mod view;
 
 pub use admitted::Admitted;
 pub use check::Checked;
 pub use download::{DownloadLimits, Downloaded, Downloader};
 pub use fetch::{Fetch, FetchError, Watch};
-pub use floor::Floor;
+pub use floor::{Floor, ReleaseOrder};
 pub use gate::{Candidate, Gate, Machine, Subject};
 pub use gates::{FOLD, Gates};
 pub use kinds::Kinds;
@@ -49,6 +50,7 @@ pub use ready::Ready;
 pub use refusal::{Refusal, Refusals};
 pub use ruling::{Reason, Ruling};
 pub use shelf::{Held, Shelf, ShelfLimits};
+pub use view::{OfferView, ViewError};
 
 /// Why a step of the flow did not happen: the one [`Reason`] the gates use too.
 pub type Stop = Reason;

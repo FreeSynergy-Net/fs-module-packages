@@ -1797,7 +1797,6 @@ dependencies = [
 name = "fs-package"
 version = "0.6.2"
 dependencies = [
- "fs-kernel-catalogs",
  "fs-kernel-registry",
  "fs-kernel-signing 0.8.7",
  "tempfile",

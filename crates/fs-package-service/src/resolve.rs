@@ -14,6 +14,7 @@ use fs_package::{Machine, Reason, Stop};
 
 use crate::actions::Order;
 use crate::neighbour::word;
+use crate::offer_view;
 use crate::order;
 use crate::placing::presence;
 use crate::system::OsObject;
@@ -86,7 +87,7 @@ pub(crate) async fn required(
     if unread(root) {
         return Err(Reason::new("requires-not-resolved"));
     }
-    let machine = Machine::new(on.targets());
+    let machine = offer_view::machine(&on.targets());
     let by = order::named(root.order());
     let version = order.desk.admitted(root.offer(), &machine)?;
     let source = root.provenance().source().clone();

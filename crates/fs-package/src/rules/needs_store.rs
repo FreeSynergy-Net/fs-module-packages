@@ -1,8 +1,8 @@
 //! Pattern: Strategy – refuses an offer that wants a newer module.
 
-use fs_kernel_catalogs::registry::Keyed;
-use fs_kernel_catalogs::software::Release;
+use fs_kernel_registry::Keyed;
 
+use crate::view::Release;
 use crate::{Gate, Reason, Ruling, Subject};
 
 /// `needs-store`: `fs:min-store` is newer than the version of this module. Absent or empty passes. A version that is
@@ -18,15 +18,10 @@ impl Keyed for NeedsStore {
 
 impl Gate for NeedsStore {
     fn ask(&self, subject: &Subject<'_>) -> Ruling {
-        let Some(wanted) = subject
-            .offer
-            .properties
-            .get("fs:min-store")
-            .filter(|w| !w.is_empty())
-        else {
+        let Some(wanted) = subject.offer.min_store.as_ref().filter(|w| !w.is_empty()) else {
             return Ruling::Pass;
         };
-        let Some(want) = Release::new(wanted).and_then(|r| r.strict()) else {
+        let Some(want) = Release::new(wanted).ok().and_then(|r| r.strict()) else {
             return Ruling::CannotDecide(Reason::new("min-store-unreadable").with(wanted));
         };
         let Some(own) = subject.machine.store.strict() else {
