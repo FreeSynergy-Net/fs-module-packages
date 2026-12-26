@@ -5,7 +5,8 @@ use std::ffi::OsString;
 use std::process::ExitCode;
 
 /// The exit code of a start that is refused because the build has no signature port.
-pub const NO_SIGNATURE_PORT: u8 = 6;
+#[cfg(not(feature = "dev-fakes"))]
+const NO_SIGNATURE_PORT: u8 = 6;
 
 /// Runs the service with the arguments after the program name: exactly `--socket <path>`. Returns only on a refusal.
 pub fn run(arguments: impl Iterator<Item = OsString>) -> ExitCode {
