@@ -1,0 +1,65 @@
+# Source of catalog/commands.json (`fs-blueprint commands`, never edited by hand).
+# The five words a person uses (install, update, open, uninstall, cancel a job). The seat-only word of the workflow host stands in commands-core-host.toml until the service runs on the core host.
+module = "packages"
+contract = "packages"
+contract_version = "0.1.0"
+scope = "own-contract"
+form_source_level = 2
+requires = [{ module = "catalog", at_least = "0.2.2", required = true }]
+
+[[commands]]
+capability = "package.install"
+object = "Package"
+activity = "Create"
+access = "write"
+call = "FormSource.invoke"
+human_only = true
+label = "packages.cmd.package-install"
+help = { topic = "packages-package-install", text = "packages.help.package-install" }
+expect = "required"
+params = []
+
+[[commands]]
+capability = "package.update"
+object = "Package"
+activity = "Update"
+access = "write"
+call = "FormSource.invoke"
+human_only = true
+label = "packages.cmd.package-update"
+help = { topic = "packages-package-update", text = "packages.help.package-update" }
+params = []
+
+[[commands]]
+capability = "package.open"
+object = "Package"
+activity = "Update"
+access = "write"
+call = "FormSource.invoke"
+human_only = true
+label = "packages.cmd.package-open"
+help = { topic = "packages-package-open", text = "packages.help.package-open" }
+params = []
+
+[[commands]]
+capability = "package.uninstall"
+object = "Package"
+activity = "Delete"
+access = "delete"
+call = "FormSource.invoke"
+human_only = true
+label = "packages.cmd.package-uninstall"
+help = { topic = "packages-package-uninstall", text = "packages.help.package-uninstall" }
+question = "packages.ask.uninstall"
+params = []
+
+[[commands]]
+capability = "job.cancel"
+object = "PackageJob"
+activity = "Update"
+access = "write"
+call = "FormSource.invoke"
+human_only = true
+label = "packages.cmd.job-cancel"
+help = { topic = "packages-job-cancel", text = "packages.help.job-cancel" }
+params = []

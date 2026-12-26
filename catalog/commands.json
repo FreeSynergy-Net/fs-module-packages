@@ -6,6 +6,7 @@
       "activity": "Create",
       "call": "FormSource.invoke",
       "capability": "package.install",
+      "expect": "required",
       "help": {
         "text": "packages.help.package-install",
         "topic": "packages-package-install"
@@ -13,8 +14,7 @@
       "human_only": true,
       "label": "packages.cmd.package-install",
       "object": "Package",
-      "params": [],
-      "expect": "required"
+      "params": []
     },
     {
       "access": "write",
@@ -77,6 +77,7 @@
   "contract": "packages",
   "contract_version": "0.1.0",
   "form_source_level": 2,
+  "generated": "by `fs-blueprint commands` from commands.toml: do not edit",
   "module": "packages",
   "requires": [
     {
