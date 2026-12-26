@@ -1,0 +1,94 @@
+//! The program of a package: only a safe file named like the package in a bin folder, from the package's own record.
+//!
+//! Pattern: Test Fixture. Written with AI help (Claude Sonnet 5.5).
+use std::fs;
+use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
+use std::path::PathBuf;
+
+use fs_module_packages_system::{OsRefusalKind, PackageName, PackageSystem as _};
+
+use crate::launchable::find;
+use crate::test_kit::{Bench, name};
+
+fn tasks() -> PackageName {
+    PackageName::new("fs-tasks").expect("a package name")
+}
+
+/// A bin folder with `fs-tasks` of the given mode, and the list of files `rpm -ql` would print.
+fn bin_with(mode: u32) -> (tempfile::TempDir, Vec<PathBuf>) {
+    let exe = std::env::current_exe().unwrap();
+    let dir = tempfile::tempdir_in(exe.parent().unwrap()).unwrap();
+    let file = dir.path().join("fs-tasks");
+    fs::write(&file, "#!/bin/sh\n").unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(mode)).unwrap();
+    let listed = vec![file, PathBuf::from("/usr/share/doc/x")];
+    (dir, listed)
+}
+
+fn me(dir: &tempfile::TempDir) -> u32 {
+    fs::metadata(dir.path()).unwrap().uid()
+}
+
+#[test]
+fn a_safe_file_named_like_the_package_is_its_launch() {
+    let (dir, listed) = bin_with(0o755);
+    let found = find(&tasks(), &listed, &[dir.path()], me(&dir));
+    assert_eq!(found.unwrap().path(), dir.path().join("fs-tasks"));
+}
+
+#[test]
+fn a_file_the_package_does_not_list_or_that_is_not_there_is_nothing() {
+    let (dir, _) = bin_with(0o755);
+    assert!(find(&tasks(), &[], &[dir.path()], me(&dir)).is_none());
+    let listed = vec![dir.path().join("fs-other")];
+    assert!(find(&tasks(), &listed, &[dir.path()], me(&dir)).is_none());
+}
+
+#[test]
+fn a_file_others_can_write_or_that_nobody_can_run_is_not_started() {
+    for mode in [0o775, 0o757, 0o666, 0o644] {
+        let (dir, listed) = bin_with(mode);
+        assert!(
+            find(&tasks(), &listed, &[dir.path()], me(&dir)).is_none(),
+            "{mode:o}"
+        );
+    }
+}
+
+#[test]
+fn a_file_of_another_owner_is_not_started() {
+    let (dir, listed) = bin_with(0o755);
+    assert!(find(&tasks(), &listed, &[dir.path()], me(&dir) + 1).is_none());
+}
+
+#[test]
+fn a_link_is_not_started_even_when_it_leads_to_a_safe_file() {
+    let (dir, _) = bin_with(0o755);
+    let link = dir.path().join("fs-tasks-link");
+    symlink(dir.path().join("fs-tasks"), &link).unwrap();
+    let linked = PackageName::new("fs-tasks-link").unwrap();
+    assert!(find(&linked, &[link], &[dir.path()], me(&dir)).is_none());
+}
+
+#[test]
+fn the_system_lists_the_files_of_a_package_from_its_own_record_and_fails_closed() {
+    let bench = Bench::new();
+    let rpm = bench.object.system();
+    bench.set(|s| s.listing = (0, "/usr/bin/tasks\n/usr/share/doc/tasks/README\n".into()));
+    let files = rpm.files(&name()).unwrap();
+    assert_eq!(files.paths().len(), 2);
+    // not a plain absolute path, an error of rpm: the record cannot be proved
+    for listing in [
+        (0, "(contains no files)\n"),
+        (0, "/usr/../etc/x\n"),
+        (1, ""),
+    ] {
+        bench.set(|s| s.listing = (listing.0, listing.1.into()));
+        assert_eq!(
+            rpm.files(&name()).unwrap_err().kind(),
+            OsRefusalKind::CannotProve
+        );
+    }
+    // nothing the system's own bin folder lists is started when `rpm -ql` fails
+    assert!(rpm.launchable(&name()).is_err());
+}
