@@ -1,0 +1,16 @@
+[package]
+name = "fs-module-packages-programs"
+description = "The programs push of the package host: after a package is installed (and checked), the programs of its VERIFIED declaration go to the workflow host in one call; before its files are removed, the flows are taken back. A port and the order; no kernel crate"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+# `PackageName`: the package the call names.
+fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system" }
+# `ProgramName`: the checked name of a program (published value crate of the core).
+fs-core-value = { version = "0.1.0", registry = "freesynergy" }

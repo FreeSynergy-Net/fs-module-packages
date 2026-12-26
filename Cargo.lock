@@ -1282,6 +1282,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-core-code"
+version = "0.1.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "8d6bf6409956a4890873ca18ae7dc9c20cf1de5d0b825ef370befcc4393335f7"
+
+[[package]]
+name = "fs-core-value"
+version = "0.1.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "f90924b3fa3f8cbbe2cc313813d5ed709c152e919a25ca22e36730cd17b6c8cb"
+dependencies = [
+ "fs-core-code",
+ "iri-string",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "fs-format-targz"
 version = "0.0.2"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -1595,6 +1612,14 @@ dependencies = [
  "tar",
  "tempfile",
  "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "fs-module-packages-programs"
+version = "0.1.0"
+dependencies = [
+ "fs-core-value",
+ "fs-module-packages-system",
 ]
 
 [[package]]
@@ -2578,9 +2603,9 @@ dependencies = [
 
 [[package]]
 name = "iri-string"
-version = "0.7.15"
+version = "0.7.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c7e416dac88ecbabfd77afe2078006bd868aef4b90ef85aedbcb52fa1c7ba13"
+checksum = "63dd64ed620602c31575791a8799dec37451f7787ac6c191be72d74719caa4b4"
 dependencies = [
  "memchr",
  "serde",
