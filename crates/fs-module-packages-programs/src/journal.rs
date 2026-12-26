@@ -2,7 +2,7 @@
 //!
 //! Pattern: Transactional Outbox (the drain side). The journal is drained at the start of the package service, at every hello of
 //! the workflow host, and before any new install call. Every entry is sent again (with the module's own seat stamp: the job whose
-//! call was its parent is gone) until it is `Accepted` or `Refused(Stale)` (a newer job owns the package); then it is deleted. An
+//! call was its parent is gone, and the table generation the store holds now) until it is `Accepted` or `Refused(Stale)` (a newer job owns the package); then it is deleted. An
 //! entry older than the stale bound is not sent and not deleted: it is returned as a notice for the person.
 use crate::ports::Ports;
 use crate::{Answer, CallContext, Change, Reason, StaleWithdraw, StoreFault};
@@ -43,6 +43,7 @@ impl<'a> Journal<'a> {
     pub(crate) fn drain_held(&self) -> Result<Drained, StoreFault> {
         let mut drained = Drained::default();
         let now = self.ports.clock.now();
+        let table = self.ports.store.table_generation()?;
         for entry in self.ports.store.journal()? {
             let age = now.duration_since(entry.journalled).unwrap_or_default();
             if age >= self.ports.bounds.stale_journal() {
@@ -56,6 +57,7 @@ impl<'a> Journal<'a> {
                 &CallContext::ModuleSeat,
                 &entry.owner,
                 entry.generation,
+                table,
             ) {
                 Answer::Accepted | Answer::Refused(Reason::Stale) => {
                     self.ports

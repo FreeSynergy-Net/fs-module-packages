@@ -95,10 +95,12 @@ impl<'a> Installer<'a> {
 
     /// The workflow host gave no answer within the time box: take the programs back with an uninstall of the same attempt.
     fn undo(&self, record: &JobRecord, context: &CallContext, written: bool) -> JobFailure {
-        let answer = self
-            .ports
-            .host
-            .uninstall(context, &record.owner, record.generation);
+        let answer = self.ports.host.uninstall(
+            context,
+            &record.owner,
+            record.generation,
+            record.table_generation,
+        );
         if matches!(answer, Answer::Accepted | Answer::Refused(Reason::Stale)) {
             return self.roll_back(record, written, Cause::Unreachable);
         }

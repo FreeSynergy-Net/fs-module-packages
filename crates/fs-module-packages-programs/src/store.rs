@@ -28,6 +28,8 @@ pub struct JobRecord {
     pub generation: Generation,
     /// The key of the job, sent with every retry.
     pub key: JobKey,
+    /// The table generation the job raised, sent with every word of the job.
+    pub table_generation: TableGeneration,
     /// When the job started.
     pub started: SystemTime,
 }

@@ -25,6 +25,7 @@ pub fn stale_sync_and_one_lock(subject: &dyn Subject, host: HostMutant) -> Vec<&
         .log
         .asked()
         .iter()
+        .filter(|asked| asked.word == Word::Sync)
         .filter_map(|asked| asked.table)
         .collect();
     if tables.len() != 2 || tables[0] >= tables[1] {
@@ -134,6 +135,40 @@ pub fn pages_in_order(subject: &dyn Subject, host: HostMutant) -> Vec<&'static s
         .map(|table| crate::pages(table, &world.bounds));
     if first.is_none() || first != second {
         broken.push("the same table gives the same pages");
+    }
+    broken
+}
+
+/// A sync not answered (still in flight), then a job installs a package, then the late sync arrives: it is refused, because the
+/// host has seen a higher table generation from the job's words, and the package stays active.
+#[must_use]
+pub fn late_sync_refused(subject: &dyn Subject, host: HostMutant) -> Vec<&'static str> {
+    let world = fresh(host);
+    world.host.plan(Word::Sync, &[Fate::Dropped]);
+    let _ = subject.reconcile(&world);
+    let late = world.log.asked().iter().find_map(|asked| asked.table);
+    let clock = world.offer("net.freesynergy.clock", &["clock"]);
+    let _ = subject.install(&world, &clock, parent(Actor::Person));
+    let mut broken = Vec::new();
+    let words = world.log.asked();
+    let carried = words
+        .iter()
+        .filter(|asked| asked.word != Word::Sync)
+        .all(|asked| asked.table > late);
+    if late.is_none() || !carried {
+        broken.push(
+            "every word of a later job carries a higher table generation than the sync before it",
+        );
+    }
+    let page = SyncPage {
+        table_generation: late.unwrap_or_default(),
+        page: 1,
+        pages: 1,
+        packages: Vec::new(),
+    };
+    let answer = world.host.sync(&CallContext::ModuleSeat, &page);
+    if answer != Answer::Refused(Reason::Stale) || world.active(&clock) != names(&["clock"]) {
+        broken.push("a late old sync is refused and the package installed after it stays active");
     }
     broken
 }

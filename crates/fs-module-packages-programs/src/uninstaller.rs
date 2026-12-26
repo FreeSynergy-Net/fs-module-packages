@@ -35,10 +35,10 @@ impl<'a> Uninstaller<'a> {
         let end_job = Change::DeleteJob(owner.clone());
         if installed.programs.is_some() {
             let context = CallContext::InsideJob { parent };
-            let generation = record.generation;
+            let (generation, table) = (record.generation, record.table_generation);
             let host = self.ports.host;
             let cause = match self.ports.ask(record.started, &|| {
-                host.uninstall(&context, owner, generation)
+                host.uninstall(&context, owner, generation, table)
             }) {
                 Answer::Accepted => None,
                 Answer::Refused(Reason::NotYourSeat) => Some(Cause::RemovalWaits),

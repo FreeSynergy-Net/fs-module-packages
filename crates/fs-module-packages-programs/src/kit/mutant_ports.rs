@@ -7,7 +7,7 @@ use super::host::FakeWorkflowHost;
 use super::system::FakeSystem;
 use crate::{
     Answer, Attempt, CallContext, Generation, JobKey, KeyMaker, Owner, ProgramsCall, Reason,
-    SyncPage, SystemFault, SystemInstall, WorkflowHost,
+    SyncPage, SystemFault, SystemInstall, TableGeneration, WorkflowHost,
 };
 
 /// What the broken host adapter does.
@@ -67,11 +67,17 @@ impl WorkflowHost for MutantHost<'_> {
         self.seat(self.inner.commit(context, owner, attempt))
     }
 
-    fn uninstall(&self, context: &CallContext, owner: &Owner, generation: Generation) -> Answer {
+    fn uninstall(
+        &self,
+        context: &CallContext,
+        owner: &Owner,
+        generation: Generation,
+        table: TableGeneration,
+    ) -> Answer {
         if self.switch == HostSwitch::NoUndo && matches!(context, CallContext::InsideJob { .. }) {
             return Answer::Unreachable;
         }
-        self.seat(self.inner.uninstall(context, owner, generation))
+        self.seat(self.inner.uninstall(context, owner, generation, table))
     }
 
     fn sync(&self, context: &CallContext, page: &SyncPage) -> Answer {

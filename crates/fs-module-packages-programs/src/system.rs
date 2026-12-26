@@ -10,8 +10,8 @@ pub struct SystemFault(pub String);
 
 /// The system side of an install.
 pub trait SystemInstall {
-    /// Install the files of `owner` and check its signature; the programs of its VERIFIED declaration, or `None` when it owns no
-    /// program.
+    /// Install the files of `owner` and check its signature. The programs returned come ONLY from the VERIFIED declaration of the
+    /// package, read after the signature check succeeded (never from a file of the package folder); `None` when it owns no program.
     ///
     /// # Errors
     /// The install or the check failed; nothing of the package stays.

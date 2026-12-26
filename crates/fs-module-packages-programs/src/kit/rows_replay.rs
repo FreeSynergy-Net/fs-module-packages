@@ -9,7 +9,7 @@ use super::subject::Subject;
 use super::world::{names, parent};
 use crate::{
     Actor, Answer, Attempt, CallContext, Change, Generation, JobKey, ProgramsCall, Reason,
-    Withdraw, Word, WorkflowHost,
+    TableGeneration, Withdraw, Word, WorkflowHost,
 };
 
 /// An old withdraw replayed after a newer install: the new programs stay; a delayed retry of an old install is `Refused(Stale)`.
@@ -39,6 +39,7 @@ pub fn old_attempts_lose(subject: &dyn Subject, host: HostMutant) -> Vec<&'stati
     let attempt = Attempt {
         generation: old,
         key: JobKey::from_bytes([0; 16]),
+        table_generation: TableGeneration::NONE,
     };
     let late = call.map(|call| world.host.stage(&CallContext::ModuleSeat, &call, attempt));
     if late != Ok(Answer::Refused(Reason::Stale)) || world.active(&clock) != names(&["clock"]) {

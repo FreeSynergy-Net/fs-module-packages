@@ -127,7 +127,13 @@ impl Subject for Mutant {
                 let context = crate::CallContext::InsideJob {
                     parent: parent.clone(),
                 };
-                let _ = crate::WorkflowHost::uninstall(&world.host, &context, owner, generation);
+                let _ = crate::WorkflowHost::uninstall(
+                    &world.host,
+                    &context,
+                    owner,
+                    generation,
+                    crate::TableGeneration::NONE,
+                );
                 Uninstaller::new(world.ports()).uninstall(owner, parent)
             }
             _ => self.with_ports(world, &|ports| {

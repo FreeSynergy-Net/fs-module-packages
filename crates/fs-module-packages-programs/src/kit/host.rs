@@ -15,7 +15,7 @@ use super::log::{Asked, Event, Log};
 use super::store::MemoryStore;
 use crate::{
     Answer, Attempt, CallContext, Generation, JobStore, Owner, ProgramsCall, Reason, SyncPage,
-    Word, WorkflowHost,
+    TableGeneration, Word, WorkflowHost,
 };
 
 /// What happens to one call.
@@ -133,7 +133,7 @@ impl FakeWorkflowHost {
             owner: owner.to_string(),
             generation: attempt.map(|attempt| attempt.generation),
             key: attempt.map(|attempt| attempt.key),
-            table: None,
+            table: attempt.map(|attempt| attempt.table_generation),
             page: None,
             names: Vec::new(),
             lock_held: self.store.lock().is_held(),
@@ -163,11 +163,18 @@ impl WorkflowHost for FakeWorkflowHost {
         )
     }
 
-    fn uninstall(&self, context: &CallContext, owner: &Owner, generation: Generation) -> Answer {
+    fn uninstall(
+        &self,
+        context: &CallContext,
+        owner: &Owner,
+        generation: Generation,
+        table: TableGeneration,
+    ) -> Answer {
         let key = owner.to_string();
         let mut asked = self.asked(Word::Uninstall, context, owner, None);
         asked.generation = Some(generation);
-        self.answer(asked, &|model| model.uninstall(&key, generation))
+        asked.table = Some(table);
+        self.answer(asked, &|model| model.uninstall(&key, generation, table))
     }
 
     fn sync(&self, context: &CallContext, table: &SyncPage) -> Answer {

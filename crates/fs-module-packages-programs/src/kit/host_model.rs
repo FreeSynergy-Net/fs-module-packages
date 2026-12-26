@@ -5,40 +5,18 @@
 //! generation. The host-side mutants are switches of the model, so a row can show that it depends on the rule.
 use std::collections::BTreeMap;
 
-use crate::{Answer, Attempt, Generation, JobKey, Reason, SyncEntry, SyncPage, TableGeneration};
-
-/// A host-side mutant.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum HostMutant {
-    /// The host as agreed.
-    #[default]
-    None,
-    /// MUTANT: the generation of a word is not compared with the one held.
-    NoGenerationCompare,
-    /// MUTANT: a sync only adds; a package not named stays.
-    SyncOnlyAdds,
-    /// MUTANT: the table generation of a sync is not compared.
-    NoTableCompare,
-}
-
-/// The lists of one owner.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Lists {
-    /// The highest generation applied (a tombstone after a removal).
-    pub held: Generation,
-    /// The staged list: generation, key, programs.
-    pub staged: Option<(Generation, JobKey, Vec<String>)>,
-    /// The active list: generation, programs.
-    pub active: Option<(Generation, Vec<String>)>,
-}
+pub use super::host_lists::{HostMutant, Lists};
+use crate::{Answer, Attempt, Generation, Reason, SyncEntry, SyncPage, TableGeneration};
 
 /// The state of the pretended workflow host.
 #[derive(Debug, Default)]
 pub struct Model {
     /// The lists per owner (its text).
     pub owners: BTreeMap<String, Lists>,
-    /// The highest table generation applied.
+    /// The highest table generation applied by a sync.
     pub table: TableGeneration,
+    /// The highest table generation seen from ANY word.
+    pub seen: TableGeneration,
     /// Every (owner, generation) that was ever active: a flow could have run for it.
     pub ever_active: Vec<(String, Generation)>,
     /// The staged pages of the sync of one table generation, by page.
@@ -74,8 +52,13 @@ impl Model {
         self.ever_active.push((owner.to_owned(), generation));
     }
 
+    fn see(&mut self, table: TableGeneration) {
+        self.seen = self.seen.max(table);
+    }
+
     /// `workflow.install`: stage.
     pub fn stage(&mut self, owner: &str, attempt: Attempt, programs: Vec<String>) -> Answer {
+        self.see(attempt.table_generation);
         if self.stale(owner, attempt.generation) {
             return Answer::Refused(Reason::Stale);
         }
@@ -90,6 +73,7 @@ impl Model {
 
     /// `workflow.commit`: the staged attempt becomes active.
     pub fn commit(&mut self, owner: &str, attempt: Attempt) -> Answer {
+        self.see(attempt.table_generation);
         if self.stale(owner, attempt.generation) {
             return Answer::Refused(Reason::Stale);
         }
@@ -116,7 +100,13 @@ impl Model {
     }
 
     /// `workflow.uninstall`: both lists go, the generation stays as a tombstone.
-    pub fn uninstall(&mut self, owner: &str, generation: Generation) -> Answer {
+    pub fn uninstall(
+        &mut self,
+        owner: &str,
+        generation: Generation,
+        table: TableGeneration,
+    ) -> Answer {
+        self.see(table);
         if self.stale(owner, generation) {
             return Answer::Refused(Reason::Stale);
         }
@@ -129,9 +119,15 @@ impl Model {
 
     /// `workflow.sync`: one page; the pages of one table generation are staged, the last one applies them all at once.
     pub fn sync(&mut self, page: &SyncPage) -> Answer {
-        if self.mutant != HostMutant::NoTableCompare && page.table_generation < self.table {
+        let floor = match self.mutant {
+            HostMutant::NoTableCompare => TableGeneration::NONE,
+            HostMutant::CompareOnlyApplied => self.table,
+            _ => self.table.max(self.seen),
+        };
+        if page.table_generation < floor {
             return Answer::Refused(Reason::Stale);
         }
+        self.see(page.table_generation);
         let staged = match &mut self.pages {
             Some((table, staged)) if *table == page.table_generation => staged,
             _ => {

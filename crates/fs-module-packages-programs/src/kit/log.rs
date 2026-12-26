@@ -31,7 +31,7 @@ pub struct Asked {
     pub generation: Option<Generation>,
     /// The key of the word (none for a sync).
     pub key: Option<JobKey>,
-    /// The table generation of a sync.
+    /// The table generation the word carried.
     pub table: Option<TableGeneration>,
     /// The page of a sync, and how many pages it has.
     pub page: Option<(u32, u32)>,

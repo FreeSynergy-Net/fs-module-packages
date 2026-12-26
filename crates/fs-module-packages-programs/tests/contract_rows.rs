@@ -132,3 +132,9 @@ fn the_sync_goes_in_pages_in_order_and_stops_at_a_failed_page() {
     red(kit::pages_in_order, Mutant::PagesAfterFailure);
     red(kit::pages_in_order, Mutant::NoPackageBound);
 }
+
+#[test]
+fn a_late_old_sync_cannot_remove_a_newer_install() {
+    holds(kit::late_sync_refused);
+    red_on_host(kit::late_sync_refused, HostMutant::CompareOnlyApplied);
+}

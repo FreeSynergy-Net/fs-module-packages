@@ -97,10 +97,12 @@ pub fn drain_current(world: &World) -> Result<Drained, StoreFault> {
     let mut drained = Drained::default();
     for entry in ports.store.journal()? {
         let now = ports.store.generation(&entry.owner)?;
-        if ports
-            .host
-            .uninstall(&CallContext::ModuleSeat, &entry.owner, now)
-            == Answer::Accepted
+        if ports.host.uninstall(
+            &CallContext::ModuleSeat,
+            &entry.owner,
+            now,
+            ports.store.table_generation()?,
+        ) == Answer::Accepted
         {
             ports
                 .store
@@ -126,7 +128,11 @@ pub fn uninstall_files_first(
     ports.store.write(&changes)?;
     let _ = ports.system.remove(owner);
     let context = CallContext::InsideJob { parent };
-    if ports.host.uninstall(&context, owner, record.generation) != Answer::Accepted {
+    if ports
+        .host
+        .uninstall(&context, owner, record.generation, record.table_generation)
+        != Answer::Accepted
+    {
         return Err(failed());
     }
     ports.store.write(&[

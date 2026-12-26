@@ -9,6 +9,7 @@
 
 mod clock;
 mod host;
+mod host_lists;
 mod host_model;
 mod keys;
 mod log;
@@ -42,7 +43,7 @@ pub use rows_removal::{
 pub use rows_replay::{
     install_drains_first, install_supersedes, old_attempts_lose, sync_removes_the_rest,
 };
-pub use rows_sync::{pages_in_order, stale_sync_and_one_lock};
+pub use rows_sync::{late_sync_refused, pages_in_order, stale_sync_and_one_lock};
 pub use store::{Held, MemoryStore};
 pub use subject::{Real, Subject};
 pub use system::{FakeSystem, FolderSystem};

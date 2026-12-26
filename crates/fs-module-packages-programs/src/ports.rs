@@ -49,6 +49,7 @@ impl Ports<'_> {
             kind,
             generation,
             key: JobKey::from_bytes(self.keys.fresh()),
+            table_generation: table,
             started: self.clock.now(),
         };
         let changes = vec![
@@ -87,5 +88,6 @@ pub(crate) const fn attempt_of(record: &JobRecord) -> Attempt {
     Attempt {
         generation: record.generation,
         key: record.key,
+        table_generation: record.table_generation,
     }
 }
