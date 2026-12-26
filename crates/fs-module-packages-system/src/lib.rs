@@ -20,6 +20,7 @@
 
 mod anchor;
 mod elevated_argument;
+mod install_plan;
 #[cfg(feature = "kit")]
 pub mod kit;
 mod names;
@@ -43,6 +44,7 @@ pub mod windows_name;
 
 pub use anchor::Anchor;
 pub use elevated_argument::{Argument, PrivatePath};
+pub use install_plan::{DetachedSignature, InstallPlan, SIGNATURE_MAX};
 pub use names::PackageSystemName;
 pub use os_refusal::{OsRefusal, OsRefusalKind};
 pub use package_files::{InstallScope, MAX_FILES, PackageFiles};
