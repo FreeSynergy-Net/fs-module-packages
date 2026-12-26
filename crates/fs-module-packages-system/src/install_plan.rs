@@ -65,7 +65,7 @@ impl InstallPlan {
     /// signed by `signature` of the kind `signature_kind`.
     ///
     /// # Errors
-    /// `Forbidden`: the package system is not `rpm` or `deb`, or the signature kind is "none" (an unsigned package has no plan: "no signature" is not a kind of signature).
+    /// `Forbidden`: the package system is not `rpm` (`deb` is refused until a root-side signature check exists: `dpkg -i` verifies nothing), or the signature kind is "none" (an unsigned package has no plan: "no signature" is not a kind of signature).
     pub fn new(
         package: PackageName,
         version: Version,
@@ -75,11 +75,12 @@ impl InstallPlan {
         signature: DetachedSignature,
         signature_kind: SignatureKind,
     ) -> Result<Self, OsRefusal> {
-        // only rpm (and deb on a Debian host) take the root path, with the system's own signature check on: own-files and every other
-        // system are refused here, before any helper is started
-        if !matches!(system.as_str(), "rpm" | "deb") {
+        // only rpm takes the root path: rpm itself verifies the file it opens at root (signature and digests), which is the guard
+        // against a swap after the helper's own early check. deb, own-files and every other system are refused here, before any
+        // helper is started (`dpkg -i` verifies no signature at root)
+        if system.as_str() != "rpm" {
             return Err(OsRefusal::forbidden(
-                "only rpm and deb take the root path of the install helper",
+                "only rpm takes the root path of the install helper",
             ));
         }
         if signature_kind.is_none() {

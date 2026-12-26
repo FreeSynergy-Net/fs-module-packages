@@ -51,19 +51,17 @@ fn a_signature_shows_only_its_length() {
 }
 
 #[test]
-fn a_signed_rpm_or_deb_package_has_a_plan_with_exactly_its_values() {
-    for system in ["rpm", "deb"] {
-        let bench = bench_folder("plan-ok-");
-        let plan = plan(&bench, system, SignatureKind::OPENPGP_DETACHED).expect("a plan");
-        assert_eq!(
-            plan.digest(),
-            &Digest::parse(&"b".repeat(64)).expect("digest")
-        );
-        assert_eq!(plan.signature().as_bytes(), &[1, 2, 3]);
-        assert_eq!(plan.signature_kind().as_str(), "openpgp-detached");
-        assert_eq!(plan.package().as_str(), "clock");
-        assert_eq!(plan.system().as_str(), system);
-    }
+fn a_signed_rpm_package_has_a_plan_with_exactly_its_values() {
+    let bench = bench_folder("plan-ok-");
+    let plan = plan(&bench, "rpm", SignatureKind::OPENPGP_DETACHED).expect("a plan");
+    assert_eq!(
+        plan.digest(),
+        &Digest::parse(&"b".repeat(64)).expect("digest")
+    );
+    assert_eq!(plan.signature().as_bytes(), &[1, 2, 3]);
+    assert_eq!(plan.signature_kind().as_str(), "openpgp-detached");
+    assert_eq!(plan.package().as_str(), "clock");
+    assert_eq!(plan.system().as_str(), "rpm");
 }
 
 #[test]
@@ -73,8 +71,8 @@ fn an_unsigned_package_has_no_plan() {
 }
 
 #[test]
-fn only_rpm_and_deb_take_the_root_path() {
-    for system in ["own-files", "msi", "apk", "tar-gz"] {
+fn only_rpm_takes_the_root_path() {
+    for system in ["deb", "own-files", "msi", "apk", "tar-gz"] {
         let bench = bench_folder("plan-system-");
         assert!(
             plan(&bench, system, SignatureKind::OPENPGP_DETACHED).is_err(),
