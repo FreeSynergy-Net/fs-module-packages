@@ -1,0 +1,20 @@
+# The words of the package host that the core module host serves (sample of the module folder; the format of commands.toml).
+# A capability is `<module>.<word>`: the module is `package`, the word `install`. The word writes: it places the files of an offer.
+module = "package"
+contract = "package"
+contract_version = "0.1.0"
+scope = "own-contract"
+
+[[commands]]
+capability = "package.install"
+object = "Package"
+activity = "Create"
+access = "write"
+call = "FormSource.invoke"
+human_only = true
+expect = "required"
+
+[[commands.params]]
+path = "offer"
+type = "text"
+required = true

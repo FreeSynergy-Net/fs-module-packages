@@ -1803,6 +1803,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-package-core-service"
+version = "0.1.0"
+dependencies = [
+ "capnp",
+ "ed25519-dalek",
+ "flate2",
+ "fs-core-command",
+ "fs-core-connector",
+ "fs-core-contract",
+ "fs-core-door-client",
+ "fs-core-door-service",
+ "fs-core-os",
+ "fs-core-time",
+ "fs-core-value",
+ "fs-kernel-registry",
+ "fs-kernel-signing 0.8.7",
+ "fs-kernel-signing 0.9.1",
+ "fs-module-packages-own-files",
+ "fs-module-packages-system",
+ "fs-package",
+ "tar",
+ "tempfile",
+]
+
+[[package]]
 name = "fs-package-service"
 version = "0.6.2"
 dependencies = [

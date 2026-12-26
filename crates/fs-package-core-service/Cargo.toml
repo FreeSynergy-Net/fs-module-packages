@@ -1,0 +1,43 @@
+[package]
+name = "fs-package-core-service"
+description = "The package host as a module of the module host: serves the word package.install on the module socket, judges the offer with the gates of fs-package and installs an own-files package"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-module-packages"
+publish = false
+
+[lib]
+name = "fs_package_core_service"
+
+[[bin]]
+name = "fs-package-core-service"
+path = "src/main.rs"
+
+# New parts depend on no fs-kernel-* crate except the signing check the gates and the stage still speak (two versions, see lib.rs).
+[dependencies]
+fs-package = { version = "0.6.2", path = "../fs-package" }
+fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system" }
+fs-module-packages-own-files = { version = "0.1.0", path = "../fs-module-packages-own-files" }
+# The signing check of the gates (`fs-package` speaks this version) and of the stage of the install (`own-files` speaks the other).
+fs-kernel-signing-gates = { package = "fs-kernel-signing", version = "0.8.7", registry = "freesynergy", features = ["measure"] }
+fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"] }
+fs-kernel-registry = { version = "0.8.6", registry = "freesynergy" }
+fs-core-command = { version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
+fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# The public key of the door (`DoorClient::new` takes it) and the hello message of the module contract.
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
+capnp = "0.27"
+
+[dev-dependencies]
+fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
+fs-core-time = { version = "0.1.0", registry = "freesynergy" }
+tempfile = "3"
+tar = "0.4"
+flate2 = "1"
