@@ -117,6 +117,18 @@ pub fn exchange(
     stamped: bool,
     bodies: &[Vec<u8>],
 ) -> Seen {
+    exchange_with(installer, records, None, epoch, stamped, bodies)
+}
+
+/// The same, with the report path of the helper when `helper` is given.
+pub fn exchange_with(
+    installer: Installer,
+    records: Box<dyn RecordPort>,
+    helper: Option<fs_package_core_service::helper::HelperFinish>,
+    epoch: Epoch,
+    stamped: bool,
+    bodies: &[Vec<u8>],
+) -> Seen {
     let dir = tempfile::Builder::new()
         .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
         .unwrap();
@@ -140,7 +152,11 @@ pub fn exchange(
     if epoch == Epoch::Heard {
         door.hear_epoch(&minter.announce_epoch().unwrap()).unwrap();
     }
-    let handler = Arc::new(ServiceHandler::new(installer, records));
+    let handler = ServiceHandler::new(installer, records);
+    let handler = Arc::new(match helper {
+        Some(helper) => handler.with_helper(helper),
+        None => handler,
+    });
     let shared = Arc::clone(&handler);
     let (mine, theirs) = UnixStream::pair().unwrap();
     let accepted: Accepted = accept(&local_link(mine.try_clone().unwrap())).unwrap();

@@ -2,7 +2,12 @@
 
 Open items for this repo. Done = tick the line in the same commit that does the work.
 
-- [ ] 27.12. installer plan: the installed record of an install by plan is written when the install helper reports (the helper report path does not exist yet); until then an install by plan writes NO record and its job ends `planned`, never `done`
+- [x] 27.12. installer plan: the installed record of an install by plan is written when the install helper reports: built as the report path (`helper.rs`: the helper's exit 0 AND the package system naming exactly the planned version; every other end is a typed refusal with no record). Without a helper (`ServiceHandler::with_helper` not called) an install by plan writes NO record and its job ends `planned`, never `done`
+- [ ] 27.12. helper report path, composition: the service binary does not wire the real parts yet (`SystemElevation` and `SpawnRunner` exist; the real `PresenceCheck` over the package system of the OS part (`PackageSystem::state`, read-only, as the person) is not written; the dev start still has no helper, so its plan jobs stay `planned`)
+- [ ] 27.12. helper report path: the installed record of a helper install is written with the kind `own-files` of the sheet (`HostRecords`); a record kind for an rpm install is not decided
+- [ ] 27.12. helper report path: the helper's root audit log (the reason behind its exit 1) is not read here and is out of scope; the real run against a real helper binary (pkexec prompt, polkit rule) is a later proof, today only the argv, the runner and the proof of presence are rows
+- [ ] 27.12. helper report path: the version of the plan is compared with the version the system names by exact text; a system that adds an epoch or a release (`1.2.3-1.fc45`) is `presence-other-version` until the real presence check maps its answer to the plan's version
+- [ ] 27.12. helper report path: a job that ends `planned` (no helper) does not block a second start of the same offer; the collision rule is card c2 and is not built here
 - [ ] 27.12. installer plan: `PlanPlace` checks the folder once and then writes by path; hold the folder fd and create the file relative to it (openat style) so the check and the write cannot be split
 - [ ] 27.12. installer plan: check for a same-digest or same-plan file collision BEFORE asking the person to sign, not after the signature
 - [ ] 27.12. installer plan: the `.rpm` extension of the staged name is fixed in the installer; derive it from the package system of the machine

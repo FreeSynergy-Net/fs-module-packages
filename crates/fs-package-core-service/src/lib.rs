@@ -53,6 +53,9 @@ pub mod dev_feed;
 #[cfg(feature = "dev-fakes")]
 pub mod door;
 pub mod handler;
+pub mod helper;
+#[cfg(feature = "dev-fakes")]
+pub mod helper_fakes;
 pub mod host_records;
 pub mod installer;
 pub mod jobs;
