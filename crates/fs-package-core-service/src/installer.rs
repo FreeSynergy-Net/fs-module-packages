@@ -135,9 +135,11 @@ impl Installer {
         let (package, version) = (admitted.package().as_str(), admitted.version().as_str());
         let plan = if let Some(plans) = &self.plans {
             let staged_name = format!("{}.rpm", digest.as_str());
+            let source = self.source.repository();
             Some(plans.write(&PlanRequest {
                 package,
                 version,
+                source: &source,
                 digest_hex: digest.as_str(),
                 staged_name: &staged_name,
                 staged: staged.bytes(),

@@ -13,7 +13,7 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use fs_core_os::PlanId;
+use fs_core_os::{PlanId, RepoId};
 use fs_package::view::Target as MachineTarget;
 use fs_package::{Gates, Kinds, Machine};
 use fs_package_core_service::installer::Installer;
@@ -39,9 +39,11 @@ fn installer(source: Fixed, tree: &Path) -> Installer {
     )
 }
 
+static SOURCE: std::sync::LazyLock<RepoId> =
+    std::sync::LazyLock::new(|| RepoId::parse("fedora").unwrap());
 const DIGEST: &str = "abababababababababababababababababababababababababababababababab";
 const STAGED: &str = "tasks-1.2.3.rpm";
-const TEXT: &str = "format = \"fs-install-plan/1\"\npackage = \"tasks\"\nversion = \"1.2.3\"\nsystem = \"rpm\"\ndigest = \"abababababababababababababababababababababababababababababababab\"\nstaged = \"tasks-1.2.3.rpm\"\n";
+const TEXT: &str = "format = \"fs-install-plan/1\"\npackage = \"tasks\"\nversion = \"1.2.3\"\nsystem = \"rpm\"\nsource = \"fedora\"\ndigest = \"abababababababababababababababababababababababababababababababab\"\nstaged = \"tasks-1.2.3.rpm\"\n";
 
 fn runtime() -> tempfile::TempDir {
     let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
@@ -53,6 +55,7 @@ fn request<'a>(staged_name: &'a str, package: &'a str) -> PlanRequest<'a> {
     PlanRequest {
         package,
         version: "1.2.3",
+        source: &SOURCE,
         digest_hex: DIGEST,
         staged_name,
         staged: b"rpm bytes",
@@ -247,10 +250,9 @@ fn an_install_by_plan_names_the_plan_and_places_nothing() {
     let folder = plans(dir.path());
     let plan = std::fs::read(folder.join(format!("{}.toml", id.to_hex()))).unwrap();
     assert_eq!(id, PlanId::of_plan(&plan));
-    assert!(
-        String::from_utf8(plan)
-            .unwrap()
-            .contains(&format!("digest = \"{}\"", installed.digest))
-    );
+    let plan = String::from_utf8(plan).unwrap();
+    assert!(plan.contains(&format!("digest = \"{}\"", installed.digest)));
+    // the repository the offer source names reaches the bytes the person signs
+    assert!(plan.contains(&format!("source = \"{}\"\n", source::REPOSITORY)));
     assert!(!tree.path().join("current/clock").exists());
 }

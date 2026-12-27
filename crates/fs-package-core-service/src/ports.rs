@@ -1,5 +1,6 @@
 //! Pattern: Port – what the installer needs from outside, nothing more: where an offer and its bytes come from, and where a package goes.
 
+use fs_core_os::RepoId;
 use fs_kernel_signing::Staged;
 use fs_package::OfferView;
 use fs_package::view::{Name, Release};
@@ -7,6 +8,9 @@ use fs_package::view::{Name, Release};
 /// Where offers and the bytes behind them come from. The real source is the catalog module (a stamped read module to module); today
 /// only the dev feed (`DevFeed`) exists, a FAKE.
 pub trait OfferSource: Send + Sync {
+    /// The repository the offers of this source come from; it reaches the install plan the door signs.
+    fn repository(&self) -> RepoId;
+
     /// The offer of this name, as the gates read it; `None` when the source knows no such offer.
     fn offer(&self, name: &str) -> Option<OfferView>;
 

@@ -8,6 +8,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use fs_core_os::RepoId;
 use fs_kernel_signing_gates::{Digest, SignatureKind};
 use fs_package::OfferView;
 use fs_package::view::{
@@ -19,6 +20,9 @@ use crate::signatures::KIND;
 
 /// The target of the files the feed offers.
 pub const TARGET: &str = "linux-gnu+x86_64+tar-gz";
+
+/// The repository id the dev feed names as the source of its offers.
+pub const REPOSITORY: &str = "dev-feed";
 
 /// The dev feed below one folder.
 pub struct DevFeed {
@@ -63,6 +67,10 @@ impl DevFeed {
 }
 
 impl OfferSource for DevFeed {
+    fn repository(&self) -> RepoId {
+        RepoId::parse(REPOSITORY).expect("a fixed, valid repository id")
+    }
+
     fn offer(&self, name: &str) -> Option<OfferView> {
         let (version, path) = self.file_of(name)?;
         Self::build(name, &version, &fs::read(path).ok()?)

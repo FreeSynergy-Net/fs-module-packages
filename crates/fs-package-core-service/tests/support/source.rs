@@ -2,6 +2,7 @@
 //!
 //! Pattern: Test Double (fake) – the offer source of the rows; no catalog, no feed folder.
 
+use fs_core_os::RepoId;
 use fs_kernel_signing_gates::{Digest, SignatureKind};
 use fs_package::OfferView;
 use fs_package::view::{
@@ -15,7 +16,14 @@ pub struct Fixed {
     pub bytes: Vec<u8>,
 }
 
+/// The repository id the rows' offer source names.
+pub const REPOSITORY: &str = "fixed-feed";
+
 impl OfferSource for Fixed {
+    fn repository(&self) -> RepoId {
+        RepoId::parse(REPOSITORY).unwrap()
+    }
+
     fn offer(&self, name: &str) -> Option<OfferView> {
         (self.offer.name.as_str() == name).then(|| self.offer.clone())
     }

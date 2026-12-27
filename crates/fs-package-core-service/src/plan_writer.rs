@@ -2,9 +2,9 @@
 //! back), the signature of the person, then the files, the plan last. Nothing is written until the signature exists. The id is the one
 //! `PlanBytes::id` names; this file never computes or re-renders it.
 
-use fs_core_os::{PackageSystemName, PlanId};
+use fs_core_install_plan::{PlanDraft, StagedDigest, StagedName};
+use fs_core_os::{PackageSystemName, PlanId, RepoId};
 use fs_core_value::{CheckedName as _, PackageName, Version};
-use fs_module_packages_plan::{PlanDraft, StagedDigest, StagedName};
 
 use crate::installer::Refused;
 use crate::plan_files::{PlanFiles, PlanSet};
@@ -20,6 +20,8 @@ pub struct PlanRequest<'a> {
     pub package: &'a str,
     /// The version.
     pub version: &'a str,
+    /// The repository the verified offer came from, as the offer source names it (typed, never copied from offer text).
+    pub source: &'a RepoId,
     /// The SHA-256 of the staged file as the door verified it, as 64 lowercase hex digits.
     pub digest_hex: &'a str,
     /// The name of the staged file in the private place (derived from the digest, never from offer text).
@@ -53,6 +55,7 @@ impl PlanWriter {
             PackageName::parse(request.package).map_err(|_| refused())?,
             Version::parse(request.version).map_err(|_| refused())?,
             PackageSystemName::parse(SYSTEM).map_err(|_| refused())?,
+            request.source.clone(),
             StagedDigest::from_hex(request.digest_hex).ok_or_else(refused)?,
             StagedName::parse(request.staged_name).ok_or_else(refused)?,
         );
