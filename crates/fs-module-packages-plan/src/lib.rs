@@ -23,10 +23,12 @@
 //! those bytes, and the helper compares the digest of the file it opens with it before the package tool (which checks the package
 //! signature itself, as root) is started. Every refusal is ONE equal answer outward ([`PlanRefused`]); the reason goes to the audit only.
 
+mod draft;
 mod plan;
 mod refusal;
 mod values;
 
+pub use draft::{PLAN_MAX, PlanBytes, PlanDraft};
 pub use plan::InstallPlan;
 pub use refusal::{PlanRefusalReason, PlanRefused};
 pub use values::{StagedDigest, StagedName};
