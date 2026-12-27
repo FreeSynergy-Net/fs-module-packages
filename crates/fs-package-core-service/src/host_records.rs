@@ -42,7 +42,7 @@ impl HostRecords {
                 .host
                 .list(KIND, call, after.as_ref(), PAGE)
                 .await
-                .map_err(refused)?;
+                .map_err(|no| refused(&no))?;
             if let Some(row) = page.records.iter().find(|row| row.name == package) {
                 let generation = row
                     .values
@@ -79,7 +79,7 @@ impl RecordPort for HostRecords {
                     .await
                     .map(drop),
             }
-            .map_err(refused)
+            .map_err(|no| refused(&no))
         })
     }
 }
@@ -99,7 +99,7 @@ fn fields(facts: &InstalledFacts<'_>, generation: u64) -> Vec<(String, String)> 
     .collect()
 }
 
-fn refused(no: fs_core_object_host::Refusal) -> RecordRefused {
+fn refused(no: &fs_core_object_host::Refusal) -> RecordRefused {
     RecordRefused {
         code: no.code().to_owned(),
     }

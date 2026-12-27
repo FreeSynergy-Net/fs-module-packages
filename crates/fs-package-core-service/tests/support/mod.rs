@@ -164,10 +164,10 @@ pub fn exchange(
     let shared = Arc::clone(&handler);
     let (mine, theirs) = UnixStream::pair().unwrap();
     let accepted: Accepted = accept(&mine, &Same).unwrap();
-    let served = Arc::clone(&door);
+    let hearing = Arc::clone(&door);
     let server = std::thread::spawn(move || {
         let mut stream = mine;
-        let _ = serve_host(&mut stream, &accepted, &served, shared.as_ref(), &Quiet);
+        let _ = serve_host(&mut stream, &accepted, &hearing, shared.as_ref(), &Quiet);
     });
     let mut client = Client::connect(theirs).unwrap();
     let stamp: Option<Signed> = stamped.then(|| {

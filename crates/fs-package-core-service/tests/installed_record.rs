@@ -149,7 +149,7 @@ fn a_refused_install_writes_nothing() {
     // and the real keeper holds nothing either
     let (host, keeper) = host();
     let (seen, _tree) = run(Box::new(keeper), &[word(&[("offer", "other")])]);
-    assert!(listed(&host, seen.again.as_ref().unwrap()).is_empty());
+    assert_eq!(listed(&host, seen.again.as_ref().unwrap()).len(), 0);
 }
 
 #[test]
