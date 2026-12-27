@@ -36,6 +36,8 @@ fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
 fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
 fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# The writer side of the install plan (the one canonical text and the id of its bytes).
+fs-module-packages-plan = { version = "0.1.0", registry = "freesynergy" }
 # The public key of the door (`DoorClient::new` takes it) and the hello message of the module contract.
 ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
 capnp = "0.27"
@@ -65,4 +67,8 @@ required-features = ["dev-fakes"]
 
 [[test]]
 name = "handover"
+required-features = ["dev-fakes"]
+
+[[test]]
+name = "plan_writer"
 required-features = ["dev-fakes"]

@@ -69,7 +69,11 @@ impl ServiceHandler {
                     return refused(RECORD_NOT_WRITTEN, Some(&no.code));
                 }
                 self.jobs.end(job, State::Done);
-                installed(&done.package, &done.version)
+                installed(
+                    &done.package,
+                    &done.version,
+                    done.plan.map(|id| id.to_hex()).as_deref(),
+                )
             }
             Err(no) => {
                 self.jobs.end(job, State::Refused(no.code));

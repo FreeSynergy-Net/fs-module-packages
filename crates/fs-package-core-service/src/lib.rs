@@ -59,6 +59,13 @@ pub mod jobs;
 #[cfg(unix)]
 mod listen;
 pub mod own_files;
+pub mod plan_files;
+#[cfg(unix)]
+pub mod plan_place;
+pub mod plan_signer;
+#[cfg(feature = "dev-fakes")]
+pub mod plan_signer_fake;
+pub mod plan_writer;
 pub mod ports;
 pub mod record;
 #[cfg(feature = "dev-fakes")]

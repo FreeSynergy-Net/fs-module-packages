@@ -4,10 +4,12 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use fs_core_os::PlanId;
 use fs_kernel_signing::CheckedName as _;
 use fs_kernel_signing::{Digest, Purpose, Staged, Verifier, VerifyRequest};
 use fs_package::{Gates, Machine};
 
+use crate::plan_writer::{PlanRequest, PlanWriter};
 use crate::ports::{InstallTarget, OfferSource, PlaceRefused};
 
 /// What an install did.
@@ -19,6 +21,8 @@ pub struct Installed {
     pub version: String,
     /// The digest of the placed bytes, as the offer names it.
     pub digest: String,
+    /// The id of the install plan, when the install went by a plan (the helper installs); `None` when the target placed the package.
+    pub plan: Option<PlanId>,
 }
 
 /// Why an install did not happen: a code word for the answer and a detail for people.
@@ -31,11 +35,11 @@ pub struct Refused {
 }
 
 impl Refused {
-    fn new(code: &'static str) -> Self {
+    pub(crate) fn new(code: &'static str) -> Self {
         Self { code, detail: None }
     }
 
-    fn with(code: &'static str, detail: String) -> Self {
+    pub(crate) fn with(code: &'static str, detail: String) -> Self {
         Self {
             code,
             detail: Some(detail),
@@ -59,6 +63,7 @@ pub struct Installer {
     source: Box<dyn OfferSource>,
     signature: Arc<dyn Verifier>,
     target: Box<dyn InstallTarget>,
+    plans: Option<PlanWriter>,
 }
 
 impl Installer {
@@ -77,14 +82,23 @@ impl Installer {
             source,
             signature,
             target,
+            plans: None,
         }
+    }
+
+    /// The install goes by a plan: after the verify the plan is written (and signed by the person) INSTEAD of the target placing the
+    /// package; the helper installs from it.
+    #[must_use]
+    pub fn with_plans(mut self, plans: PlanWriter) -> Self {
+        self.plans = Some(plans);
+        self
     }
 
     /// Installs the offer `name`.
     ///
     /// # Errors
     /// [`Refused`]: `not-offered`, `gates-refused` (detail: the first gate and reason), `no-bytes`, `wrong-bytes` (not the hash the
-    /// offer names), `not-signed`, `place-refused`.
+    /// offer names), `not-signed`, `place-refused`, and with plans `plan-refused`, `plan-declined`, `plan-pending`, `plan-not-written`.
     pub fn install(&self, name: &str) -> Result<Installed, Refused> {
         let offer = self
             .source
@@ -119,11 +133,24 @@ impl Installer {
             .map_err(|_| Refused::new("not-signed"))?;
         let staged = Staged::new(proof, bytes).map_err(|_| Refused::new("wrong-bytes"))?;
         let (package, version) = (admitted.package().as_str(), admitted.version().as_str());
-        self.target.place(package, version, &staged)?;
+        let plan = if let Some(plans) = &self.plans {
+            let staged_name = format!("{}.rpm", digest.as_str());
+            Some(plans.write(&PlanRequest {
+                package,
+                version,
+                digest_hex: digest.as_str(),
+                staged_name: &staged_name,
+                staged: staged.bytes(),
+            })?)
+        } else {
+            self.target.place(package, version, &staged)?;
+            None
+        };
         Ok(Installed {
             package: package.to_owned(),
             version: version.to_owned(),
             digest: digest.as_str().to_owned(),
+            plan,
         })
     }
 }

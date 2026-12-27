@@ -10,10 +10,15 @@ use fs_core_value::BasicType;
 /// Who the service says it is in its hello.
 pub const PROVIDER: &str = "fs-package-core-service";
 
-/// The plain answer: the package was installed, as `<package> <version>`.
+/// The plain answer: the package was installed, as `installed <package> <version>`; when the install went by a plan, the plan was
+/// written, as `planned <package> <version> plan <id>`.
 #[must_use]
-pub fn installed(package: &str, version: &str) -> Answer {
-    AnswerValue::new(BasicType::Text, &format!("installed {package} {version}"))
+pub fn installed(package: &str, version: &str, plan: Option<&str>) -> Answer {
+    let text = plan.map_or_else(
+        || format!("installed {package} {version}"),
+        |id| format!("planned {package} {version} plan {id}"),
+    );
+    AnswerValue::new(BasicType::Text, &text)
         .map_or(unmade(), |value| body(&CommandAnswer::Output(value)))
 }
 
