@@ -10,8 +10,8 @@ use std::ffi::OsString;
 use std::time::Duration;
 
 use fs_core_door_signing::{KeyPlanVerifier, TrustedKeys};
-use fs_core_install_plan::{PlanDraft, RepoId, StagedDigest, StagedName};
-use fs_core_os::{Order, OsRefusal, PackageSystemName, PlanId};
+use fs_core_install_plan::{PlanDraft, StagedDigest, StagedName};
+use fs_core_os::{Order, OsRefusal, PackageSystemName, PlanId, RepoId};
 use fs_core_time::Utc;
 use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_module_packages_helper::{
