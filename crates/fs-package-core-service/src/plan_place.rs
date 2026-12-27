@@ -26,7 +26,7 @@ impl PlanPlace {
     /// [`NotWritten`]: `folder-untrusted`, `folder-not-made`, `folder-not-private`.
     pub fn below(runtime_dir: &Path) -> Result<Self, NotWritten> {
         let no = |code| NotWritten { code };
-        trusted_folder(runtime_dir).map_err(|()| no("folder-untrusted"))?;
+        trusted_folder(runtime_dir).map_err(|_| no("folder-untrusted"))?;
         let folder: PathBuf = BELOW
             .iter()
             .fold(runtime_dir.to_path_buf(), |p, n| p.join(n));
@@ -35,7 +35,7 @@ impl PlanPlace {
             .mode(0o700)
             .create(&folder)
             .map_err(|_| no("folder-not-made"))?;
-        trusted_folder(&folder).map_err(|()| no("folder-untrusted"))?;
+        trusted_folder(&folder).map_err(|_| no("folder-untrusted"))?;
         let meta = std::fs::metadata(&folder).map_err(|_| no("folder-not-made"))?;
         if meta.mode() & 0o777 != 0o700 || meta.uid() != rustix::process::geteuid().as_raw() {
             return Err(no("folder-not-private"));

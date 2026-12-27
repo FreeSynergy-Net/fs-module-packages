@@ -48,8 +48,8 @@ pub const fn judge(
 /// part of the node of this build).
 ///
 /// # Errors
-/// `()` when the node refuses the way or has no such rule: fail closed.
-pub fn trusted_folder(path: &Path) -> Result<(), ()> {
+/// [`Untrusted::Folder`] when the node refuses the way or has no such rule: fail closed.
+pub fn trusted_folder(path: &Path) -> Result<(), Untrusted> {
     fs_core_os::this_node()
         .trusted_path()
         .judge(
@@ -58,7 +58,7 @@ pub fn trusted_folder(path: &Path) -> Result<(), ()> {
             fs_core_os::PathTarget::Folder,
         )
         .map(drop)
-        .map_err(drop)
+        .map_err(|_| Untrusted::Folder)
 }
 
 /// Reads the text file `path` of at most `max` bytes, trusted as described in the module.
@@ -67,7 +67,7 @@ pub fn trusted_folder(path: &Path) -> Result<(), ()> {
 /// [`Untrusted`].
 pub fn read_trusted(path: &Path, max: u64) -> Result<String, Untrusted> {
     let folder = path.parent().ok_or(Untrusted::Folder)?;
-    trusted_folder(folder).map_err(|()| Untrusted::Folder)?;
+    trusted_folder(folder)?;
     let mut file = OpenOptions::new()
         .read(true)
         .custom_flags(i32::try_from(rustix::fs::OFlags::NOFOLLOW.bits()).unwrap_or(0))
