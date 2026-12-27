@@ -156,7 +156,7 @@ fn a_collision_on_the_last_file_removes_what_this_call_made() {
     std::fs::write(folder.join(&blocker), b"mine").unwrap();
     let no = w.write(&request("b.rpm", "tasks")).unwrap_err();
     assert_eq!(no.detail.as_deref(), Some("files: file-exists"));
-    assert_eq!(names(&folder), [blocker.clone()]);
+    assert_eq!(names(&folder), std::slice::from_ref(&blocker));
     assert_eq!(std::fs::read(folder.join(blocker)).unwrap(), b"mine");
 }
 
@@ -191,7 +191,7 @@ fn values_the_draft_does_not_take_are_refused_with_one_answer_and_write_nothing(
         ..request(STAGED, "tasks")
     };
     assert_eq!(w.write(&bad).unwrap_err().code, "plan-refused");
-    assert!(names(&plans(dir.path())).is_empty());
+    assert_eq!(names(&plans(dir.path())), Vec::<String>::new());
 }
 
 #[test]
@@ -209,7 +209,7 @@ fn no_signature_means_no_file_whatever_the_reason() {
         let w = writer(dir.path(), Box::new(Told(Arc::default(), answer)));
         let no = w.write(&request(STAGED, "tasks")).unwrap_err();
         assert_eq!((no.code, no.detail), (code, detail));
-        assert!(names(&plans(dir.path())).is_empty());
+        assert_eq!(names(&plans(dir.path())), Vec::<String>::new());
     }
 }
 
