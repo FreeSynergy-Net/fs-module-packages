@@ -7,7 +7,7 @@
 //! command itself from compiled words, so a plan written by a service (possibly driven by an AI) can never add a flag.
 //!
 //! The file is TOML with closed keys and the key `format = "fs-install-plan/1"` first (the one reader `parse_toml` of the door checks it). The id of a
-//! plan is NOT in the file: it is the content address of the file ([`content_id`]), so the person who sees the id in the prompt approves exactly the bytes
+//! plan is NOT in the file: it is the content address of the file ([`fs_core_os::PlanId::of_plan`]), so the person who sees the id in the prompt approves exactly the bytes
 //! that were signed:
 //!
 //! ```toml
@@ -27,7 +27,7 @@ mod plan;
 mod refusal;
 mod values;
 
-pub use plan::{InstallPlan, content_id};
+pub use plan::InstallPlan;
 pub use refusal::{PlanRefusalReason, PlanRefused};
 pub use values::{StagedDigest, StagedName};
 

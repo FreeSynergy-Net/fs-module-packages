@@ -10,7 +10,7 @@ use fs_core_door_signing::{KeyPlanVerifier, TrustedKeys};
 use fs_core_os::{Fingerprint, Order, OsRefusal, PlanId};
 use fs_core_time::Utc;
 use fs_core_value::{CheckedName as _, PackageName, Version};
-use fs_module_packages_plan::{StagedName, content_id};
+use fs_module_packages_plan::StagedName;
 use sha2::{Digest as _, Sha256};
 
 use crate::flow::{HelperRefusal, STAGED_LIMIT, place_staged};
@@ -20,7 +20,7 @@ const PLAN: &[u8] = b"format = \"fs-install-plan/1\"\n";
 
 /// The id the stored plan has: its content address, the argument the prompt would carry.
 fn id_hex() -> String {
-    content_id(PLAN).to_hex()
+    PlanId::of_plan(PLAN).to_hex()
 }
 
 const PERSON: u32 = 1000;
@@ -178,7 +178,7 @@ fn a_store_that_refuses_ends_the_run_before_any_install() {
 #[test]
 fn a_plan_under_another_id_than_its_content_address_is_refused_before_the_signature_is_looked_at() {
     // a valid-looking id that is not the digest of the stored bytes: the plan was changed after the prompt named it, or it is another plan's
-    let other = content_id(b"another plan").to_hex();
+    let other = PlanId::of_plan(b"another plan").to_hex();
     let store = Store::default();
     let installer = Recorder::default();
     let (outcome, notes) = go(&[&other], &store, &installer);
@@ -190,12 +190,12 @@ fn a_plan_under_another_id_than_its_content_address_is_refused_before_the_signat
 #[test]
 fn a_changed_byte_gives_another_id_and_a_refusal() {
     assert_ne!(
-        content_id(PLAN),
-        content_id(b"format = \"fs-install-plan/1\" \n")
+        PlanId::of_plan(PLAN),
+        PlanId::of_plan(b"format = \"fs-install-plan/1\" \n")
     );
     let mut changed = PLAN.to_vec();
     changed[0] ^= 1;
-    assert_ne!(content_id(&changed), content_id(PLAN));
+    assert_ne!(PlanId::of_plan(&changed), PlanId::of_plan(PLAN));
 }
 
 #[test]
@@ -215,7 +215,7 @@ fn a_plan_no_pinned_key_signed_is_refused_and_never_installs() {
 
 #[test]
 fn every_refusal_gives_the_same_exit_code_and_the_same_words_outward() {
-    let other = content_id(b"another plan").to_hex();
+    let other = PlanId::of_plan(b"another plan").to_hex();
     let outcomes: Vec<Outcome> = [vec![], vec![id_hex()], vec![other]]
         .iter()
         .map(|words| {

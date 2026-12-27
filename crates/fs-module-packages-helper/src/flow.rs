@@ -11,7 +11,7 @@ use fs_core_os::{Fingerprint, Order, PlanId, Staged};
 use fs_core_time::Utc;
 use fs_core_value::CheckedName as _;
 use fs_core_value::{PackageName, Version};
-use fs_module_packages_plan::{InstallPlan, StagedName, content_id};
+use fs_module_packages_plan::{InstallPlan, StagedName};
 
 use crate::ports::{Audit, Installer, PlanStore};
 
@@ -129,13 +129,13 @@ fn steps<V: PlanVerifier>(
     trace.plan = Some(id);
     let files = store.plan_files(id).map_err(|_| HelperRefusal::Store)?;
     // the id names the content: the bytes just read (and verified below, the same buffer) must be the bytes the prompt named
-    if content_id(&files.plan) != id {
+    if PlanId::of_plan(&files.plan) != id {
         return Err(HelperRefusal::Content);
     }
     let proven = verifier
         .verify(&id, Cursor::new(files.plan), &files.signature, now)
         .map_err(|_| HelperRefusal::Verify)?;
-    if content_id(proven.bytes()) != id {
+    if PlanId::of_plan(proven.bytes()) != id {
         return Err(HelperRefusal::Content);
     }
     let plan = InstallPlan::from_verified(&proven).map_err(|_| HelperRefusal::Plan)?;

@@ -56,6 +56,7 @@ pub fn run_process(args: &[OsString], pkexec_uid: Option<&str>) -> Outcome {
     };
     run(
         args,
+        uid,
         Utc::from_millis(now),
         &store,
         &verifier,
