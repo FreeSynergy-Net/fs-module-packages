@@ -7,8 +7,9 @@ use std::ffi::OsString;
 use std::io::Cursor;
 
 use fs_core_door_signing::{MAX_PLAN, PlanVerifier};
-use fs_core_os::{Fingerprint, Order, PackageName, PlanId, Staged, Version};
+use fs_core_os::{Fingerprint, Order, PlanId, Staged};
 use fs_core_time::Utc;
+use fs_core_value::{PackageName, Version};
 use fs_module_packages_plan::{InstallPlan, StagedName};
 
 use crate::ports::{Audit, Installer, PlanStore};

@@ -4,7 +4,8 @@
 //! the bytes of a verified plan. No `flatten`, no untagged enum, no default: a key that is missing is a refusal.
 
 use fs_core_door_signing::{PLAN_FORMAT, VerifiedPlan, parse_toml};
-use fs_core_os::{CheckedName as _, PackageName, PackageSystemName, PlanId, Version};
+use fs_core_os::{PackageSystemName, PlanId};
+use fs_core_value::{CheckedName as _, PackageName, Version};
 use serde::Deserialize;
 
 use crate::{PlanRefusalReason, PlanRefused, StagedDigest, StagedName};

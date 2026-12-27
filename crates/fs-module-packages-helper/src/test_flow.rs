@@ -7,8 +7,9 @@ use std::cell::RefCell;
 use std::ffi::OsString;
 
 use fs_core_door_signing::{KeyPlanVerifier, TrustedKeys};
-use fs_core_os::{CheckedName as _, Fingerprint, Order, OsRefusal, PackageName, PlanId, Version};
+use fs_core_os::{Fingerprint, Order, OsRefusal, PlanId};
 use fs_core_time::Utc;
+use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_module_packages_plan::StagedName;
 use sha2::{Digest as _, Sha256};
 
