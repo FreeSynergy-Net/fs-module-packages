@@ -7,8 +7,8 @@
 
 use std::thread;
 
-use rustix::thread::{set_thread_groups, set_thread_res_gid, set_thread_res_uid};
 use rustix::process::{Gid, Uid};
+use rustix::thread::{set_thread_groups, set_thread_res_gid, set_thread_res_uid};
 
 /// Runs `work` in a fresh thread whose user is `uid` (and whose group is the private group of that user id), with no supplementary group.
 ///

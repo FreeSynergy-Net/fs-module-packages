@@ -8,9 +8,8 @@ use std::ffi::OsString;
 use std::io::Read as _;
 use std::path::PathBuf;
 
-use fs_core_os::{Install, PathFloor, PathTarget, PlanId, this_node};
-use fs_core_os::{FileHandlePart as _, OsNode as _, TrustedPathPart as _};
 use fs_core_door_signing::MAX_SIGNATURE;
+use fs_core_os::{Install, PathFloor, PathTarget, PlanId, this_node};
 use fs_module_packages_plan::StagedName;
 
 use crate::person::as_person;

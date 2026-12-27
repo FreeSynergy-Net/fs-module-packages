@@ -11,11 +11,29 @@
 //! EVERY refusal is one answer outward ([`Outcome::Refused`], the same words and the same exit code for all); the reason goes to the
 //! audit port only, so a caller learns nothing about what was wrong.
 
+mod audit;
 mod flow;
+mod host;
+#[cfg(feature = "rpm")]
+mod installer;
+mod person;
 mod ports;
+#[cfg(feature = "rpm")]
+mod real;
+mod root;
+mod store;
 
+pub use audit::LogFile;
 pub use flow::{HelperRefusal, Outcome, run};
+pub use host::person_of;
+#[cfg(feature = "rpm")]
+pub use installer::RpmInstaller;
+pub use person::as_person;
 pub use ports::{Audit, Installer, PlanFiles, PlanStore, StoreRefused};
+#[cfg(feature = "rpm")]
+pub use real::run_process;
+pub use root::DirectRoot;
+pub use store::PersonStore;
 
 #[cfg(test)]
 mod test_flow;

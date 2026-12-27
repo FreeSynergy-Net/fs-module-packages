@@ -50,9 +50,12 @@ impl PlanStore for Store {
     }
 }
 
+/// What an order held: name, version, bytes and signer.
+type Placed = (String, String, Vec<u8>, String);
+
 #[derive(Default)]
 struct Recorder {
-    placed: RefCell<Vec<(String, String, Vec<u8>, String)>>,
+    placed: RefCell<Vec<Placed>>,
     refuse: bool,
 }
 

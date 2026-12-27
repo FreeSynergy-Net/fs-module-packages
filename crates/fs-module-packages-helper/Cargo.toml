@@ -15,10 +15,28 @@ fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 # The verifier of the signed plan (`PlanVerifier`, `VerifiedPlan`) and the instant (`Utc`).
 # `PackageName` and `Version`.
 fs-core-value = { version = "0.3.0", registry = "freesynergy" }
+# The rpm kind (feature `rpm`).
+fs-os-linux = { version = "0.1.0", registry = "freesynergy", features = ["rpm"], optional = true }
+# Raw per-thread user change, the root check.
+rustix = { version = "1", features = ["fs", "process", "thread"] }
 fs-core-door-signing = { version = "0.1.0", registry = "freesynergy" }
 fs-core-time = { version = "0.3.0", registry = "freesynergy" }
 # The record the verified bytes are read into.
 fs-module-packages-plan = { version = "0.1.0", path = "../fs-module-packages-plan" }
 
+[features]
+# The package kind this helper installs with. ADDITIVE, off by default; the program is built with it (a build without one has nothing to run).
+rpm = ["dep:fs-os-linux"]
+
+[[bin]]
+name = "fs-install-helper"
+path = "src/main.rs"
+required-features = ["rpm"]
+
 [dev-dependencies]
 sha2 = "0.11"
+tempfile = "3"
+
+[lints.rust]
+# The rows that use a made-up tool run only under the test cfg of the OS crate (never a Cargo.toml of a dependent switches it on).
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fs_core_os_fake)'] }
