@@ -10,6 +10,9 @@ pub enum State {
     Running,
     /// The package was placed.
     Done,
+    /// Only a plan was written (the person signed it); the helper that installs from it has not reported, so nothing is installed
+    /// yet.
+    Planned,
     /// The install ended with this code word.
     Refused(&'static str),
 }

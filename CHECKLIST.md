@@ -2,6 +2,10 @@
 
 Open items for this repo. Done = tick the line in the same commit that does the work.
 
+- [ ] 27.12. installer plan: the installed record of an install by plan is written when the install helper reports (the helper report path does not exist yet); until then an install by plan writes NO record and its job ends `planned`, never `done`
+- [ ] 27.12. installer plan: `PlanPlace` checks the folder once and then writes by path; hold the folder fd and create the file relative to it (openat style) so the check and the write cannot be split
+- [ ] 27.12. installer plan: check for a same-digest or same-plan file collision BEFORE asking the person to sign, not after the signature
+- [ ] 27.12. installer plan: the `.rpm` extension of the staged name is fixed in the installer; derive it from the package system of the machine
 - [ ] 27.12. installed record: the real writer is the service under its OWN identity once the object host takes a machine seat for this kind (today `create` takes a person or a run of a person only; `module_create` exists for a seat but is create-only and needs the module key); until then the record is written as the person who asked and a start without a person (a resync, a repair) writes nothing
 - [ ] 27.12. installed record: the service reaches the object host in its own process as a client behind the door (today only an object host in the same process: `record_host`, a dev fake); the adapter `HostRecords` then takes a client in place of the host
 - [ ] 27.12. installed record: an install whose files are placed and whose record was not written (`record-not-written`) is repaired by asking again; a record of a package whose install was undone by hand (files gone) is not removed here; the `withdraw` part and the table generation of the sheet are not written yet

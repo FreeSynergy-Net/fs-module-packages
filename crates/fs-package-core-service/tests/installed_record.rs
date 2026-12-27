@@ -17,6 +17,9 @@ use std::sync::{Arc, Mutex};
 use fs_core_door_client::Verified;
 use fs_package_core_service::host_records::HostRecords;
 use fs_package_core_service::jobs::State;
+use fs_package_core_service::plan_place::PlanPlace;
+use fs_package_core_service::plan_signer_fake::ApproveAtOnce;
+use fs_package_core_service::plan_writer::PlanWriter;
 use fs_package_core_service::record::{InstalledFacts, KIND, RecordPort, RecordRefused};
 use fs_package_core_service::record_host::{SHEET, open_host, system_millis};
 use support::{Epoch, Fixed, code, exchange, installer, offer_of, output, tar_of, word};
@@ -170,4 +173,53 @@ fn a_keeper_that_fails_turns_the_install_into_record_not_written() {
         seen.handler.jobs().all()[0].state,
         State::Refused("record-not-written")
     );
+}
+
+/// One install by plan through the handler: the plan writer signs at once and writes below a private runtime folder.
+fn run_by_plan(records: Box<dyn RecordPort>) -> (support::Seen, tempfile::TempDir) {
+    use std::os::unix::fs::PermissionsExt as _;
+    let runtime = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    std::fs::set_permissions(runtime.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    let tree = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let plans = PlanWriter::new(
+        Box::new(ApproveAtOnce),
+        Box::new(PlanPlace::below(runtime.path()).unwrap()),
+    );
+    let seen = exchange(
+        installer(fixed(), tree.path()).with_plans(plans),
+        records,
+        Epoch::Heard,
+        true,
+        &[word(&[("offer", "clock")])],
+    );
+    (seen, tree)
+}
+
+#[test]
+fn an_install_by_plan_leaves_no_installed_record() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let spy = Spy {
+        calls: Arc::clone(&calls),
+        says: Mutex::new(None),
+    };
+    let (seen, _tree) = run_by_plan(Box::new(spy));
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    // and the real keeper holds nothing either
+    let (host, keeper) = host();
+    let (seen_real, _tree) = run_by_plan(Box::new(keeper));
+    assert_eq!(listed(&host, seen_real.again.as_ref().unwrap()).len(), 0);
+    assert!(output(seen.answers[0].as_ref()).is_some());
+}
+
+#[test]
+fn the_job_of_an_install_by_plan_is_planned_not_done() {
+    let (seen, tree) = run_by_plan(Box::new(Spy {
+        calls: Arc::default(),
+        says: Mutex::new(None),
+    }));
+    assert_eq!(seen.handler.jobs().all()[0].state, State::Planned);
+    let text = output(seen.answers[0].as_ref()).unwrap();
+    assert!(text.starts_with("planned clock 1.0.0 plan "), "{text}");
+    // nothing is placed: the helper installs from the plan
+    assert!(!tree.path().join("current/clock").exists());
 }
