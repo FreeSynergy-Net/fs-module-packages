@@ -9,7 +9,7 @@ use std::fs;
 use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _, PermissionsExt as _};
 use std::path::Path;
 
-use fs_core_os::{Native, Order, OsRefusal};
+use fs_core_os::{Native, Order, OsRefusal, PathFloor, PathTarget, this_node};
 use fs_os_linux::packages::rpm::Rpm;
 
 use crate::Installer;
@@ -25,22 +25,30 @@ pub struct RpmInstaller {
 }
 
 impl RpmInstaller {
-    /// The installer with its stage folder at `dir`, made when it is not there; the folder must be owned by root and closed to others.
+    /// The installer with its stage folder at `dir`, made when it is not there: the WHOLE way to it is judged by the trusted-path part with
+    /// the floor of root's own state (every part root-owned, closed to others, no link, below `/var/lib/freesynergy`), and the folder itself
+    /// must be closed to group and others.
     ///
     /// # Errors
-    /// `Forbidden`: the folder cannot be made, is not owned by root or is open to group or others.
+    /// `Forbidden`: the folder cannot be made, or a part of its way is not root's state.
     pub fn at(dir: &Path) -> Result<Self, OsRefusal> {
-        fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(dir)
-            .map_err(|_| OsRefusal::forbidden("the stage folder cannot be made"))?;
-        let facts = fs::symlink_metadata(dir)
-            .map_err(|_| OsRefusal::forbidden("the stage folder cannot be read"))?;
+        let refuse = || OsRefusal::forbidden("the stage folder is not root's state");
+        let node = this_node();
+        let parent = dir.parent().ok_or_else(refuse)?;
+        node.trusted_path()
+            .judge(parent, &PathFloor::RootState, PathTarget::Folder)
+            .map_err(|_| refuse())?;
+        match fs::DirBuilder::new().mode(0o700).create(dir) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(_) => return Err(refuse()),
+        }
+        node.trusted_path()
+            .judge(dir, &PathFloor::RootState, PathTarget::Folder)
+            .map_err(|_| refuse())?;
+        let facts = fs::symlink_metadata(dir).map_err(|_| refuse())?;
         if !facts.is_dir() || facts.uid() != 0 || facts.permissions().mode().trailing_zeros() < 6 {
-            return Err(OsRefusal::forbidden(
-                "the stage folder is not root's and closed",
-            ));
+            return Err(refuse());
         }
         Ok(Self {
             native: Native::new(Rpm::sealed(dir, &[])?),
