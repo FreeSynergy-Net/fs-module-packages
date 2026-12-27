@@ -10,7 +10,7 @@ use std::ffi::OsString;
 use std::time::Duration;
 
 use fs_core_door_signing::{KeyPlanVerifier, TrustedKeys};
-use fs_core_install_plan::{PlanDraft, RepoSource, StagedDigest, StagedName};
+use fs_core_install_plan::{PlanDraft, RepoId, StagedDigest, StagedName};
 use fs_core_os::{Order, OsRefusal, PackageSystemName, PlanId};
 use fs_core_time::Utc;
 use fs_core_value::{CheckedName as _, PackageName, Version};
@@ -112,7 +112,7 @@ fn the_writer_renders_exactly_the_plan_that_was_signed_and_names_its_id() {
         PackageName::parse("tasks").expect("a name"),
         Version::parse("1.2.3").expect("a version"),
         PackageSystemName::parse("rpm").expect("a name"),
-        RepoSource::parse("fedora").expect("a source"),
+        RepoId::parse("fedora").expect("a source"),
         StagedDigest::from_hex(&sha256_hex(PACKAGE)).expect("a digest"),
         StagedName::parse("tasks-1.2.3.rpm").expect("a name"),
     )

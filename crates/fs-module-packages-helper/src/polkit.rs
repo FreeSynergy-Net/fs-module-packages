@@ -22,13 +22,16 @@ pub enum PolicyProblem {
     NotInstalled,
     /// A line of the answer is missing.
     Incomplete,
+    /// The action does not run exactly the helper (the `exec.path` annotation is missing, twice, or another path).
+    WrongProgram,
     /// The person is not asked as an administrator, every time, for an active session only: any other word (`yes`, `auth_self`,
     /// `auth_admin_keep`, or an answer for an inactive or remote session) is a problem.
     NotAdminEveryTime,
 }
 
 /// Checks the text of `pkaction --verbose --action-id net.freesynergy.install`: the action is there, an active local session is asked as
-/// an administrator EVERY time (`auth_admin`, never `_keep`, never `yes`), and a remote or inactive session is not allowed at all.
+/// an administrator EVERY time (`auth_admin`, never `_keep`, never `yes`), a remote or inactive session is not allowed at all, and it runs exactly
+/// the helper (the one `exec.path` annotation is [`EXEC_PATH`]).
 ///
 /// # Errors
 /// The first [`PolicyProblem`] found.
@@ -52,9 +55,23 @@ pub fn check_installed(pkaction_text: &str) -> Result<(), PolicyProblem> {
     let (Some(any), Some(inactive), Some(active)) = (any, inactive, active) else {
         return Err(PolicyProblem::Incomplete);
     };
-    if any == "no" && inactive == "no" && active == "auth_admin" {
+    if !(any == "no" && inactive == "no" && active == "auth_admin") {
+        return Err(PolicyProblem::NotAdminEveryTime);
+    }
+    // the program: exactly one `exec.path` annotation, and it is the helper
+    let paths: Vec<&str> = pkaction_text
+        .lines()
+        .map(str::trim)
+        .filter_map(|line| line.strip_prefix("annotation:"))
+        .filter_map(|rest| {
+            rest.trim()
+                .strip_prefix("org.freedesktop.policykit.exec.path ->")
+        })
+        .map(str::trim)
+        .collect();
+    if paths == [EXEC_PATH] {
         Ok(())
     } else {
-        Err(PolicyProblem::NotAdminEveryTime)
+        Err(PolicyProblem::WrongProgram)
     }
 }

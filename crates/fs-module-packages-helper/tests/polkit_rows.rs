@@ -18,7 +18,7 @@ fn text_of<'a>(xml: &'a str, tag: &str) -> &'a str {
 
 fn sample(any: &str, inactive: &str, active: &str) -> String {
     format!(
-        "{ACTION_ID}:\n  description:       Install a package that FreeSynergy staged\n  message:           Authentication is required\n  vendor:            FreeSynergy\n  vendor_url:        https://github.com/FreeSynergy-Net\n  icon:              \n  implicit any:      {any}\n  implicit inactive: {inactive}\n  implicit active:   {active}\n"
+        "{ACTION_ID}:\n  description:       Install a package that FreeSynergy staged\n  message:           Authentication is required\n  vendor:            FreeSynergy\n  vendor_url:        https://github.com/FreeSynergy-Net\n  icon:              \n  implicit any:      {any}\n  implicit inactive: {inactive}\n  implicit active:   {active}\n  annotation:        org.freedesktop.policykit.exec.path -> {EXEC_PATH}\n"
     )
 }
 
@@ -92,4 +92,30 @@ fn the_real_machine_agrees_where_the_action_is_installed() {
         check_installed(&String::from_utf8_lossy(&out.stdout)),
         Ok(())
     );
+}
+
+#[test]
+fn an_action_that_runs_another_program_or_two_or_none_is_no_install() {
+    let good = sample("no", "no", "auth_admin");
+    let other = good.replace(EXEC_PATH, "/usr/bin/other");
+    let none = good.replace(
+        &format!("  annotation:        org.freedesktop.policykit.exec.path -> {EXEC_PATH}\n"),
+        "",
+    );
+    let twice = format!(
+        "{good}  annotation:        org.freedesktop.policykit.exec.path -> /usr/bin/other\n"
+    );
+    for text in [other, none, twice] {
+        assert_eq!(check_installed(&text), Err(PolicyProblem::WrongProgram));
+    }
+}
+
+#[test]
+fn the_message_is_static_and_names_no_package_or_version() {
+    let message = text_of(POLICY, "message");
+    assert!(
+        !message.contains("$("),
+        "no detail of the call is put into the message"
+    );
+    assert!(!message.to_lowercase().contains("version"));
 }

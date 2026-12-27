@@ -285,3 +285,41 @@ fn a_refusal_of_the_package_system_is_a_refusal_of_the_run() {
     let (result, _) = tail(b"package bytes", digest(b"package bytes"), &installer);
     assert_eq!(result, Err(HelperRefusal::Install));
 }
+
+struct Unsigned(Vec<u8>);
+impl PlanStore for Unsigned {
+    fn plan_files(&self, _id: PlanId) -> Result<PlanFiles, StoreRefused> {
+        Ok(PlanFiles {
+            plan: self.0.clone(),
+            signature: vec![0; 8],
+        })
+    }
+    fn staged_file(&self, _name: &StagedName, _limit: u64) -> Result<Vec<u8>, StoreRefused> {
+        panic!("the staged file is never read before the plan holds");
+    }
+}
+
+#[test]
+fn the_plan_is_read_only_after_the_verifier_holds_a_plan_that_would_read_is_still_refused_unsigned()
+{
+    // the stored plan is a well-formed plan under its own content address: the reader would take it, but no key signed it, so the run
+    // stops at the verifier (`Verify`) and never reaches the reader (`Plan`) or the staged file
+    let text = "format = \"fs-install-plan/1\"\npackage = \"tasks\"\nversion = \"1.2.3\"\nsystem = \"rpm\"\nsource = \"fedora\"\ndigest = \"0000000000000000000000000000000000000000000000000000000000000000\"\nstaged = \"tasks-1.2.3.rpm\"\n";
+    let plan = text.as_bytes().to_vec();
+    let id = PlanId::of_plan(&plan).to_hex();
+    assert!(InstallPlan::read(PlanId::of_plan(&plan), &plan).is_ok());
+    let installer = Recorder::default();
+    let notes = Notes::default();
+    let outcome = run(
+        &args(&[&id]),
+        PERSON,
+        now(),
+        &Unsigned(plan),
+        &nobody(),
+        &installer,
+        &notes,
+    );
+    assert_eq!(outcome, Outcome::Refused);
+    assert_eq!(notes.0.into_inner(), [line(&id, "Verify")]);
+    assert!(installer.placed.borrow().is_empty());
+}
