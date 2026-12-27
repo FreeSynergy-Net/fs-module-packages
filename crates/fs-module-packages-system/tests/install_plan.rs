@@ -6,7 +6,8 @@
 #![cfg(all(unix, fs_core_os_fake))]
 
 use fs_core_os::kit::bench_folder;
-use fs_core_os::{Anchor, PackageName, PackageSystemName, PrivatePath, Version};
+use fs_core_os::{Anchor, PackageSystemName, PrivatePath};
+use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_kernel_signing::{Digest, SignatureKind};
 use fs_module_packages_system::{DetachedSignature, InstallPlan, SIGNATURE_MAX};
 
@@ -24,7 +25,7 @@ fn plan(
     kind: &str,
 ) -> Result<InstallPlan, fs_core_os::OsRefusal> {
     InstallPlan::new(
-        PackageName::new("clock").expect("name"),
+        PackageName::parse("clock").expect("name"),
         Version::parse("1.2.3").expect("version"),
         PackageSystemName::parse(system).expect("system"),
         Digest::parse(&"b".repeat(64)).expect("digest"),

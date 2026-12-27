@@ -12,6 +12,8 @@ publish = ["freesynergy"]
 [dependencies]
 # The typed package values an install plan holds (`PackageName`, `Version`, `PrivatePath`, ...): the package part of the OS.
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# `PackageName` and `Version`: one owner of the package values.
+fs-core-value = { version = "0.3.0", registry = "freesynergy" }
 # `Digest` and `SignatureKind` of the plan.
 fs-kernel-signing = { version = "0.9.0", registry = "freesynergy" }
 

@@ -9,7 +9,8 @@
 
 use fs_kernel_signing::{Digest, SignatureKind};
 
-use fs_core_os::{OsRefusal, PackageName, PackageSystemName, PrivatePath, Version};
+use fs_core_os::{OsRefusal, PackageSystemName, PrivatePath};
+use fs_core_value::{PackageName, Version};
 
 /// The longest detached signature in bytes (the limit of the download of a signature).
 pub const SIGNATURE_MAX: usize = 64 * 1024;
