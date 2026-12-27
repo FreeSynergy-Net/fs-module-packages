@@ -41,3 +41,5 @@ pub use store::PersonStore;
 
 #[cfg(test)]
 mod test_flow;
+#[cfg(test)]
+mod test_tail;
