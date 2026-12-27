@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use fs_core_command::{
-    AnswerValue, Command, CommandAnswer, Mode, ParamName, Target, decode_answer, encode,
+    AnswerValue, Command, CommandAnswer, Mode, Param, ParamName, Target, decode_answer, encode,
 };
 use fs_core_connector::{Accepted, Answer, Client, Handler, accept};
 use fs_core_contract::names::ParticipantName;
@@ -43,7 +43,7 @@ pub fn ready(params: &[(&str, &str)]) -> Vec<u8> {
 pub fn word(module: &str, name: &str, params: &[(&str, &str)]) -> Vec<u8> {
     let params = params
         .iter()
-        .map(|(n, v)| (ParamName::parse(n).unwrap(), (*v).to_owned()))
+        .map(|(n, v)| (ParamName::parse(n).unwrap(), Param::Text((*v).to_owned())))
         .collect();
     let target = Target::Word {
         module: ModuleName::parse(module).unwrap(),
