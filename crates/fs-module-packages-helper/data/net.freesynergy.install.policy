@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN" "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<!-- The ONE polkit action of FreeSynergy: pkexec runs the install helper, and only the install helper, after the person proves who they are.
+     Installed as /usr/share/polkit-1/actions/net.freesynergy.install.policy by the package that ships /usr/bin/fs-install-helper. -->
+<policyconfig>
+  <vendor>FreeSynergy</vendor>
+  <vendor_url>https://github.com/FreeSynergy-Net</vendor_url>
+  <action id="net.freesynergy.install">
+    <description>Install a package that FreeSynergy staged</description>
+    <message>Authentication is required to install a package that FreeSynergy staged for you</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/fs-install-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+</policyconfig>

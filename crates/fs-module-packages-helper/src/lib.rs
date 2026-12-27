@@ -19,6 +19,7 @@ mod host;
 #[cfg(feature = "rpm")]
 mod installer;
 mod person;
+mod polkit;
 mod ports;
 #[cfg(feature = "rpm")]
 mod real;
@@ -31,6 +32,7 @@ pub use host::{UID_MIN, person_gid, person_of};
 #[cfg(feature = "rpm")]
 pub use installer::RpmInstaller;
 pub use person::as_person;
+pub use polkit::{ACTION_ID, EXEC_PATH, POLICY, PolicyProblem, check_installed};
 pub use ports::{Audit, Installer, PlanFiles, PlanStore, StoreRefused};
 #[cfg(feature = "rpm")]
 pub use real::run_process;
