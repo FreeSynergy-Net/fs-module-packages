@@ -4,7 +4,7 @@
 //! owner: every word, every sync entry and every key of the package host's store names the pair.
 use std::fmt;
 
-use fs_module_packages_system::PackageName;
+use fs_core_value::PackageName;
 
 /// The names of the package kinds the package host knows: the ONE place they are written (data; a rename of a kind is a change of
 /// this list only, and every other place reads it through [`PackageKind::known`] or [`PackageKind::parse`]).

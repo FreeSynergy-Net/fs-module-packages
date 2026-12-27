@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use fs_core_value::{CheckedName, ProgramName};
-use fs_module_packages_system::PackageName;
+use fs_core_value::PackageName;
 
 use super::clock::StepClock;
 use super::host::FakeWorkflowHost;

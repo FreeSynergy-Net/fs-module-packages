@@ -9,7 +9,7 @@ use fs_module_packages_programs::{
     MAX_PROGRAMS, Owner, PackageKind, ParentCall, ProgramsCall, ProgramsRefusal, SyncEntry,
     VerifiedCall, page_line,
 };
-use fs_module_packages_system::PackageName;
+use fs_core_value::PackageName;
 
 fn owner() -> Owner {
     let kind = PackageKind::known().next().expect("a known kind");

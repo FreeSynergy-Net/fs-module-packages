@@ -15,7 +15,5 @@ publish = ["freesynergy"]
 kit = []
 
 [dependencies]
-# `PackageName`: the package the call names.
-fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system" }
-# `ProgramName`: the checked name of a program (published value crate of the core).
-fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+# `PackageName` (the package the call names) and `ProgramName` (the checked name of a program): the value crate of the core.
+fs-core-value = { version = "0.3.0", registry = "freesynergy" }

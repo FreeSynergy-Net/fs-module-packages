@@ -3,17 +3,14 @@
 //! Pattern: Contract test - the record the service writes and the helper reads; the staged file lies in a folder below the test
 //! binary (the kit's bench folder), never below /tmp.
 
-#![cfg(all(unix, feature = "kit"))]
+#![cfg(all(unix, fs_core_os_fake))]
 
+use fs_core_os::kit::bench_folder;
+use fs_core_os::{Anchor, PackageName, PackageSystemName, PrivatePath, Version};
 use fs_kernel_signing::{Digest, SignatureKind};
-use fs_kernel_types::CheckedName as _;
-use fs_module_packages_system::kit::bench_folder;
-use fs_module_packages_system::{
-    Anchor, DetachedSignature, InstallPlan, PackageName, PackageSystemName, PrivatePath,
-    SIGNATURE_MAX, Version,
-};
+use fs_module_packages_system::{DetachedSignature, InstallPlan, SIGNATURE_MAX};
 
-fn staged_in(bench: &fs_module_packages_system::kit::Bench) -> PrivatePath {
+fn staged_in(bench: &fs_core_os::kit::Bench) -> PrivatePath {
     std::fs::create_dir_all(&bench.files).expect("folder");
     let place = Anchor::new(bench.files.clone()).expect("place");
     let file = bench.files.join("pkg.rpm");
@@ -22,10 +19,10 @@ fn staged_in(bench: &fs_module_packages_system::kit::Bench) -> PrivatePath {
 }
 
 fn plan(
-    bench: &fs_module_packages_system::kit::Bench,
+    bench: &fs_core_os::kit::Bench,
     system: &str,
     kind: &str,
-) -> Result<InstallPlan, fs_module_packages_system::OsRefusal> {
+) -> Result<InstallPlan, fs_core_os::OsRefusal> {
     InstallPlan::new(
         PackageName::new("clock").expect("name"),
         Version::parse("1.2.3").expect("version"),
