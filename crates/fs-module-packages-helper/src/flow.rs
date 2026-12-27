@@ -7,11 +7,10 @@ use std::ffi::OsString;
 use std::io::Cursor;
 
 use fs_core_door_signing::{MAX_PLAN, PlanVerifier};
+use fs_core_install_plan::InstallPlan;
 use fs_core_os::{Fingerprint, Order, PlanId, Staged};
 use fs_core_time::Utc;
 use fs_core_value::CheckedName as _;
-use fs_core_value::{PackageName, Version};
-use fs_module_packages_plan::{InstallPlan, StagedName};
 
 use crate::ports::{Audit, Installer, PlanStore};
 
@@ -138,39 +137,34 @@ fn steps<V: PlanVerifier>(
     if PlanId::of_plan(proven.bytes()) != id {
         return Err(HelperRefusal::Content);
     }
-    let plan = InstallPlan::from_verified(&proven).map_err(|_| HelperRefusal::Plan)?;
+    let plan = InstallPlan::read(id, proven.bytes()).map_err(|_| HelperRefusal::Plan)?;
     trace.package = Some(plan.package().as_str().to_owned());
     trace.version = Some(format!("{:?}", plan.version()));
     trace.digest = Some(plan.digest().to_hex());
     trace.signer = Some(proven.fingerprint().to_owned());
     let signer = Fingerprint::parse(proven.fingerprint()).ok_or(HelperRefusal::Signer)?;
-    place_staged(
-        plan.package(),
-        plan.version(),
-        plan.staged(),
-        plan.digest().as_bytes(),
-        signer,
-        store,
-        installer,
-    )
+    place_staged(&plan, signer, store, installer)
 }
 
-/// The tail of the run on the values of a plan: read the staged file once, make a `Staged` (digest computed here, equal to the plan's),
-/// place it.
+/// The tail of the run on a plan: read the staged file once, make a `Staged` (digest computed here, equal to the plan's), place it with the
+/// source the plan names.
 pub(crate) fn place_staged(
-    package: &PackageName,
-    version: &Version,
-    staged_name: &StagedName,
-    digest: &[u8; 32],
+    plan: &InstallPlan,
     signer: Fingerprint,
     store: &dyn PlanStore,
     installer: &dyn Installer,
 ) -> Result<(), HelperRefusal> {
     let bytes = store
-        .staged_file(staged_name, STAGED_LIMIT)
+        .staged_file(plan.staged(), STAGED_LIMIT)
         .map_err(|_| HelperRefusal::Store)?;
-    let staged = Staged::new(bytes, digest, signer).map_err(|_| HelperRefusal::Digest)?;
-    let order = Order::new(package, version.clone(), &staged, "");
+    let staged =
+        Staged::new(bytes, plan.digest().as_bytes(), signer).map_err(|_| HelperRefusal::Digest)?;
+    let order = Order::new(
+        plan.package(),
+        plan.version().clone(),
+        &staged,
+        plan.source().as_str(),
+    );
     installer.place(&order).map_err(|_| HelperRefusal::Install)
 }
 

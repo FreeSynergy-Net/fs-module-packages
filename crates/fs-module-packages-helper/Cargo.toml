@@ -21,8 +21,8 @@ fs-os-linux = { version = "0.1.0", registry = "freesynergy", features = ["rpm"],
 rustix = { version = "1", features = ["fs", "process", "thread"] }
 fs-core-door-signing = { version = "0.1.0", registry = "freesynergy" }
 fs-core-time = { version = "0.3.0", registry = "freesynergy" }
-# The record the verified bytes are read into.
-fs-module-packages-plan = { version = "0.1.0", path = "../fs-module-packages-plan" }
+# The plan of one install: the format, the reader and the writer (the owner is the core crate; the id is `PlanId::of_plan`).
+fs-core-install-plan = { version = "0.1.0", registry = "freesynergy" }
 
 [features]
 # The package kind this helper installs with. ADDITIVE, off by default; the program is built with it (a build without one has nothing to run).

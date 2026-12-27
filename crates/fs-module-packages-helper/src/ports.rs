@@ -2,8 +2,8 @@
 //!
 //! Pattern: Port - each is a small trait the real helper fills with the OS parts and the rows fill with a double.
 
+use fs_core_install_plan::StagedName;
 use fs_core_os::{Order, OsRefusal, PlanId};
-use fs_module_packages_plan::StagedName;
 
 /// The two files of one plan: the plan bytes and their detached signature.
 #[derive(Debug)]

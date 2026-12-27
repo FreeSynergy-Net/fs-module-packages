@@ -1,0 +1,7 @@
+format = "fs-install-plan/1"
+package = "tasks"
+version = "1.2.3"
+system = "rpm"
+source = "fedora"
+digest = "2e547448dcd0f2fcd9dbc386d33f1553369883451898177559bcf3e3b1083d16"
+staged = "tasks-1.2.3.rpm"

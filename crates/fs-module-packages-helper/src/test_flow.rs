@@ -7,10 +7,10 @@ use std::cell::RefCell;
 use std::ffi::OsString;
 
 use fs_core_door_signing::{KeyPlanVerifier, TrustedKeys};
+use fs_core_install_plan::{InstallPlan, StagedName};
 use fs_core_os::{Fingerprint, Order, OsRefusal, PlanId};
 use fs_core_time::Utc;
-use fs_core_value::{CheckedName as _, PackageName, Version};
-use fs_module_packages_plan::StagedName;
+use fs_core_value::CheckedName as _;
 use sha2::{Digest as _, Sha256};
 
 use crate::flow::{HelperRefusal, STAGED_LIMIT, place_staged};
@@ -57,8 +57,8 @@ impl PlanStore for Store {
     }
 }
 
-/// What an order held: name, version, bytes and signer.
-type Placed = (String, String, Vec<u8>, String);
+/// What an order held: name, version, bytes, signer and source.
+type Placed = (String, String, Vec<u8>, String, String);
 
 #[derive(Default)]
 struct Recorder {
@@ -76,6 +76,7 @@ impl Installer for Recorder {
             format!("{:?}", order.version()),
             order.staged().bytes().to_vec(),
             format!("{:?}", order.staged().signer()),
+            order.source().to_owned(),
         ));
         Ok(())
     }
@@ -238,18 +239,13 @@ fn tail(
         staged: bytes_in_store.to_vec(),
         ..Store::default()
     };
-    let name = PackageName::parse("tasks").expect("a name");
-    let version = Version::parse("1.2.3").expect("a version");
-    let staged = StagedName::parse("tasks-1.2.3.rpm").expect("a name");
-    let result = place_staged(
-        &name,
-        &version,
-        &staged,
-        &digest_of_plan,
-        signer(),
-        &store,
-        installer,
+    let hex = fs_core_value::Digest::from_bytes(digest_of_plan).to_string();
+    let text = format!(
+        "format = \"fs-install-plan/1\"\npackage = \"tasks\"\nversion = \"1.2.3\"\nsystem = \"rpm\"\nsource = \"fedora\"\ndigest = \"{hex}\"\nstaged = \"tasks-1.2.3.rpm\"\n"
     );
+    let plan =
+        InstallPlan::read(PlanId::of_plan(text.as_bytes()), text.as_bytes()).expect("a plan");
+    let result = place_staged(&plan, signer(), &store, installer);
     let asked = store.asked.into_inner();
     (result, asked)
 }
@@ -265,6 +261,10 @@ fn the_staged_file_of_the_plans_digest_is_placed_with_exactly_its_bytes_and_the_
     assert_eq!(placed[0].0, "tasks");
     assert_eq!(placed[0].2, b"package bytes");
     assert_eq!(placed[0].3, format!("{:?}", signer()));
+    assert_eq!(
+        placed[0].4, "fedora",
+        "the source of the plan reaches the order"
+    );
 }
 
 #[test]
