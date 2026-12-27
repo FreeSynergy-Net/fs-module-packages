@@ -1,0 +1,22 @@
+[package]
+name = "fs-module-packages-helper"
+description = "The install helper of FreeSynergy: the ONE program the prompt runs with administrator rights. Started with a plan id only, it reads the signed plan the person's service staged, verifies it, reads the staged file once, checks its digest and places it through the package system of the OS"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+# The plan id, the package system (`Native`, `Order`, `Staged`, `Privilege`) and the typed values.
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# The verifier of the signed plan (`PlanVerifier`, `VerifiedPlan`) and the instant (`Utc`).
+fs-core-door-signing = { version = "0.1.0", registry = "freesynergy" }
+fs-core-time = { version = "0.3.0", registry = "freesynergy" }
+# The record the verified bytes are read into.
+fs-module-packages-plan = { version = "0.1.0", path = "../fs-module-packages-plan" }
+
+[dev-dependencies]
+sha2 = "0.11"
