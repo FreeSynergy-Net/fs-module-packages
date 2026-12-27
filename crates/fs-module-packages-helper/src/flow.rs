@@ -139,7 +139,7 @@ fn steps<V: PlanVerifier>(
     }
     let plan = InstallPlan::read(id, proven.bytes()).map_err(|_| HelperRefusal::Plan)?;
     trace.package = Some(plan.package().as_str().to_owned());
-    trace.version = Some(format!("{:?}", plan.version()));
+    trace.version = Some(plan.version().to_string());
     trace.digest = Some(plan.digest().to_hex());
     trace.signer = Some(proven.fingerprint().to_owned());
     let signer = Fingerprint::parse(proven.fingerprint()).ok_or(HelperRefusal::Signer)?;

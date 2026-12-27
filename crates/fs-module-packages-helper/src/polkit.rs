@@ -31,7 +31,8 @@ pub enum PolicyProblem {
 
 /// Checks the text of `pkaction --verbose --action-id net.freesynergy.install`: the action is there, an active local session is asked as
 /// an administrator EVERY time (`auth_admin`, never `_keep`, never `yes`), a remote or inactive session is not allowed at all, and it runs exactly
-/// the helper (the one `exec.path` annotation is [`EXEC_PATH`]).
+/// the helper (the one `exec.path` annotation is [`EXEC_PATH`]). `pkaction` shows the defaults of the action file only: it sees no rule of
+/// `rules.d`, so an administrator's override there is NOT checked by this function.
 ///
 /// # Errors
 /// The first [`PolicyProblem`] found.
