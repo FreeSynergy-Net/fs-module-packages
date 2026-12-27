@@ -24,11 +24,12 @@ use fs_core_connector::{Accepted, Answer, Client, Handler, accept};
 use fs_core_contract::names::ParticipantName;
 use fs_core_door_client::{DoorClient, Verified, serve_host};
 use fs_core_door_service::{DoorKey, Minter};
+use fs_core_os::local_link;
 use fs_core_value::{BasicType, CheckedName as _, CommandWord, ModuleName};
 use fs_module_packages_programs::kit::World;
 use fs_module_packages_programs::{ParentCall, Reconcile, Word};
 
-use door::{Quiet, Same};
+use door::Quiet;
 use mutants::Subject;
 
 /// The seat record of the workflow host names this seat (data of the test, handed to the handler).
@@ -92,10 +93,10 @@ fn rig<R: Send + 'static>(
         door.hear_epoch(&minter.announce_epoch().unwrap()).unwrap();
     }
     let (mine, theirs) = UnixStream::pair().unwrap();
-    let accepted = accept(&mine, &Same).unwrap();
+    let accepted = accept(&local_link(mine.try_clone().unwrap())).unwrap();
     let server = std::thread::spawn(move || serve(mine, accepted, door));
     let mut client = Client::connect(theirs).unwrap();
-    let stamp = door::stamp(&minter, caller, client.connection());
+    let stamp = door::stamp(&minter, caller, accepted.facts().peer, client.connection());
     let answers = bodies
         .iter()
         .map(|body| {

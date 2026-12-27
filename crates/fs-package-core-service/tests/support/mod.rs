@@ -20,14 +20,13 @@ use fs_core_command::{
     Command, CommandAnswer, Mode, Param, ParamName, Target, decode_answer, encode,
 };
 use fs_core_connector::{
-    Accepted, Audit, Client, ConnectionFacts, PeerLookup, Signed, accept, frame::FrameError,
+    Accepted, Audit, Client, ConnectionFacts, Signed, accept, frame::FrameError,
 };
 use fs_core_contract::names::HostName;
 use fs_core_contract::{Acting, ConnectionId, PeerFacts};
 use fs_core_door_client::{DoorClient, serve_host};
 use fs_core_door_service::{DoorKey, MintRequest, Minter};
-use fs_core_os::{BootClock, PeerError};
-use fs_core_time::Ticks;
+use fs_core_os::{BootClock, local_link};
 use fs_core_value::{CheckedName as _, CommandWord, ModuleName, Reference};
 use fs_package::view::Target as MachineTarget;
 use fs_package::{Gates, Kinds, Machine};
@@ -54,25 +53,6 @@ pub fn word(params: &[(&str, &str)]) -> Vec<u8> {
     encode(&Command::new(Mode::Act, target, params).unwrap()).unwrap()
 }
 
-struct Same;
-
-impl PeerLookup for Same {
-    fn facts(&self, _socket: &UnixStream) -> Result<PeerFacts, PeerError> {
-        Ok(peer())
-    }
-    fn same_user(&self, _peer: &PeerFacts) -> bool {
-        true
-    }
-}
-
-fn peer() -> PeerFacts {
-    PeerFacts {
-        uid: 1000,
-        pid: 42,
-        started: Ticks::since_boot(Duration::from_millis(5)),
-    }
-}
-
 struct Quiet;
 
 impl Audit for Quiet {
@@ -89,7 +69,7 @@ pub enum Epoch {
 }
 
 /// A person, who has no seat: the only caller of the word today.
-fn person_ask(connection: ConnectionId) -> MintRequest {
+fn person_ask(peer: PeerFacts, connection: ConnectionId) -> MintRequest {
     let person = Reference::parse("person:a").unwrap();
     MintRequest {
         caller: person,
@@ -100,7 +80,7 @@ fn person_ask(connection: ConnectionId) -> MintRequest {
         audiences: Vec::new(),
         home: None,
         principal: None,
-        peer: peer(),
+        peer,
         connection,
     }
 }
@@ -163,7 +143,7 @@ pub fn exchange(
     let handler = Arc::new(ServiceHandler::new(installer, records));
     let shared = Arc::clone(&handler);
     let (mine, theirs) = UnixStream::pair().unwrap();
-    let accepted: Accepted = accept(&mine, &Same).unwrap();
+    let accepted: Accepted = accept(&local_link(mine.try_clone().unwrap())).unwrap();
     let hearing = Arc::clone(&door);
     let server = std::thread::spawn(move || {
         let mut stream = mine;
@@ -172,7 +152,10 @@ pub fn exchange(
     let mut client = Client::connect(theirs).unwrap();
     let stamp: Option<Signed> = stamped.then(|| {
         minter
-            .mint(&person_ask(client.connection()), &RecordGuard)
+            .mint(
+                &person_ask(accepted.facts().peer, client.connection()),
+                &RecordGuard,
+            )
             .unwrap()
     });
     let raw: Vec<Option<Vec<u8>>> = bodies
@@ -185,7 +168,7 @@ pub fn exchange(
     let again = stamp.as_ref().map(|signed| {
         let facts = ConnectionFacts {
             connection,
-            peer: peer(),
+            peer: accepted.facts().peer,
         };
         door.verify(&facts, Some(signed)).unwrap()
     });
