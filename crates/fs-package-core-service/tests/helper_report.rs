@@ -98,7 +98,11 @@ fn present(version: &str) -> Presence {
 
 #[test]
 fn exit_zero_and_the_planned_version_present_writes_one_record_and_ends_done() {
-    let ran = run(FixedElevation::trusted(), Ok(Exit::Success), present("1.0.0"));
+    let ran = run(
+        FixedElevation::trusted(),
+        Ok(Exit::Success),
+        present("1.0.0"),
+    );
     let text = output(ran.seen.answers[0].as_ref()).unwrap();
     assert_eq!(text, "installed clock 1.0.0");
     assert_eq!(ran.seen.handler.jobs().all()[0].state, State::Done);
@@ -107,7 +111,11 @@ fn exit_zero_and_the_planned_version_present_writes_one_record_and_ends_done() {
 
 #[test]
 fn the_runner_gets_exactly_the_three_items_of_the_prompt() {
-    let ran = run(FixedElevation::trusted(), Ok(Exit::Success), present("1.0.0"));
+    let ran = run(
+        FixedElevation::trusted(),
+        Ok(Exit::Success),
+        present("1.0.0"),
+    );
     // the plan id is the id of the signed plan file the writer put in the person's place
     let folder = ran.runtime.path().join("freesynergy/install-plans");
     let plan = std::fs::read_dir(&folder)
@@ -130,25 +138,41 @@ fn the_runner_gets_exactly_the_three_items_of_the_prompt() {
 
 #[test]
 fn exit_one_fails_and_writes_no_record() {
-    let ran = run(FixedElevation::trusted(), Ok(Exit::Failure), present("1.0.0"));
+    let ran = run(
+        FixedElevation::trusted(),
+        Ok(Exit::Failure),
+        present("1.0.0"),
+    );
     failed(&ran, "helper-refused");
 }
 
 #[test]
 fn exit_zero_with_the_package_absent_fails_and_writes_no_record() {
-    let ran = run(FixedElevation::trusted(), Ok(Exit::Success), Presence::Absent);
+    let ran = run(
+        FixedElevation::trusted(),
+        Ok(Exit::Success),
+        Presence::Absent,
+    );
     failed(&ran, "presence-absent");
 }
 
 #[test]
 fn exit_zero_with_the_presence_unknown_fails_and_writes_no_record() {
-    let ran = run(FixedElevation::trusted(), Ok(Exit::Success), Presence::Unknown);
+    let ran = run(
+        FixedElevation::trusted(),
+        Ok(Exit::Success),
+        Presence::Unknown,
+    );
     failed(&ran, "presence-unknown");
 }
 
 #[test]
 fn exit_zero_with_another_version_present_fails_and_writes_no_record() {
-    let ran = run(FixedElevation::trusted(), Ok(Exit::Success), present("1.0.1"));
+    let ran = run(
+        FixedElevation::trusted(),
+        Ok(Exit::Success),
+        present("1.0.1"),
+    );
     failed(&ran, "presence-other-version");
 }
 
@@ -191,10 +215,7 @@ fn the_real_runner_reports_exit_zero_exit_one_and_no_start() {
             code: "spawn-failed"
         })
     );
-    assert_eq!(
-        SpawnRunner.run(&[]),
-        Err(NotRun { code: "empty-argv" })
-    );
+    assert_eq!(SpawnRunner.run(&[]), Err(NotRun { code: "empty-argv" }));
 }
 
 #[test]
