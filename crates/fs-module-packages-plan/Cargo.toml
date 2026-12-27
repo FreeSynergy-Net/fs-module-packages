@@ -1,0 +1,17 @@
+[package]
+name = "fs-module-packages-plan"
+description = "The plan of ONE install, as the install helper reads it: the closed typed record inside the signed plan file (format fs-install-plan/1), parsed only from bytes a PlanVerifier verified"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+# The typed values of a package (name, version, package system) and the id of a plan.
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# `VerifiedPlan` (the bytes a trusted key signed), `parse_toml` (the one reader of root-owned TOML) and the format name.
+fs-core-door-signing = { version = "0.1.0", registry = "freesynergy" }
+serde = { version = "1", features = ["derive"] }
