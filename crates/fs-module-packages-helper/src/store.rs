@@ -1,6 +1,6 @@
 //! The plan place of the person, read as the person through the parts of the OS.
 //!
-//! Pattern: Adapter (PlanStore over `trusted_path` and `file_handle`) - the folder is judged by handle with the floor `Person` (every
+//! Pattern: Adapter (`PlanStore` over `trusted_path` and `file_handle`) - the folder is judged by handle with the floor `Person` (every
 //! folder on the way owned by root or by that person, none writable by others), each file is opened by ONE plain name below the judged
 //! folder with the file owned by that person and nobody else (`Install::Unpackaged`), and read through the judged handle, bounded.
 
@@ -22,14 +22,15 @@ const PLAN_LIMIT: u64 = fs_core_door_signing::MAX_PLAN;
 #[derive(Clone, Debug)]
 pub struct PersonStore {
     uid: u32,
+    gid: u32,
     folder: PathBuf,
 }
 
 impl PersonStore {
-    /// The store of person `uid` at `folder` (absolute).
+    /// The store of person `uid` (primary group `gid`) at `folder` (absolute).
     #[must_use]
-    pub const fn new(uid: u32, folder: PathBuf) -> Self {
-        Self { uid, folder }
+    pub const fn new(uid: u32, gid: u32, folder: PathBuf) -> Self {
+        Self { uid, gid, folder }
     }
 
     /// The plan place of a person: below the runtime folder of that user id.
@@ -40,7 +41,7 @@ impl PersonStore {
 
     fn read(&self, name: OsString, limit: u64) -> Result<Vec<u8>, StoreRefused> {
         let folder = self.folder.clone();
-        as_person(self.uid, move || {
+        as_person(self.uid, self.gid, move || {
             let node = this_node();
             let judged = node
                 .trusted_path()

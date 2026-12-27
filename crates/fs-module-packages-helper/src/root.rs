@@ -1,13 +1,15 @@
 //! The privilege of the helper: it IS root already, so the run starts at once, with no second prompt.
 //!
 //! Pattern: Strategy (`Privilege`) over the standard process start - the only thing run here is an `ElevatedRun`, so the closed flag list of
-//! the OS part, the judged tool and the typed arguments all hold. The tool is judged AGAIN from the root right before the start (the folders on
-//! its way belong to root, so nobody else can swap it between the two looks), the environment is cleared to two fixed words, the input is
+//! the OS part, the judged tool and the typed arguments all hold. The tool is judged AGAIN from the root and then started THROUGH the
+//! judged handle (`/proc/self/fd/<n>`, the name of the tool as `argv[0]`), never by its path again, the environment is cleared to two fixed words, the input is
 //! closed, and the output is read into bounded buffers while the run goes on. A run that passes the time bound is ended.
 
 use std::ffi::OsString;
 use std::io::Read;
-use std::path::Path;
+use std::os::fd::AsRawFd as _;
+use std::os::unix::process::CommandExt as _;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -15,7 +17,7 @@ use std::time::{Duration, Instant};
 use fs_core_os::{ElevatedRun, Ended, Finished, OsRefusal, Privilege, TailBuffer, this_node};
 
 /// The longest a package run may take (a large install with many dependencies); after it the run is ended and says `TimedOut`.
-pub const RUN_LIMIT: Duration = Duration::from_secs(30 * 60);
+pub const RUN_LIMIT: Duration = Duration::from_mins(30);
 
 /// The environment of the run: nothing of the caller's, only a fixed path and the plain language.
 const PATH: &str = "/usr/sbin:/usr/bin";
@@ -48,8 +50,15 @@ impl Privilege for DirectRoot {
         node.trusted_program()
             .recheck_tool(run.program())
             .map_err(|_| OsRefusal::forbidden("the tool is no longer the judged one"))?;
+        // started THROUGH the judged handle (the descriptor stays open in this process; the child resolves it before it executes), never
+        // by the path again: nobody can put another file at the path between the judging and the start
+        let through = PathBuf::from(format!(
+            "/proc/self/fd/{}",
+            run.program().handle().as_raw_fd()
+        ));
         execute(
-            run.program().identity().path(),
+            &through,
+            Some(run.program().identity().path()),
             run.arguments(),
             self.limit.unwrap_or(RUN_LIMIT),
         )
@@ -59,10 +68,15 @@ impl Privilege for DirectRoot {
 /// Starts `program` with `arguments` and the fixed environment, waits at most `limit`, and answers how it ended with its bounded output.
 pub(crate) fn execute(
     program: &Path,
+    name: Option<&Path>,
     arguments: &[OsString],
     limit: Duration,
 ) -> Result<Finished, OsRefusal> {
-    let mut child = Command::new(program)
+    let mut command = Command::new(program);
+    if let Some(name) = name {
+        command.arg0(name);
+    }
+    let mut child = command
         .args(arguments)
         .env_clear()
         .env("PATH", PATH)
@@ -133,7 +147,7 @@ mod test_execute {
 
     fn go(program: &str, args: &[&str], limit: Duration) -> Finished {
         let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-        execute(Path::new(program), &args, limit).expect("a run")
+        execute(Path::new(program), None, &args, limit).expect("a run")
     }
 
     #[test]
@@ -176,7 +190,30 @@ mod test_execute {
     }
 
     #[test]
+    fn a_program_started_through_a_kept_handle_runs_and_sees_its_own_name() {
+        // `/proc/self/fd/<n>` of an open file of `true` stands for the judged handle; `argv[0]` is the name of the tool
+        let kept = std::fs::File::open("/usr/bin/true").expect("a file");
+        let through = PathBuf::from(format!("/proc/self/fd/{}", kept.as_raw_fd()));
+        let done = execute(
+            &through,
+            Some(Path::new("/usr/bin/true")),
+            &[],
+            Duration::from_secs(10),
+        )
+        .expect("a run");
+        assert_eq!(done.ended(), Ended::Succeeded);
+    }
+
+    #[test]
     fn a_program_that_is_not_there_does_not_start() {
-        assert!(execute(Path::new("/nonexistent/tool"), &[], Duration::from_secs(1)).is_err());
+        assert!(
+            execute(
+                Path::new("/nonexistent/tool"),
+                None,
+                &[],
+                Duration::from_secs(1)
+            )
+            .is_err()
+        );
     }
 }

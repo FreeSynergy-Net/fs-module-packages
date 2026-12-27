@@ -37,7 +37,7 @@ impl RpmInstaller {
             .map_err(|_| OsRefusal::forbidden("the stage folder cannot be made"))?;
         let facts = fs::symlink_metadata(dir)
             .map_err(|_| OsRefusal::forbidden("the stage folder cannot be read"))?;
-        if !facts.is_dir() || facts.uid() != 0 || facts.permissions().mode() & 0o077 != 0 {
+        if !facts.is_dir() || facts.uid() != 0 || facts.permissions().mode().trailing_zeros() < 6 {
             return Err(OsRefusal::forbidden(
                 "the stage folder is not root's and closed",
             ));

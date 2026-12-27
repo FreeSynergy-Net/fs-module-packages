@@ -13,7 +13,7 @@ use fs_core_os::SYSTEM_DATA;
 use fs_core_time::Utc;
 
 use crate::audit::LogFile;
-use crate::host::person_of;
+use crate::host::{person_gid, person_of};
 use crate::installer::{RpmInstaller, STAGE_DIR};
 use crate::store::PersonStore;
 use crate::{Audit as _, Outcome, run};
@@ -35,6 +35,9 @@ pub fn run_process(args: &[OsString], pkexec_uid: Option<&str>) -> Outcome {
     let Some(uid) = person_of(pkexec_uid) else {
         return refuse("no person");
     };
+    let Some(gid) = person_gid(uid) else {
+        return refuse("runtime folder");
+    };
     debug_assert!(Path::new(KEYS_FILE).starts_with(SYSTEM_DATA));
     let Ok(keys) = TrustedKeys::load_system(Path::new(KEYS_FILE)) else {
         return refuse("keys");
@@ -42,7 +45,7 @@ pub fn run_process(args: &[OsString], pkexec_uid: Option<&str>) -> Outcome {
     let Ok(installer) = RpmInstaller::at(Path::new(STAGE_DIR)) else {
         return refuse("stage folder");
     };
-    let store = PersonStore::new(uid, PersonStore::place_of(uid));
+    let store = PersonStore::new(uid, gid, PersonStore::place_of(uid));
     let verifier = KeyPlanVerifier::new(keys, Duration::ZERO);
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)

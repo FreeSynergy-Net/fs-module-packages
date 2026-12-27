@@ -4,24 +4,26 @@
 
 use fs_core_os::PlanId;
 use fs_core_value::CheckedName as _;
+use sha2::{Digest as _, Sha256};
 
-use crate::{InstallPlan, PlanRefusalReason, PlanRefused, StagedDigest, StagedName};
+use crate::{InstallPlan, PlanRefusalReason, PlanRefused, StagedDigest, StagedName, content_id};
 
-const ID: &str = "00112233445566778899aabbccddeeff";
 const DIGEST: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
+/// The id the good plan has: its content address.
 fn id() -> PlanId {
-    PlanId::from_hex(ID).expect("32 hex digits")
+    content_id(good().as_bytes())
 }
 
 fn good() -> String {
     format!(
-        "format = \"fs-install-plan/1\"\nplan_id = \"{ID}\"\npackage = \"tasks\"\nversion = \"1.2.3\"\nsystem = \"rpm\"\ndigest = \"{DIGEST}\"\nstaged = \"tasks-1.2.3.rpm\"\n"
+        "format = \"fs-install-plan/1\"\npackage = \"tasks\"\nversion = \"1.2.3\"\nsystem = \"rpm\"\ndigest = \"{DIGEST}\"\nstaged = \"tasks-1.2.3.rpm\"\n"
     )
 }
 
+/// The refusal of a plan whose id is the content address of ITS OWN bytes (so the row tests the one thing it changed).
 fn refused(text: &str) -> PlanRefused {
-    InstallPlan::from_text(text, id()).expect_err("the plan is refused")
+    InstallPlan::from_text(text, content_id(text.as_bytes())).expect_err("the plan is refused")
 }
 
 fn changed(from: &str, to: &str) -> String {
@@ -76,8 +78,8 @@ fn a_missing_a_duplicate_and_a_wrongly_typed_key_are_refused() {
 #[test]
 fn the_format_key_must_come_first_and_name_this_format() {
     let moved = format!(
-        "plan_id = \"{ID}\"\n{}",
-        good().replacen(&format!("plan_id = \"{ID}\"\n"), "", 1)
+        "package = \"tasks\"\n{}",
+        good().replacen("package = \"tasks\"\n", "", 1)
     );
     let other = changed("fs-install-plan/1", "fs-install-plan/2");
     for text in [moved, other] {
@@ -89,16 +91,29 @@ fn the_format_key_must_come_first_and_name_this_format() {
 }
 
 #[test]
-fn another_plan_id_than_the_verified_one_is_refused() {
-    let other = changed(ID, "ffeeddccbbaa99887766554433221100");
-    let upper = changed(ID, "00112233445566778899AABBCCDDEEFF");
-    let short = changed(ID, "0011");
-    for text in [other, upper, short] {
-        assert_eq!(
-            refused(&text).audit_reason(),
-            PlanRefusalReason::WrongPlanId
-        );
+fn a_plan_whose_content_address_is_another_id_is_refused() {
+    // a valid plan under the id of another plan, and a plan changed by one byte after its id was named
+    let other = content_id(b"another plan");
+    let changed_byte = good().replacen("tasks-1.2.3.rpm", "tasks-1.2.4.rpm", 1);
+    for (text, id) in [(good(), other), (changed_byte, id())] {
+        let refusal = InstallPlan::from_text(&text, id).expect_err("refused");
+        assert_eq!(refusal.audit_reason(), PlanRefusalReason::WrongPlanId);
     }
+}
+
+#[test]
+fn the_id_of_a_plan_is_the_domain_separated_sha256_of_its_exact_bytes() {
+    let plan = good();
+    assert_eq!(content_id(plan.as_bytes()), id());
+    assert_eq!(content_id(plan.as_bytes()).to_hex().len(), 64);
+    // one more byte, another id
+    assert_ne!(content_id(format!("{plan} ").as_bytes()), id());
+    // the domain word: the digest of the bare bytes is NOT the id
+    let bare: [u8; 32] = Sha256::digest(plan.as_bytes()).into();
+    assert_ne!(
+        content_id(plan.as_bytes()).to_hex(),
+        format!("{}", fs_core_value::Digest::from_bytes(bare))
+    );
 }
 
 #[test]
@@ -177,7 +192,7 @@ fn a_staged_name_is_a_file_name_never_a_path() {
 fn every_refusal_gives_the_same_words_outward() {
     let texts = [
         changed("fs-install-plan/1", "other"),
-        changed(ID, "ffeeddccbbaa99887766554433221100"),
+        changed("package = \"tasks\"", "package = \"-y\""),
         changed("system = \"rpm\"", "system = \"deb\""),
         changed(DIGEST, "00"),
     ];

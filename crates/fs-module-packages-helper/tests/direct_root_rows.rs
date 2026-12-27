@@ -2,7 +2,7 @@
 //!
 //! Pattern: Black box - `/usr/bin/true` is made up as a tool (kit, test cfg only); the judging again from the root refuses it (it is on no
 //! list of the node), so nothing starts. The start itself has its rows inside the crate (`root.rs`).
-#![cfg(all(unix, fs_core_os_fake))]
+#![cfg(all(target_os = "linux", fs_core_os_fake))]
 
 use std::path::Path;
 

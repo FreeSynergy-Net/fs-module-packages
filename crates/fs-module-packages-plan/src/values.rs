@@ -2,6 +2,8 @@
 //!
 //! Pattern: Value Object - each is made by one parse and holds nothing else.
 
+use std::fmt::Write as _;
+
 /// The SHA-256 digest of the staged file: exactly the bytes the door verified.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct StagedDigest([u8; 32]);
@@ -24,6 +26,17 @@ impl StagedDigest {
     #[must_use]
     pub const fn as_bytes(&self) -> &[u8; 32] {
         &self.0
+    }
+
+    /// The 64 lowercase hex digits (for the audit line).
+    #[must_use]
+    pub fn to_hex(&self) -> String {
+        self.0
+            .iter()
+            .fold(String::with_capacity(64), |mut text, byte| {
+                let _ = write!(text, "{byte:02x}");
+                text
+            })
     }
 }
 

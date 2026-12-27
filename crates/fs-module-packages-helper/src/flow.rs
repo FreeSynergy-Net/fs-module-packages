@@ -9,8 +9,9 @@ use std::io::Cursor;
 use fs_core_door_signing::{MAX_PLAN, PlanVerifier};
 use fs_core_os::{Fingerprint, Order, PlanId, Staged};
 use fs_core_time::Utc;
+use fs_core_value::CheckedName as _;
 use fs_core_value::{PackageName, Version};
-use fs_module_packages_plan::{InstallPlan, StagedName};
+use fs_module_packages_plan::{InstallPlan, StagedName, content_id};
 
 use crate::ports::{Audit, Installer, PlanStore};
 
@@ -54,6 +55,8 @@ pub enum HelperRefusal {
     Arguments,
     /// The plan place or a file of it was refused.
     Store,
+    /// The plan file is not the file the prompt named: its digest is not the plan id.
+    Content,
     /// The signature did not hold, or the plan is too big, or the clock is not believed.
     Verify,
     /// The verified bytes are not the closed plan format (the reason inside the plan crate's audit value).
@@ -66,22 +69,49 @@ pub enum HelperRefusal {
     Install,
 }
 
-/// The helper: `args` are the arguments AFTER the program name; `now` is the clock the signature is judged against.
+/// What the audit line says about a run, as far as the run got.
+#[derive(Default)]
+struct Trace {
+    plan: Option<PlanId>,
+    package: Option<String>,
+    version: Option<String>,
+    digest: Option<String>,
+    signer: Option<String>,
+}
+
+impl Trace {
+    fn line(&self, person: u32, result: &str) -> String {
+        let dash = |value: &Option<String>| value.clone().unwrap_or_else(|| "-".to_owned());
+        format!(
+            "uid={person} plan={} package={} version={} digest={} signer={} result={result}",
+            self.plan.map_or_else(|| "-".to_owned(), |id| id.to_hex()),
+            dash(&self.package),
+            dash(&self.version),
+            dash(&self.digest),
+            dash(&self.signer),
+        )
+    }
+}
+
+/// The helper: `args` are the arguments AFTER the program name, `person` the user id that asked (for the audit line only), `now` the clock
+/// the signature is judged against.
 pub fn run<V: PlanVerifier>(
     args: &[OsString],
+    person: u32,
     now: Utc,
     store: &dyn PlanStore,
     verifier: &V,
     installer: &dyn Installer,
     audit: &dyn Audit,
 ) -> Outcome {
-    match steps(args, now, store, verifier, installer) {
+    let mut trace = Trace::default();
+    match steps(args, now, store, verifier, installer, &mut trace) {
         Ok(()) => {
-            audit.note("installed");
+            audit.note(&trace.line(person, "installed"));
             Outcome::Installed
         }
         Err(why) => {
-            audit.note(&format!("refused: {why:?}"));
+            audit.note(&trace.line(person, &format!("refused:{why:?}")));
             Outcome::Refused
         }
     }
@@ -93,14 +123,27 @@ fn steps<V: PlanVerifier>(
     store: &dyn PlanStore,
     verifier: &V,
     installer: &dyn Installer,
+    trace: &mut Trace,
 ) -> Result<(), HelperRefusal> {
     let id = plan_id(args)?;
+    trace.plan = Some(id);
     let files = store.plan_files(id).map_err(|_| HelperRefusal::Store)?;
-    let verified = verifier
+    // the id names the content: the bytes just read (and verified below, the same buffer) must be the bytes the prompt named
+    if content_id(&files.plan) != id {
+        return Err(HelperRefusal::Content);
+    }
+    let proven = verifier
         .verify(&id, Cursor::new(files.plan), &files.signature, now)
         .map_err(|_| HelperRefusal::Verify)?;
-    let plan = InstallPlan::from_verified(&verified).map_err(|_| HelperRefusal::Plan)?;
-    let signer = Fingerprint::parse(verified.fingerprint()).ok_or(HelperRefusal::Signer)?;
+    if content_id(proven.bytes()) != id {
+        return Err(HelperRefusal::Content);
+    }
+    let plan = InstallPlan::from_verified(&proven).map_err(|_| HelperRefusal::Plan)?;
+    trace.package = Some(plan.package().as_str().to_owned());
+    trace.version = Some(format!("{:?}", plan.version()));
+    trace.digest = Some(plan.digest().to_hex());
+    trace.signer = Some(proven.fingerprint().to_owned());
+    let signer = Fingerprint::parse(proven.fingerprint()).ok_or(HelperRefusal::Signer)?;
     place_staged(
         plan.package(),
         plan.version(),

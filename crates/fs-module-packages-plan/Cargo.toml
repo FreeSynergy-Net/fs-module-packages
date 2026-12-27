@@ -17,3 +17,5 @@ fs-core-value = { version = "0.3.0", registry = "freesynergy" }
 # `VerifiedPlan` (the bytes a trusted key signed), `parse_toml` (the one reader of root-owned TOML) and the format name.
 fs-core-door-signing = { version = "0.1.0", registry = "freesynergy" }
 serde = { version = "1", features = ["derive"] }
+# The digest that is the plan id (over the domain word and the exact signed bytes).
+sha2 = "0.11"

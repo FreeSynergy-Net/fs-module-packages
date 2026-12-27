@@ -5,8 +5,9 @@
 
 use fs_core_door_signing::{PLAN_FORMAT, VerifiedPlan, parse_toml};
 use fs_core_os::{PackageSystemName, PlanId};
-use fs_core_value::{CheckedName as _, PackageName, Version};
+use fs_core_value::{CheckedName as _, Digest, PackageName, Version};
 use serde::Deserialize;
+use sha2::{Digest as _, Sha256};
 
 use crate::{PlanRefusalReason, PlanRefused, StagedDigest, StagedName};
 
@@ -17,12 +18,25 @@ struct PlanFile {
     // read by `parse_toml` (the first key, with its value); here it only has to be a known key
     #[expect(dead_code, reason = "checked by parse_toml before the struct is read")]
     format: String,
-    plan_id: String,
     package: String,
     version: String,
     system: String,
     digest: String,
     staged: String,
+}
+
+/// The domain word of the id: the plan format and a zero byte, so a digest of a plan is never the digest of anything else.
+const ID_DOMAIN: &[u8] = b"fs-install-plan/1\0";
+
+/// The id of a plan: the SHA-256 of the domain word and the EXACT bytes of the plan file, 64 lowercase hex digits as a `PlanId`. The service
+/// writes the id after the plan is final (and never rewrites a file under an id), the door signs these bytes, the prompt names this id, and the
+/// helper recomputes it from the bytes it verified.
+#[must_use]
+pub fn content_id(plan: &[u8]) -> PlanId {
+    let mut hasher = Sha256::new();
+    hasher.update(ID_DOMAIN);
+    hasher.update(plan);
+    PlanId::from_digest(Digest::from_bytes(hasher.finalize().into()))
 }
 
 /// The one package system the helper installs with so far: `deb` has no root-side signature check (`dpkg -i` verifies nothing), so it
@@ -44,8 +58,8 @@ impl InstallPlan {
     /// Reads the verified bytes into the record, once.
     ///
     /// # Errors
-    /// [`PlanRefused`] (one equal answer outward; the reason is for the audit): the bytes do not fit the closed format, the `plan_id` in them
-    /// is not the id the verifier checked, or a value is no value of its type.
+    /// [`PlanRefused`] (one equal answer outward; the reason is for the audit): the bytes do not fit the closed format, their content address is
+    /// not the id the verifier checked, or a value is no value of its type.
     pub fn from_verified(plan: &VerifiedPlan) -> Result<Self, PlanRefused> {
         let text = std::str::from_utf8(plan.bytes())
             .map_err(|_| PlanRefused::because(PlanRefusalReason::NotThisFormat))?;
@@ -56,10 +70,11 @@ impl InstallPlan {
     pub(crate) fn from_text(text: &str, verified: PlanId) -> Result<Self, PlanRefused> {
         let file: PlanFile = parse_toml(text, PLAN_FORMAT)
             .map_err(|_| PlanRefused::because(PlanRefusalReason::NotThisFormat))?;
-        let id = PlanId::from_hex(&file.plan_id).filter(|id| *id == verified);
-        let Some(id) = id else {
+        // the id is the content address of exactly these bytes: a plan under another id is not the plan the prompt named
+        if content_id(text.as_bytes()) != verified {
             return Err(PlanRefused::because(PlanRefusalReason::WrongPlanId));
-        };
+        }
+        let id = verified;
         let package = PackageName::parse(&file.package)
             .map_err(|_| PlanRefused::because(PlanRefusalReason::BadPackage))?;
         let version = Version::parse(&file.version)

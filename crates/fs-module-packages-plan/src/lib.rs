@@ -6,11 +6,12 @@
 //! reads THOSE bytes, once, into a typed record. There is no argument list and no free text in the record: the helper builds the one root
 //! command itself from compiled words, so a plan written by a service (possibly driven by an AI) can never add a flag.
 //!
-//! The file is TOML with closed keys and the key `format = "fs-install-plan/1"` first (the one reader `parse_toml` of the door checks it):
+//! The file is TOML with closed keys and the key `format = "fs-install-plan/1"` first (the one reader `parse_toml` of the door checks it). The id of a
+//! plan is NOT in the file: it is the content address of the file ([`content_id`]), so the person who sees the id in the prompt approves exactly the bytes
+//! that were signed:
 //!
 //! ```toml
 //! format = "fs-install-plan/1"
-//! plan_id = "00112233445566778899aabbccddeeff"
 //! package = "tasks"
 //! version = "1.2.3"
 //! system = "rpm"
@@ -26,7 +27,7 @@ mod plan;
 mod refusal;
 mod values;
 
-pub use plan::InstallPlan;
+pub use plan::{InstallPlan, content_id};
 pub use refusal::{PlanRefusalReason, PlanRefused};
 pub use values::{StagedDigest, StagedName};
 
