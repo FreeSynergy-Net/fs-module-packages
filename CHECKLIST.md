@@ -2,6 +2,8 @@
 
 Open items for this repo. Done = tick the line in the same commit that does the work.
 
+- [ ] 28.12. `fs-packages-install-plan` (new crate, moved from `fs-core-install-plan`): until the index holds `fs-os-contract`, `fs-format-toml` and the registry values at 0.4.0, the build uses `.fs/ci-patch.toml` (pushed shas); the lock-only commit before the landing drops the file. The crate's own cards are in `crates/fs-packages-install-plan/CHECKLIST.md`.
+
 - [x] 26.12. own-files (`crates/fs-module-packages-own-files`): the manifest asks `fs-format-targz` 0.0.2 (the release that carries the second-gzip-member refusal, the name rules and the exact wrapper name), the lock is committed from the registry, no `[patch]` anywhere.
 - [ ] 25.12. own-files: the Windows port of the `current` link (a symbolic link of Unix; `platform.rs` says `unsupported-on-windows{symlink}` and does not act) and the fixed permission bits
 - [x] 26.12. own-files: `files()` (the real absolute files of the active version from the kind's own list, scope `ThisUser`; absent is `NotFound`, a missing or damaged list is `CannotProve`), `origin()` (the signer that vouched at install and the source as a hint; `Unknown` for a package without a list or a list made afterwards) and `launchable()` (one safe program in `bin`) are answered from the ledger
