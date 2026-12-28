@@ -14,13 +14,13 @@ publish = ["freesynergy"]
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 # The verifier of the signed plan (`PlanVerifier`, `VerifiedPlan`) and the instant (`Utc`).
 # `PackageName` and `Version`.
-fs-core-value = { version = "0.3.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 # The rpm kind (feature `rpm`).
 fs-os-linux = { version = "0.1.0", registry = "freesynergy", features = ["rpm"], optional = true }
 # Raw per-thread user change, the root check.
 rustix = { version = "1", features = ["fs", "process", "thread"] }
 fs-core-door-signing = { version = "0.1.0", registry = "freesynergy" }
-fs-core-time = { version = "0.3.0", registry = "freesynergy" }
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
 # The record the verified bytes are read into.
 fs-module-packages-plan = { version = "0.1.0", path = "../fs-module-packages-plan" }
 

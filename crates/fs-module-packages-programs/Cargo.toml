@@ -16,4 +16,4 @@ kit = []
 
 [dependencies]
 # `PackageName` (the package the call names) and `ProgramName` (the checked name of a program): the value crate of the core.
-fs-core-value = { version = "0.3.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }

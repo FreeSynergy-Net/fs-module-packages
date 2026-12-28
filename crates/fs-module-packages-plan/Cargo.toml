@@ -13,7 +13,7 @@ publish = ["freesynergy"]
 # The package system name and the id of a plan.
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 # `PackageName` and `Version` (the release that holds them is 0.6.0: the requirement is raised with it; see the CHECKLIST).
-fs-core-value = { version = "0.3.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 # `VerifiedPlan` (the bytes a trusted key signed), `parse_toml` (the one reader of root-owned TOML) and the format name.
 fs-core-door-signing = { version = "0.1.0", registry = "freesynergy" }
 serde = { version = "1", features = ["derive"] }
