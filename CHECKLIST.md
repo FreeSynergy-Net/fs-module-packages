@@ -196,9 +196,7 @@ Open items for this repo. Done = tick the line in the same commit that does the 
 - [ ] 28.12. REPORT PATH, cards from the security readers: (1) run the helper spawn off the async worker (`spawn_blocking` or a thread): the elevation prompt waits for a password and must not stall other calls; (2) presence compares the version text with `==`: state the package system's spelling (the rpm release part) or compare a typed `Version`; (3) a refused or failed helper leaves the plan files (plan, signature, staged file) in the person's plan place: a sweep of old plan files.
 - [ ] 28.12. REPORT PATH, cards of the second security reader: (1) in `handler.rs` the let-else `refused("bad-call")` returns without ending the job: unreachable today, but end the job Refused there so it can never stay running; (2) the presence check proves name and version only, not origin or digest: say in the record doc that the helper's own digest check is the real proof, and let the real `PresenceCheck` name the origin where the package system can; (3) `SpawnRunner` uses `env_clear` plus a fixed `PATH`, so a prompt other than pkexec cannot pass the service's environment on.
 
-## Triage of the old store `fs-packages` (28.12.2026; paper "Triage of fs-packages")
-- [ ] Desktop entry of a program installed by the own-files kind: placed by the install and owned by the installed record (what `links` / `relink` of the old engine did); rpm and deb packages carry their own entry. Waits for the decision whether the own-files kind stays after the shrink wave.
-- [ ] Running check (a program in use blocks an update): carry the old test CASES of the engine as rows when the trait of the install-flow proposal exists.
+## Triage of the old store `fs-packages` (28.12.2026; paper "Triage of fs-packages"; the desktop-entry and running-check cards moved to the checklist of the OS kind `tar-gz`, repo fs-os-linux)
 - [ ] Update hint for programs: one read word of this module ("is there an update for me", the old `fs-packages-client`); the program never downloads.
 
 ## V1 card: one OS user per module service (owner decision 28.12.2026; security class; shape accepted with conditions)
