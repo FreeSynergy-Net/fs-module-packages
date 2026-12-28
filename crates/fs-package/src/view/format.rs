@@ -16,7 +16,6 @@ impl Format {
     /// # Errors
     /// [`ViewError::Format`] when the text is not a kebab word.
     pub fn new(text: &str) -> Result<Self, ViewError> {
-        let text = text.trim();
         check_kebab(text).map_err(|_| ViewError::Format)?;
         Ok(Self(text.to_owned()))
     }

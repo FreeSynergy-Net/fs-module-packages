@@ -139,7 +139,7 @@ fn a_format_is_a_plain_lower_case_word_and_a_file_carries_it_only_when_told() {
         assert_eq!(Format::new(fine).expect(fine).as_str(), fine);
     }
     for bad in [
-        "", "RPM", "-rpm", "1rpm", "a b", "a/b", "tar.gz", "a--b", "rpm-",
+        "", "RPM", "-rpm", "1rpm", "a b", "a/b", "tar.gz", "a--b", "rpm-", " rpm ", "rpm\n",
     ] {
         assert_eq!(Format::new(bad), Err(ViewError::Format), "{bad:?}");
     }
