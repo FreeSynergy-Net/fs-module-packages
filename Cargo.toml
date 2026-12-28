@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-package", "crates/fs-package-service", "crates/fs-module-packages-system", "crates/fs-module-packages-deb", "crates/fs-module-packages-programs", "crates/fs-module-packages-rpm", "crates/fs-module-packages-own-files", "crates/fs-packages-install-plan"]
+members = ["crates/fs-packages-install-plan"]
+# The old crates stay in the tree, outside the build: one version per own crate (they pin the old registry line). No new release of them; each is deleted when its last consumer is gone (CHECKLIST card).
+exclude = ["crates/fs-package", "crates/fs-package-service", "crates/fs-module-packages-system", "crates/fs-module-packages-deb", "crates/fs-module-packages-programs", "crates/fs-module-packages-rpm", "crates/fs-module-packages-own-files"]
 
 [workspace.package]
 version = "0.6.2"
