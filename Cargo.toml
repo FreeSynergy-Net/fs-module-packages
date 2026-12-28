@@ -5,7 +5,7 @@ members = ["crates/fs-packages-install-plan"]
 exclude = ["crates/fs-package", "crates/fs-package-service", "crates/fs-module-packages-system", "crates/fs-module-packages-deb", "crates/fs-module-packages-programs", "crates/fs-module-packages-rpm", "crates/fs-module-packages-own-files"]
 
 [workspace.package]
-version = "0.6.2"
+version = "0.1.0"
 authors = ["FreeSynergy <support@freesynergy.net>"]
 repository = "https://github.com/FreeSynergy-Net/fs-module-packages"
 edition = "2024"
