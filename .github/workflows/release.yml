@@ -1,25 +1,31 @@
-# Release of the module `packages` on a version tag (fs-release caller, pinned): ONE arch RPM `fs-module-packages` (kind module).
+# The old module release (the RPM of fs-package-service) is gone with the exclusion of the old crates (CHECKLIST card); this repo releases the library crate fs-packages-install-plan.
+# Copy to <library repo>/.github/workflows/release.yml (pure library: no binaries, no packages, no signature).
+# Every tag vX.Y.Z creates a GitHub Pre-release whose notes are the section `## X.Y.Z` (or `## <name> X.Y.Z`) of CHANGELOG.md.
+# The run fails (before anything is created) unless tag = Cargo workspace version = non-empty CHANGELOG section.
+# Pin to a full commit SHA of a reviewed state of fs-release (NOT @main); the SHA must contain library mode (bundle 0.0.8 or later).
 name: release
 on:
-  push: { tags: ["v*"] }
+  push:
+    tags: ["v*"]
+
 permissions:
-  actions: read
-  contents: write
-  id-token: write
-  attestations: write
-  packages: write
+  contents: read
+
 jobs:
   release:
+    # the called workflow can only have the rights its caller grants, and GitHub refuses the whole run at startup when a job of it asks for more than the caller gives:
+    # the central release.yml (all its kinds, its nested _release-* workflows) asks for contents: write (the release), actions: read (the check run of the tag),
+    # id-token: write + attestations: write (the attestation of the files) and packages: write (the container job). Test: crates/fs-release/tests/workflows_caller_permissions.rs
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      attestations: write
+      packages: write
     uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@d31aa75d8cef5cf8a90b232835ea85e70825ac09
     with:
-      kind: module
-      # `name` is the HOST module name (RPM = fs-module-packages), not the repo name; `binaries` is exactly the one service.
-      name: packages
-      binaries: fs-package-service
-      cargo-package: fs-package-service
-      # No second binary exists: exactly the one service is packaged.
-      macos: false
-      windows-targets: "x86_64"
-    secrets:
-      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+      kind: library                  # library mode must be asked for; an empty `binaries` without it is an error (no silent release without packages)
+      # binaries stays EMPTY
+      name: fs-packages-install-plan            # release title "<name> <tag>" (default - repository name)
+      # working-directory: "."
+      # dry-run: false
