@@ -79,7 +79,7 @@ Open items for this repo. Done = tick the line in the same commit that does the 
 - [ ] 21.12. Meaning of store version in the minimum-store field · once programs have no code, is store the module version or the package version (decision needed)
 - [ ] 21.12. Needed component removal refused · Removing a needed component is refused with the name of the program that needs it
 - [ ] 21.12. New installer: find which features of the old fs-packages are missing · The new installer has fewer features than the old fs-packages; find out which and why
-- [ ] 21.12. No CHANGELOG line for the packaging commit (version commit rewrites Unreleased heading)
+- [x] 21.12. No CHANGELOG line for the packaging commit (version commit rewrites Unreleased heading) (28.12.2026: Unreleased carries its lines; every commit adds its own)
 - [ ] 21.12. Not checked: whether a real pkexec install works from a process started by the host (no one has proven it); dnf channel and bundle Requires
 - [ ] 21.12. On iOS builds the catalog installs data only · installable kinds are handed in by the build; an iOS build registers no OS install backend; not built or proven
 - [ ] 21.12. One command surface for the store · Decide whether store writes go through the contract write methods or through the form source; keys follow the architecture decision record (decision needed)
