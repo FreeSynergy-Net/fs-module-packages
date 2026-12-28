@@ -2,7 +2,7 @@
 
 use fs_kernel_signing::{Digest, SignatureKind};
 use fs_package::view::{
-    FileView, MAX_ADDRESS, MAX_FILES, MAX_MIRRORS, MAX_RELEASES, MAX_TEXT, MediaType, MirrorState,
+    FileView, Format, MAX_ADDRESS, MAX_FILES, MAX_MIRRORS, MAX_RELEASES, MAX_TEXT, MirrorState,
     MirrorView, Name, Release, ReleaseView, SignatureView, Target, Version,
 };
 use fs_package::{OfferView, ViewError};
@@ -134,26 +134,12 @@ fn a_refusal_names_the_fact_never_the_input() {
 }
 
 #[test]
-fn a_media_type_is_type_slash_subtype_of_plain_lower_case_and_a_file_carries_it_only_when_told() {
-    for fine in [
-        "application/x-rpm",
-        "application/vnd.debian.binary-package",
-        "application/gzip",
-    ] {
-        assert_eq!(MediaType::new(fine).expect(fine).as_str(), fine);
+fn a_format_is_a_plain_lower_case_word_and_a_file_carries_it_only_when_told() {
+    for fine in ["rpm", "deb", "own-files", "x86-pkg2"] {
+        assert_eq!(Format::new(fine).expect(fine).as_str(), fine);
     }
-    for bad in [
-        "",
-        "rpm",
-        "application/",
-        "/x-rpm",
-        "Application/X-Rpm",
-        "a/b;q=1",
-        "a/b c",
-        "a/b/c",
-        &format!("a/{}", "b".repeat(100)),
-    ] {
-        assert_eq!(MediaType::new(bad), Err(ViewError::MediaType), "{bad:?}");
+    for bad in ["", "RPM", "-rpm", "1rpm", "a b", "a/b", &"a".repeat(65)] {
+        assert_eq!(Format::new(bad), Err(ViewError::Format), "{bad:?}");
     }
     let plain = FileView::new(
         name(),
@@ -163,12 +149,9 @@ fn a_media_type_is_type_slash_subtype_of_plain_lower_case_and_a_file_carries_it_
         1,
     );
     assert!(
-        plain.media_type.is_none(),
+        plain.format.is_none(),
         "an offer that does not say names no format"
     );
-    let told = plain.with_media_type(MediaType::new("application/x-rpm").expect("type"));
-    assert_eq!(
-        told.media_type.as_ref().map(MediaType::as_str),
-        Some("application/x-rpm")
-    );
+    let told = plain.with_format(Format::new("rpm").expect("format"));
+    assert_eq!(told.format.as_ref().map(Format::as_str), Some("rpm"));
 }

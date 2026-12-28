@@ -14,13 +14,13 @@
 
 mod error;
 mod file;
-mod media_type;
+mod format;
 mod names;
 mod offer;
 
 pub use error::ViewError;
 pub use file::{FileView, MirrorState, MirrorView, SignatureView};
-pub use media_type::MediaType;
+pub use format::Format;
 pub use names::{Name, Release, Target, Version};
 pub use offer::{
     MAX_ADDRESS, MAX_FILES, MAX_MIRRORS, MAX_RELEASES, MAX_TEXT, OfferView, ReleaseView,

@@ -13,8 +13,8 @@ pub enum ViewError {
     Release,
     /// Not a target `toolchain+architecture+packager`.
     Target,
-    /// Not a media type `type/subtype`.
-    MediaType,
+    /// Not a format word.
+    Format,
     /// A free text that is too long or has control characters.
     Text,
     /// An address that is too long or has control characters.
@@ -29,7 +29,7 @@ impl fmt::Display for ViewError {
             Self::Name => "not a package name",
             Self::Release => "not a release",
             Self::Target => "not a target",
-            Self::MediaType => "not a media type",
+            Self::Format => "not a format word",
             Self::Text => "a text that is too long or not plain",
             Self::Address => "an address that is too long or not plain",
             Self::TooMany => "more entries than the view takes",

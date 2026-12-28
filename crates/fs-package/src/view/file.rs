@@ -4,7 +4,7 @@
 use fs_kernel_signing::{Digest, SignatureKind};
 
 use super::offer::{MAX_ADDRESS, MAX_MIRRORS};
-use super::{MediaType, Name, Release, Target, ViewError};
+use super::{Format, Name, Release, Target, ViewError};
 
 /// Whether a mirror holds the file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -85,8 +85,9 @@ pub struct FileView {
     pub digest: Digest,
     /// Its size in bytes.
     pub size: u64,
-    /// The format of the bytes; `None` when the offer does not say (the install then refuses: the ending and the backend come from it).
-    pub media_type: Option<MediaType>,
+    /// The format word of the bytes (`fs:format`); `None` when the offer does not say (the install then refuses: the media type, the ending and
+    /// the backend come from the format directory by this word).
+    pub format: Option<Format>,
     /// The signature; `None` for an unsigned file.
     pub signature: Option<SignatureView>,
     /// Where to fetch it.
@@ -103,16 +104,16 @@ impl FileView {
             target,
             digest,
             size,
-            media_type: None,
+            format: None,
             signature: None,
             mirrors: Vec::new(),
         }
     }
 
-    /// With the media type of its bytes.
+    /// With the format word of its bytes.
     #[must_use]
-    pub fn with_media_type(mut self, media_type: MediaType) -> Self {
-        self.media_type = Some(media_type);
+    pub fn with_format(mut self, format: Format) -> Self {
+        self.format = Some(format);
         self
     }
 

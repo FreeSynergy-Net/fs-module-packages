@@ -50,7 +50,7 @@ pub use ready::Ready;
 pub use refusal::{Refusal, Refusals};
 pub use ruling::{Reason, Ruling};
 pub use shelf::{Held, Shelf, ShelfLimits};
-pub use view::{MediaType, OfferView, ViewError};
+pub use view::{Format, OfferView, ViewError};
 
 /// Why a step of the flow did not happen: the one [`Reason`] the gates use too.
 pub type Stop = Reason;
