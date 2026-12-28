@@ -2,8 +2,8 @@
 
 use fs_kernel_signing::{Digest, SignatureKind};
 use fs_package::view::{
-    FileView, MAX_ADDRESS, MAX_FILES, MAX_MIRRORS, MAX_RELEASES, MAX_TEXT, MirrorState, MirrorView,
-    Name, Release, ReleaseView, SignatureView, Target, Version,
+    FileView, MAX_ADDRESS, MAX_FILES, MAX_MIRRORS, MAX_RELEASES, MAX_TEXT, MediaType, MirrorState,
+    MirrorView, Name, Release, ReleaseView, SignatureView, Target, Version,
 };
 use fs_package::{OfferView, ViewError};
 
@@ -131,4 +131,44 @@ fn a_refusal_names_the_fact_never_the_input() {
     ] {
         assert!(!format!("{error} {error:?}").contains("secret"));
     }
+}
+
+#[test]
+fn a_media_type_is_type_slash_subtype_of_plain_lower_case_and_a_file_carries_it_only_when_told() {
+    for fine in [
+        "application/x-rpm",
+        "application/vnd.debian.binary-package",
+        "application/gzip",
+    ] {
+        assert_eq!(MediaType::new(fine).expect(fine).as_str(), fine);
+    }
+    for bad in [
+        "",
+        "rpm",
+        "application/",
+        "/x-rpm",
+        "Application/X-Rpm",
+        "a/b;q=1",
+        "a/b c",
+        "a/b/c",
+        &format!("a/{}", "b".repeat(100)),
+    ] {
+        assert_eq!(MediaType::new(bad), Err(ViewError::MediaType), "{bad:?}");
+    }
+    let plain = FileView::new(
+        name(),
+        version("1.0.0"),
+        Target::parse(RPM).expect("target"),
+        digest('a'),
+        1,
+    );
+    assert!(
+        plain.media_type.is_none(),
+        "an offer that does not say names no format"
+    );
+    let told = plain.with_media_type(MediaType::new("application/x-rpm").expect("type"));
+    assert_eq!(
+        told.media_type.as_ref().map(MediaType::as_str),
+        Some("application/x-rpm")
+    );
 }
