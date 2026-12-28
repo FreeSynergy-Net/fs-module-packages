@@ -5,4 +5,5 @@ fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", re
 fs-core-command = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
-fs-os-contract = { git = "https://github.com/FreeSynergy-Net/fs-os", rev = "ab68f97ba785255f1adf7222a895e788b41976f9" }
+fs-os-contract = { git = "https://github.com/FreeSynergy-Net/fs-os", rev = "774d7a95e7c2fe3dc1d75067005e3b1410a6ec3a" }
+fs-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-format-toml", rev = "96e52608aed4545a5e0c278c0b758d295df6c769" }
