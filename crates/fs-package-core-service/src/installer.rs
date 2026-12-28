@@ -7,6 +7,7 @@ use std::sync::Arc;
 use fs_core_os::PlanId;
 use fs_kernel_signing::CheckedName as _;
 use fs_kernel_signing::{Digest, Purpose, Staged, Verifier, VerifyRequest};
+use fs_package::view::Format;
 use fs_package::{Gates, Machine};
 
 use crate::plan_writer::{PlanRequest, PlanWriter};
@@ -64,6 +65,7 @@ pub struct Installer {
     signature: Arc<dyn Verifier>,
     target: Box<dyn InstallTarget>,
     plans: Option<PlanWriter>,
+    accepted: Option<Vec<Format>>,
 }
 
 impl Installer {
@@ -83,6 +85,7 @@ impl Installer {
             signature,
             target,
             plans: None,
+            accepted: None,
         }
     }
 
@@ -94,10 +97,33 @@ impl Installer {
         self
     }
 
+    /// The formats the backend of this install accepts (the format words of the offers: `rpm`, `deb`, `own-files`). Once set, a file of
+    /// another format, or one whose offer names no format, is refused BEFORE anything is fetched or staged (`format-refused`,
+    /// `format-unknown`); a replacement of the old unchecked ending of the staged name (wave "format of an offer file").
+    #[must_use]
+    pub fn accepting(mut self, formats: Vec<Format>) -> Self {
+        self.accepted = Some(formats);
+        self
+    }
+
+    /// Whether the backend accepts the format the offer names for the chosen file (when a list is set).
+    fn judge_format(&self, format: Option<&Format>) -> Result<(), Refused> {
+        let Some(accepted) = &self.accepted else {
+            return Ok(());
+        };
+        match format {
+            None => Err(Refused::new("format-unknown")),
+            Some(format) if !accepted.contains(format) => {
+                Err(Refused::with("format-refused", format.as_str().to_owned()))
+            }
+            Some(_) => Ok(()),
+        }
+    }
+
     /// Installs the offer `name`.
     ///
     /// # Errors
-    /// [`Refused`]: `not-offered`, `gates-refused` (detail: the first gate and reason), `no-bytes`, `wrong-bytes` (not the hash the
+    /// [`Refused`]: `not-offered`, `gates-refused` (detail: the first gate and reason), `format-unknown`, `format-refused` (detail: the format word), `no-bytes`, `wrong-bytes` (not the hash the
     /// offer names), `not-signed`, `place-refused`, and with plans `plan-refused`, `plan-declined`, `plan-pending`, `plan-not-written`.
     pub fn install(&self, name: &str) -> Result<Installed, Refused> {
         let offer = self
@@ -114,6 +140,7 @@ impl Installer {
                     detail: first.map(|r| format!("{}: {}", r.gate, r.reason.code())),
                 }
             })?;
+        self.judge_format(admitted.file().format.as_ref())?;
         let bytes = self
             .source
             .bytes(admitted.package(), admitted.version())
