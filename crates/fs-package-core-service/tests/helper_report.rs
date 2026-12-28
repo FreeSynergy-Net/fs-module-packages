@@ -13,7 +13,7 @@ mod support;
 use std::ffi::OsString;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use fs_core_door_client::Verified;
 use fs_core_os::{PlanId, Presence};
@@ -226,5 +226,5 @@ fn the_real_elevation_refuses_where_the_helper_is_not_installed() {
     }
     let id = PlanId::of_plan(b"plan");
     let no = SystemElevation.argv(id).unwrap_err();
-    assert!(!no.word.is_empty());
+    assert_ne!(no.word, "");
 }
