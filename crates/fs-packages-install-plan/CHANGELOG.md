@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0
+## 0.7.0
 
 - (written with AI help, Claude Sonnet 5.5) The crate is renamed `fs-packages-install-plan` and lives in the repo `fs-module-packages` (it was `fs-core-install-plan` in the repo `fs-core-connector`); it depends on `fs-os-contract` (was `fs-core-os`) and `fs-format-toml` (was `fs-core-format-toml`). No alias, no re-export. Version 0.1.0 (nothing was tagged under the old name). The lines below are the history of the old crate.
 
