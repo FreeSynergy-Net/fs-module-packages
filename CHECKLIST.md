@@ -44,7 +44,7 @@ Open items for this repo. Done = tick the line in the same commit that does the 
 - [ ] 21.12. catalog/commands.json needed before the installer fill · MT item from 08.12: the packages module needs its commands file before the installer can be filled.
 - [ ] 21.12. catalog/commands.json with eight write commands lies in the old program fs-packages; its server answers unsupported
 - [x] 21.12. Changelog line for updating programs with requirements · the 0.3.0 changelog must say that updating a program with requirements is refused in the window and that users update with dnf for now; not verified as written (28.12.2026: verified written, CHANGELOG lines on the refusal `update-with-requirements`)
-- [ ] 21.12. CHANGELOG of fs-module-packages and fs-module-catalog still names an old pin and has a German section · pin lines updated in release-prep; German sections left
+- [x] 21.12. CHANGELOG of fs-module-packages and fs-module-catalog still names an old pin and has a German section · pin lines updated in release-prep; German sections left (28.12.2026: the German section of the changelog is removed, files are English; old pin lines are history)
 - [ ] 21.12. Confirm step cannot prove the offer was read again · the caller must ensure the current offer is read again; idea for a later check
 - [ ] 21.12. Cyclic module reads refused · The module read never reads back; the shell refuses its own name
 - [ ] 21.12. Doors gate passed silently inside the check job for desk.rs; no separate doors log line
