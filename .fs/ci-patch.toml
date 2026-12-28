@@ -13,9 +13,10 @@ fs-core-command = { git = "https://github.com/FreeSynergy-Net/fs-core-registry",
 fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "ea6e5d3e0df529cb744115d83204e9fc3f1d36a5" }
-# door crates: fs-core-door-signing, -wiring, -wiring-kit, -plan-key, -service: repo fs-core-door, branch unreviewed/door-plan-key.
-fs-core-door-signing = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "76df9c1cad3e8e34094c49e9abd14def7f2a4ade" }
-fs-core-door-wiring = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "76df9c1cad3e8e34094c49e9abd14def7f2a4ade" }
-fs-core-door-wiring-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "76df9c1cad3e8e34094c49e9abd14def7f2a4ade" }
-fs-core-door-plan-key = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "76df9c1cad3e8e34094c49e9abd14def7f2a4ade" }
-fs-core-door-service = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "76df9c1cad3e8e34094c49e9abd14def7f2a4ade" }
+# door crates: fs-core-door-signing, -wiring, -wiring-kit, -plan-key, -service, -client: repo fs-core-door, branch unreviewed/door-plan-key.
+fs-core-door-signing = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "5ba7937fe58ccbe837552b4302215852f9a0ea5c" }
+fs-core-door-wiring = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "5ba7937fe58ccbe837552b4302215852f9a0ea5c" }
+fs-core-door-wiring-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "5ba7937fe58ccbe837552b4302215852f9a0ea5c" }
+fs-core-door-plan-key = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "5ba7937fe58ccbe837552b4302215852f9a0ea5c" }
+fs-core-door-service = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "5ba7937fe58ccbe837552b4302215852f9a0ea5c" }
+fs-core-door-client = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "5ba7937fe58ccbe837552b4302215852f9a0ea5c" }
