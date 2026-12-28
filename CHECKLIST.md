@@ -2,6 +2,7 @@
 
 Open items for this repo. Done = tick the line in the same commit that does the work.
 
+- [ ] Card (28.12.2026): the old crates `fs-package`, `fs-package-service`, `fs-module-packages-system`, `-deb`, `-programs`, `-rpm`, `-own-files` are excluded from the workspace (the root `Cargo.toml` `exclude`): they pin the old registry line and would break the rule one version per own crate. They get no new release. Consumer to move first: `fs-package-core-service` (the installer lane, C3). Each crate is deleted when its last consumer is gone.
 - [ ] 28.12. `fs-packages-install-plan` (new crate, moved from `fs-core-install-plan`): until the index holds `fs-os-contract`, `fs-format-toml` and the registry values at 0.4.0, the build uses `.fs/ci-patch.toml` (pushed shas); the lock-only commit before the landing drops the file. The crate's own cards are in `crates/fs-packages-install-plan/CHECKLIST.md`.
 
 - [x] 26.12. own-files (`crates/fs-module-packages-own-files`): the manifest asks `fs-format-targz` 0.0.2 (the release that carries the second-gzip-member refusal, the name rules and the exact wrapper name), the lock is committed from the registry, no `[patch]` anywhere.
