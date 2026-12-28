@@ -1,5 +1,4 @@
 # .fs/ci-patch.toml of fs-module-packages: crates not in the index yet, by the head sha of a pushed org branch (connector unreviewed/c8-port-and-distro-040, door unreviewed/door-plan-key, registry main, format-toml unreviewed/c10-toml-bytes). Never landed on main, never tagged.
-# Never landed on main or a tag.
 [registries.freesynergy]
 index = "https://github.com/FreeSynergy-Net/fs-crates"
 
