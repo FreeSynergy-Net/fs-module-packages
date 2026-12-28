@@ -34,6 +34,8 @@ path = "src/main.rs"
 required-features = ["rpm"]
 
 [dev-dependencies]
+# The door's kit: a really signed and placed pair (dev only, behind the test cfg of the OS crate).
+fs-core-door-wiring-kit = { version = "0.1.0", registry = "freesynergy" }
 sha2 = "0.11"
 tempfile = "3"
 
