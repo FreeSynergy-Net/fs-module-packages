@@ -1,0 +1,22 @@
+# .fs/ci-patch.toml of fs-module-packages (prepared text; the CI variant of C7 is not built yet). Lines from C8, full shas, org repos.
+# Never landed on main or a tag.
+[registries.freesynergy]
+index = "https://github.com/FreeSynergy-Net/fs-crates"
+
+[patch.freesynergy]
+fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "2cd9629b557f7e544e330c956f775e886547064f" }
+fs-core-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "2cd9629b557f7e544e330c956f775e886547064f" }
+fs-core-connector = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "2cd9629b557f7e544e330c956f775e886547064f" }
+fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "2cd9629b557f7e544e330c956f775e886547064f" }
+fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-command = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "ea6e5d3e0df529cb744115d83204e9fc3f1d36a5" }
+# door crates: fs-core-door-signing, -wiring, -wiring-kit, -plan-key, -service: repo fs-core-door, rev b99c827994b37816971ba770e072c6b40fc555d1 (unreviewed/door-plan-key), CONFIRMED by C1 (holds plan-key and wiring-kit with signed_pair, every manifest on registry 0.4.0; 4a1bfc4c was the pin round before signed_pair existed). The door own .fs/ci-patch.toml names C8 b8d6a77d for contract, os, connector and install-plan; this table names 2cd9629b (C8 newer head): the door crates must build against it too (check in the CI run).
+fs-core-door-signing = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b99c827994b37816971ba770e072c6b40fc555d1" }
+fs-core-door-wiring = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b99c827994b37816971ba770e072c6b40fc555d1" }
+fs-core-door-wiring-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b99c827994b37816971ba770e072c6b40fc555d1" }
+fs-core-door-plan-key = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b99c827994b37816971ba770e072c6b40fc555d1" }
+fs-core-door-service = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b99c827994b37816971ba770e072c6b40fc555d1" }
