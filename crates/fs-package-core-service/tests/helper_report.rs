@@ -12,8 +12,8 @@ mod support;
 
 use std::ffi::OsString;
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use fs_core_door_client::Verified;
 use fs_core_os::{PlanId, Presence};

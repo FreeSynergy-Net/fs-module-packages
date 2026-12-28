@@ -1267,6 +1267,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
+name = "fracindex"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c99752c09ac7ea07d49db61bfe85e35ff5415c679b38bc6aeef8d5252ad0954c"
+dependencies = [
+ "smallvec",
+]
+
+[[package]]
 name = "fs-catalog-appstream"
 version = "0.5.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -1288,12 +1297,23 @@ source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "8d6bf6409956a4890873ca18ae7dc9c20cf1de5d0b825ef370befcc4393335f7"
 
 [[package]]
+name = "fs-core-code"
+version = "0.3.0"
+
+[[package]]
 name = "fs-core-command"
 version = "0.1.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "f235bd6e928e5cdd58e93bdb0a9b83ec5df90dbe52c7c00e5cc9331084f74cc1"
 dependencies = [
- "fs-core-value",
+ "fs-core-value 0.1.0",
+]
+
+[[package]]
+name = "fs-core-command"
+version = "0.3.0"
+dependencies = [
+ "fs-core-value 0.3.0",
 ]
 
 [[package]]
@@ -1302,7 +1322,6 @@ version = "0.1.0"
 dependencies = [
  "fs-core-contract",
  "fs-core-os",
- "rustix 1.1.6",
 ]
 
 [[package]]
@@ -1310,9 +1329,9 @@ name = "fs-core-contract"
 version = "0.1.0"
 dependencies = [
  "capnp",
- "fs-core-command",
+ "fs-core-command 0.3.0",
  "fs-core-time",
- "fs-core-value",
+ "fs-core-value 0.3.0",
 ]
 
 [[package]]
@@ -1323,7 +1342,7 @@ dependencies = [
  "fs-core-connector",
  "fs-core-contract",
  "fs-core-time",
- "fs-core-value",
+ "fs-core-value 0.3.0",
 ]
 
 [[package]]
@@ -1336,9 +1355,68 @@ dependencies = [
  "fs-core-door-client",
  "fs-core-os",
  "fs-core-time",
- "fs-core-value",
- "rustix 1.1.6",
+ "fs-core-value 0.3.0",
  "zeroize",
+]
+
+[[package]]
+name = "fs-core-format"
+version = "0.1.0"
+dependencies = [
+ "fs-core-value 0.1.0",
+]
+
+[[package]]
+name = "fs-core-format-path"
+version = "0.1.0"
+dependencies = [
+ "icu_casemap",
+ "icu_normalizer",
+ "icu_properties",
+]
+
+[[package]]
+name = "fs-core-format-synonyms"
+version = "0.1.0"
+dependencies = [
+ "fs-core-format",
+ "fs-core-value 0.1.0",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "fs-core-format-toml"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "fs-core-install-plan"
+version = "0.1.0"
+dependencies = [
+ "fs-core-format-toml",
+ "fs-core-os",
+ "fs-core-value 0.3.0",
+ "serde",
+]
+
+[[package]]
+name = "fs-core-object-host"
+version = "0.9.0"
+dependencies = [
+ "fs-core-contract",
+ "fs-core-door-client",
+ "fs-core-format-path",
+ "fs-core-time",
+ "fs-core-value 0.3.0",
+ "fs-format-fsp",
+ "fs-object",
+ "fs-objects 0.9.0",
+ "sha2 0.11.3",
+ "tokio",
+ "turso",
 ]
 
 [[package]]
@@ -1347,15 +1425,15 @@ version = "0.1.0"
 dependencies = [
  "fs-core-contract",
  "fs-core-time",
- "fs-core-value",
+ "fs-core-value 0.3.0",
  "rustix 1.1.6",
+ "sha2 0.11.3",
+ "tempfile",
 ]
 
 [[package]]
 name = "fs-core-time"
-version = "0.1.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "035a3f99623be3e1d366cab546003483432978d95aa8e70a53e9502429c43642"
+version = "0.3.0"
 
 [[package]]
 name = "fs-core-value"
@@ -1363,9 +1441,31 @@ version = "0.1.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "f90924b3fa3f8cbbe2cc313813d5ed709c152e919a25ca22e36730cd17b6c8cb"
 dependencies = [
- "fs-core-code",
+ "fs-core-code 0.1.0",
  "iri-string",
  "unicode-normalization",
+]
+
+[[package]]
+name = "fs-core-value"
+version = "0.3.0"
+dependencies = [
+ "fs-core-code 0.3.0",
+ "iri-string",
+ "serde",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "fs-format-fsp"
+version = "0.1.0"
+dependencies = [
+ "fs-core-command 0.1.0",
+ "fs-core-format",
+ "fs-core-format-synonyms",
+ "fs-core-value 0.1.0",
+ "semver",
+ "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]
@@ -1489,7 +1589,7 @@ dependencies = [
  "capnp",
  "fs-kernel-interfaces",
  "fs-kernel-types",
- "fs-objects",
+ "fs-objects 0.5.1",
  "fs-rpc",
  "tokio",
  "uuid",
@@ -1670,14 +1770,14 @@ dependencies = [
 name = "fs-module-packages-door"
 version = "0.1.0"
 dependencies = [
- "fs-core-command",
+ "fs-core-command 0.3.0",
  "fs-core-connector",
  "fs-core-contract",
  "fs-core-door-client",
  "fs-core-door-service",
  "fs-core-os",
  "fs-core-time",
- "fs-core-value",
+ "fs-core-value 0.3.0",
  "fs-module-packages-programs",
  "tempfile",
 ]
@@ -1706,7 +1806,7 @@ version = "0.1.0"
 dependencies = [
  "fs-core-contract",
  "fs-core-door-client",
- "fs-core-value",
+ "fs-core-value 0.3.0",
  "fs-module-packages-system",
 ]
 
@@ -1734,6 +1834,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-object"
+version = "0.9.0"
+dependencies = [
+ "fs-core-time",
+ "fs-core-value 0.3.0",
+ "serde",
+ "sha2 0.11.3",
+]
+
+[[package]]
 name = "fs-object-model"
 version = "0.5.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -1756,6 +1866,27 @@ dependencies = [
  "fs-object-model",
  "fs-types",
  "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "turso",
+ "unicode-normalization",
+ "uuid",
+]
+
+[[package]]
+name = "fs-objects"
+version = "0.9.0"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "fracindex",
+ "fs-core-code 0.3.0",
+ "fs-core-time",
+ "fs-core-value 0.3.0",
+ "getrandom 0.3.4",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -1809,23 +1940,28 @@ dependencies = [
  "capnp",
  "ed25519-dalek",
  "flate2",
- "fs-core-command",
+ "fs-core-command 0.3.0",
  "fs-core-connector",
  "fs-core-contract",
  "fs-core-door-client",
  "fs-core-door-service",
+ "fs-core-install-plan",
+ "fs-core-object-host",
  "fs-core-os",
  "fs-core-time",
- "fs-core-value",
+ "fs-core-value 0.3.0",
+ "fs-format-fsp",
  "fs-kernel-registry",
  "fs-kernel-signing 0.8.7",
  "fs-kernel-signing 0.9.1",
  "fs-module-packages-own-files",
  "fs-module-packages-system",
+ "fs-objects 0.9.0",
  "fs-package",
  "rustix 1.1.6",
  "tar",
  "tempfile",
+ "tokio",
 ]
 
 [[package]]
@@ -1846,7 +1982,7 @@ dependencies = [
  "fs-kernel-way",
  "fs-kernel-words",
  "fs-lib-package-command",
- "fs-objects",
+ "fs-objects 0.5.1",
  "fs-os-rpm",
  "fs-os-unix-way",
  "fs-package",
@@ -1874,7 +2010,7 @@ dependencies = [
  "fs-kernel-trusted-path",
  "fs-kernel-types",
  "fs-kernel-way",
- "fs-objects",
+ "fs-objects 0.5.1",
  "futures",
  "getrandom 0.4.4",
  "hex",
@@ -2303,6 +2439,7 @@ version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1a6f143e9349267b80ae071a6ec25d4797c45756d8b2671a8b24b7b25b81ab94"
 dependencies = [
+ "icu_casemap_data",
  "icu_collections",
  "icu_locale_core",
  "icu_properties",
@@ -2311,6 +2448,12 @@ dependencies = [
  "writeable",
  "zerovec",
 ]
+
+[[package]]
+name = "icu_casemap_data"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "71a5c321208537711696af55bc2ab5dad939e4f6e0aef92dd6a2555deceedf3a"
 
 [[package]]
 name = "icu_collator"
@@ -5803,3 +5946,19 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[patch.unused]]
+name = "fs-core-door-signing"
+version = "0.1.0"
+
+[[patch.unused]]
+name = "fs-core-format-command-line"
+version = "0.1.0"
+
+[[patch.unused]]
+name = "fs-core-format-target"
+version = "0.1.0"
+
+[[patch.unused]]
+name = "fs-core-registry"
+version = "0.3.0"
