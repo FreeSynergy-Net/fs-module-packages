@@ -2,6 +2,10 @@
 
 Module packages: installed packages and install jobs.
 
+## Crate `fs-packages-install-plan`
+
+The plan of one install: the typed record the package service writes, the door signs and the install helper reads once, its text format and the plan id. See `crates/fs-packages-install-plan/README.md`.
+
 ## Crate `fs-package`
 
 First part: the gates that decide whether an offer of the software catalog may be installed on this machine.
