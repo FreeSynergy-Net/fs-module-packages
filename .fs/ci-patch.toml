@@ -1,0 +1,18 @@
+[registries.freesynergy]
+index = "https://github.com/FreeSynergy-Net/fs-crates"
+[patch.freesynergy]
+fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "2cd9629b557f7e544e330c956f775e886547064f" }
+fs-core-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "2cd9629b557f7e544e330c956f775e886547064f" }
+fs-core-connector = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "2cd9629b557f7e544e330c956f775e886547064f" }
+fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "2cd9629b557f7e544e330c956f775e886547064f" }
+fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-command = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "ea6e5d3e0df529cb744115d83204e9fc3f1d36a5" }
+fs-core-door-signing = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b99c827994b37816971ba770e072c6b40fc555d1" }
+fs-core-door-wiring = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b99c827994b37816971ba770e072c6b40fc555d1" }
+fs-core-door-wiring-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b99c827994b37816971ba770e072c6b40fc555d1" }
+fs-core-door-plan-key = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b99c827994b37816971ba770e072c6b40fc555d1" }
+fs-core-door-service = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b99c827994b37816971ba770e072c6b40fc555d1" }
