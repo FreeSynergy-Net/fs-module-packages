@@ -15,3 +15,5 @@ tempfile = "3"
 # The contract crates, from the registry (all at the same version: one copy of each in the graph).
 fs-kernel-registry = { version = "0.8.6", registry = "freesynergy" }
 fs-kernel-signing = { version = "0.8.7", registry = "freesynergy", features = ["measure"] }
+# The checked kebab word (one definition: the format word is checked by the core, not by a copy of its rules).
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }

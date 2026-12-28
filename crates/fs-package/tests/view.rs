@@ -138,7 +138,9 @@ fn a_format_is_a_plain_lower_case_word_and_a_file_carries_it_only_when_told() {
     for fine in ["rpm", "deb", "own-files", "x86-pkg2"] {
         assert_eq!(Format::new(fine).expect(fine).as_str(), fine);
     }
-    for bad in ["", "RPM", "-rpm", "1rpm", "a b", "a/b", &"a".repeat(65)] {
+    for bad in [
+        "", "RPM", "-rpm", "1rpm", "a b", "a/b", "tar.gz", "a--b", "rpm-",
+    ] {
         assert_eq!(Format::new(bad), Err(ViewError::Format), "{bad:?}");
     }
     let plain = FileView::new(
