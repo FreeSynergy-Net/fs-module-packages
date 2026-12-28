@@ -2,6 +2,10 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.7.0
+
+- (written with AI help, Claude Sonnet 5.5) New crate `fs-packages-install-plan` (the plan of ONE install, renamed from `fs-core-install-plan`); the repo releases this library crate only. The old crates of the module (`fs-package`, `fs-package-service`, `fs-module-packages-*`) are excluded from the workspace and get no new release; the module release of the RPM is gone with them.
+
 ## Unreleased
 
 - Added (`fs-packages-install-plan` 0.1.0, new crate, local, not published; written with AI help, Claude Sonnet 5.5): the plan of ONE install, moved from the repo `fs-core-connector` where it was `fs-core-install-plan` (renamed without alias): the closed typed record, the text format `fs-install-plan/1`, its writer and reader, the plan id. It depends on `fs-os-contract` and `fs-format-toml`. Its own version line is 0.1.0; the other crates of this repo are not touched.
