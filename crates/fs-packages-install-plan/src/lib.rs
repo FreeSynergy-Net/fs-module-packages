@@ -1,13 +1,13 @@
 //! The plan of ONE install, as the install helper reads it.
 //!
 //! Pattern: Value Object (parse, don't validate) behind a Verified-Input gate. The package service writes the plan, the door signs it, and
-//! the helper (which runs with administrator rights and is handed ONLY a [`fs_os_contract::PlanId`]) reads it back: the helper's
+//! the helper (which runs with administrator rights and is handed ONLY a [`fs_core_os::PlanId`]) reads it back: the helper's
 //! door's verifier hands over the exact bytes a trusted key signed, and [`InstallPlan::read`]
 //! reads THOSE bytes, once, into a typed record. There is no argument list and no free text in the record: the helper builds the one root
 //! command itself from compiled words, so a plan written by a service (possibly driven by an AI) can never add a flag.
 //!
 //! The file is TOML with closed keys and the key `format = "fs-install-plan/1"` first (the door checks it with the same name, [`PLAN_FORMAT`]). The id of a
-//! plan is NOT in the file: it is the content address of the file ([`fs_os_contract::PlanId::of_plan`]), so the person who sees the id in the prompt approves exactly the bytes
+//! plan is NOT in the file: it is the content address of the file ([`fs_core_os::PlanId::of_plan`]), so the person who sees the id in the prompt approves exactly the bytes
 //! that were signed:
 //!
 //! ```toml

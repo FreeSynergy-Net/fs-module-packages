@@ -11,7 +11,7 @@ publish = ["freesynergy"]
 
 [dependencies]
 # The package system name and the plan id (`PlanId::of_plan`, the ONE definition of the content address).
-fs-os-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 # `PackageName`, `Version` and `Digest` (the release that holds them is 0.4.0 (the one registry release of the stack)).
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 serde = { version = "1", features = ["derive"] }

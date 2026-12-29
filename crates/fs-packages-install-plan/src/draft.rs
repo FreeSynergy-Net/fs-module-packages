@@ -3,11 +3,11 @@
 //! Pattern: Builder with a self-check - a [`PlanDraft`] holds the typed values, renders the ONE canonical text (keys in a fixed order, the
 //! `format` key first, one per line, every value a plain string made from a checked type, so no quote or newline can occur in one), reads
 //! its own output back through the reader (a plan the helper would refuse is never written) and names the id of the bytes
-//! ([`fs_os_contract::PlanId::of_plan`]). The caller signs EXACTLY [`PlanBytes::bytes`] and names [`PlanBytes::id`] to the prompt; the
+//! ([`fs_core_os::PlanId::of_plan`]). The caller signs EXACTLY [`PlanBytes::bytes`] and names [`PlanBytes::id`] to the prompt; the
 //! bytes are never edited, re-rendered or rewritten after the id is named.
 
 use fs_core_value::{PackageName, Version};
-use fs_os_contract::{PackageSystemName, PlanId, RepoId};
+use fs_core_os::{PackageSystemName, PlanId, RepoId};
 
 use crate::{InstallPlan, PLAN_FORMAT, PlanRefusalReason, PlanRefused, StagedDigest, StagedName};
 

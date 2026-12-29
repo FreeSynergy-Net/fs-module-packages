@@ -5,7 +5,7 @@
 
 use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_format_toml::parse_toml;
-use fs_os_contract::{PackageSystemName, PlanId, RepoId};
+use fs_core_os::{PackageSystemName, PlanId, RepoId};
 use serde::Deserialize;
 
 use crate::{PLAN_FORMAT, PLAN_MAX, PlanRefusalReason, PlanRefused, StagedDigest, StagedName};
