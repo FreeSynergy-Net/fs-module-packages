@@ -52,7 +52,7 @@ impl PackageSystem for OwnFiles {
         let staged = order.staged();
         self.unpack_and_switch(
             order.name(),
-            order.version(),
+            &order.version(),
             staged.signer().as_str(),
             staged.bytes(),
             order.source(),

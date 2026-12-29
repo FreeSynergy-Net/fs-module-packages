@@ -51,7 +51,7 @@ impl OwnFiles {
     pub(crate) fn unpack_and_switch(
         &self,
         name: &PackageName,
-        version: Version,
+        version: &Version,
         signer: &str,
         bytes: &[u8],
         source: &str,
@@ -59,7 +59,7 @@ impl OwnFiles {
     ) -> Result<(), OsRefusal> {
         stopped(stop)?;
         let name = name.as_str();
-        let dest = self.dir(name, &version);
+        let dest = self.dir(name, version);
         let new = !dest.is_dir();
         // Unpack beside the target and rename: a half-unpacked version never exists under its name.
         let tmp = dest.with_extension(format!("tmp{}", std::process::id()));

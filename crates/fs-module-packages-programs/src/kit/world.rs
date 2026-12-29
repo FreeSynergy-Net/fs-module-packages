@@ -129,7 +129,7 @@ pub fn kind(at: usize) -> PackageKind {
 pub fn owner(package: &str) -> Owner {
     Owner::new(
         kind(0),
-        PackageName::parse(package).ok().expect("a package name"),
+        PackageName::parse(package).expect("a package name"),
     )
 }
 

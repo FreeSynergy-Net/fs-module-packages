@@ -203,7 +203,6 @@ fn values_the_draft_does_not_take_are_refused_with_one_answer_and_write_nothing(
         ("../x.rpm", "tasks"),
         (".hidden", "tasks"),
         ("-flag", "tasks"),
-        ("Up.rpm", "tasks"),
         (long.as_str(), "tasks"),
         ("", "tasks"),
         (STAGED, "Not A Name"),

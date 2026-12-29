@@ -108,7 +108,7 @@ impl SignatureTrust<'_> {
     }
 }
 
-/// The text key of an operator's "no" (the codes of the OpenPGP kind; another code is a `check-failed` with that code).
+/// The text key of an operator's "no" (the codes of the `OpenPGP` kind; another code is a `check-failed` with that code).
 fn refused(refusal: &Refusal) -> Reason {
     match refusal.code.as_str() {
         "signature-missing" => Reason::new("signature-missing"),

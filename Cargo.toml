@@ -9,23 +9,3 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-packages"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
-
-# The neighbours that are not in the index yet, by the exact sha of the owner's pushed commit; each line goes when its crate is indexed.
-[patch.freesynergy]
-fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-os", rev = "cf903a56f490cafd47a6e3febd02a1984c8e421f" }
-fs-os-unix-peer = { git = "https://github.com/FreeSynergy-Net/fs-os-unix", rev = "1cf4f57e2691f8988b8c8276859c68b9d836965a" }
-fs-connection-local = { git = "https://github.com/FreeSynergy-Net/fs-connection-local", rev = "72b4eb8dcae92bdf8e36f775ede126604db8e115" }
-fs-connection-local-contract = { git = "https://github.com/FreeSynergy-Net/fs-connection-local", rev = "72b4eb8dcae92bdf8e36f775ede126604db8e115" }
-fs-door-client = { git = "https://github.com/FreeSynergy-Net/fs-module-door", rev = "bfc8f39e99528ef004bb95ffc664e83b23a9917b" }
-fs-door-service = { git = "https://github.com/FreeSynergy-Net/fs-module-door", rev = "bfc8f39e99528ef004bb95ffc664e83b23a9917b" }
-fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "c63f3e3b4cedf1109c5e34bdfa645d318db02b76" }
-fs-core-objects-host = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "60ff53515cc961c8c46f6e1509fbf3a83ad20735" }
-fs-core-objects-store = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "60ff53515cc961c8c46f6e1509fbf3a83ad20735" }
-fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-format-fsp", rev = "7cd0445d17d3f18b868e9cee5e6852e891065bb1" }
-fs-object-path = { git = "https://github.com/FreeSynergy-Net/fs-object-path", rev = "7ffddf5c02b55424233dd0a2cd6012eadebce36c" }
-fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "74103ef53ca4f15b2ce5c81836598cde84639eaa" }
-fs-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-format-synonyms", rev = "18c4ef1d9f38ad4137c69c9537b7f0294a3165f6" }
-fs-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-format-toml", rev = "96e52608aed4545a5e0c278c0b758d295df6c769" }
-fs-format-targz = { git = "https://github.com/FreeSynergy-Net/fs-format-targz", rev = "19662e05e9186ef926d122973841d89d198dda6c" }
-fs-operator-signature-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-operator-signature", rev = "db7e30ac8bb29c674b4c880e693190207d43196c" }
-fs-core-operators = { git = "https://github.com/FreeSynergy-Net/fs-core-operators", rev = "9fa943ab70a8bab39a5a03d52b14f664ec506b47" }

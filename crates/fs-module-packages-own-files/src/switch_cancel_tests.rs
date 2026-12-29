@@ -40,7 +40,7 @@ fn a_withdrawal_at_any_look_leaves_the_system_as_it_was() {
     let name = PackageName::parse("tasks").ok().unwrap();
     let raw = bytes(&["a"]);
     object
-        .unpack_and_switch(&name, Version::new(1, 0, 0), "K", &raw, "s", &|| false)
+        .unpack_and_switch(&name, &Version::new(1, 0, 0), "K", &raw, "s", &|| false)
         .unwrap();
     let list = ManifestStore::new(tmp.path()).load("tasks").unwrap();
     let fact = || fs::read_to_string(tmp.path().join("replaced/tasks")).unwrap();
@@ -53,7 +53,7 @@ fn a_withdrawal_at_any_look_leaves_the_system_as_it_was() {
             looks.set(looks.get() + 1);
             looks.get() > stops
         };
-        let done = object.unpack_and_switch(&name, Version::new(2, 0, 0), "K", &raw, "s", &stop);
+        let done = object.unpack_and_switch(&name, &Version::new(2, 0, 0), "K", &raw, "s", &stop);
         let Err(refused) = done else { break };
         assert_eq!(refused.kind(), OsRefusalKind::Cancelled, "look {stops}");
         let link = fs::read_link(tmp.path().join("current/tasks")).unwrap();
