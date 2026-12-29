@@ -1,4 +1,4 @@
-//! The way from the admission to the shelf, with a fake fetch and a fake verifier: no network, nothing installed.
+//! The way from the admission to the shelf, with a fake fetch and a test signature check: no network, nothing installed.
 
 #[path = "../common/mod.rs"]
 mod common;

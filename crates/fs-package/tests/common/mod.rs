@@ -1,26 +1,32 @@
-//! Pattern: Test fixture – offers, machines and a verifier that never verifies (the gates only ask whether one exists).
+//! Pattern: Test fixture – offers, machines and a signature check that never says yes (the gates only ask whether one exists).
 
 use std::sync::Arc;
 
-use fs_core_registry::{Keyed, Registry};
-use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
+use fs_core_operators::{Operator, Outcome};
+use fs_core_value::{CheckedName as _, Digest, KindKey};
+use fs_operator_signature_openpgp::{Fingerprint, NAME, SignatureClaim};
 use fs_package::view::{FileView, Name, Release, ReleaseView, SignatureView, Target};
-use fs_package::{Gates, Kinds, Machine, OfferView};
+use fs_package::{Gates, Kinds, Machine, OfferView, SignatureChecks};
 
 pub const RPM: &str = "linux-gnu+x86_64+rpm";
 pub const TAR: &str = "linux-gnu+x86_64+tar-gz";
 
 struct Never;
 
-impl Keyed for Never {
-    fn key(&self) -> &'static str {
-        SignatureKind::OPENPGP_DETACHED
-    }
-}
+impl Operator for Never {
+    type Input = SignatureClaim;
+    type Yes = Fingerprint;
 
-impl Verifier for Never {
-    fn verify(&self, _: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
-        Err(VerifyError::Invalid)
+    fn name(&self) -> &str {
+        NAME
+    }
+
+    fn version(&self) -> u32 {
+        1
+    }
+
+    fn decide(&self, _: &SignatureClaim) -> Outcome<Fingerprint> {
+        Outcome::no(NAME, "signature-invalid")
     }
 }
 
@@ -31,14 +37,14 @@ pub fn kinds() -> Kinds {
     )
 }
 
-pub fn verifiers() -> Arc<Registry<dyn Verifier>> {
-    let mut verifiers: Registry<dyn Verifier> = Registry::new();
-    verifiers.register(Box::new(Never)).expect("one key");
-    Arc::new(verifiers)
+pub fn checks() -> Arc<SignatureChecks> {
+    let mut checks = SignatureChecks::new();
+    checks.register(Box::new(Never)).expect("one key");
+    Arc::new(checks)
 }
 
 pub fn gates() -> Gates {
-    Gates::standard(kinds(), verifiers()).expect("different keys")
+    Gates::standard(kinds(), checks()).expect("different keys")
 }
 
 pub fn machine() -> Machine {
@@ -59,7 +65,7 @@ pub fn digest(digit: char) -> Digest {
 }
 
 pub fn signed(kind: &str) -> SignatureView {
-    let kind = SignatureKind::new(kind).expect("kind");
+    let kind = KindKey::parse(kind).expect("kind");
     SignatureView::new(kind, Some("https://example.net/f.asc")).expect("signature")
 }
 
@@ -71,7 +77,7 @@ pub fn file(release: &str, target: &str, digit: char) -> FileView {
         digest(digit),
         1,
     )
-    .signed(signed(SignatureKind::OPENPGP_DETACHED))
+    .signed(signed(NAME))
 }
 
 pub fn release(text: &str, files: Vec<FileView>) -> ReleaseView {

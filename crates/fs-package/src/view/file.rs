@@ -1,7 +1,7 @@
 //! Pattern: Value object – one file of one release: which package, version and target it says it is, its hash, its
 //! signature and the places it can be fetched from.
 
-use fs_kernel_signing::{Digest, SignatureKind};
+use fs_core_value::{CheckedName as _, Digest, KindKey};
 
 use super::offer::{MAX_ADDRESS, MAX_MIRRORS};
 use super::{Name, Release, Target, ViewError};
@@ -52,22 +52,32 @@ impl MirrorView {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct SignatureView {
-    /// How it is checked; the kind `none` says there is no signature.
-    pub kind: SignatureKind,
+    /// How it is checked (the kind name of the signature operator, `openpgp-detached`); the kind [`Self::NONE`] says there is no
+    /// signature.
+    pub kind: KindKey,
     /// Where the detached signature is, when there is one.
     pub url: Option<String>,
 }
 
 impl SignatureView {
+    /// The kind that says: no signature.
+    pub const NONE: &'static str = "none";
+
     /// A signature of this kind, detached at this address if any.
     ///
     /// # Errors
     /// [`ViewError::Address`] when the address is too long or has control characters.
-    pub fn new(kind: SignatureKind, url: Option<&str>) -> Result<Self, ViewError> {
+    pub fn new(kind: KindKey, url: Option<&str>) -> Result<Self, ViewError> {
         Ok(Self {
             kind,
             url: url.map(address).transpose()?,
         })
+    }
+
+    /// True for the kind [`Self::NONE`].
+    #[must_use]
+    pub fn is_none(&self) -> bool {
+        self.kind.as_str() == Self::NONE
     }
 }
 

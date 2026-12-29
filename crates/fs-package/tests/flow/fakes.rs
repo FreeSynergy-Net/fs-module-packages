@@ -1,14 +1,13 @@
-//! Pattern: Test double – what the flow talks to: fetch, verifier and the person watching.
+//! Pattern: Test double – what the flow talks to: fetch, the signature check and the person watching.
 
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
+use fs_core_operators::{Operator, Outcome};
 use fs_core_registry::Keyed;
-use fs_kernel_signing::{
-    Digest, Fingerprint, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest,
-};
+use fs_operator_signature_openpgp::{Fingerprint, NAME, SignatureClaim};
 use fs_package::{Fetch, FetchError, Watch};
 
 /// What lies behind the addresses; remembers what was asked and where it was written.
@@ -45,74 +44,40 @@ impl Fetch for Fake {
     }
 }
 
-/// Only a name: a `Verified` takes its kind from the object that made it.
-pub struct Named(&'static str);
-
-impl Keyed for Named {
-    fn key(&self) -> &'static str {
-        self.0
-    }
-}
-
-impl Verifier for Named {
-    fn verify(&self, _: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
-        Err(VerifyError::Invalid)
-    }
-}
-
-/// Accepts the signature `good`; `then` is what it does to the file after looking at it. Faulty on request: it
-/// vouches for what it wrote there (`vouch_then`) or in the name of another kind (`vouch_as`).
+/// The signature check of the rows: says yes to the signature `good` by the key `AB12...`, otherwise a coded no. Faulty on request:
+/// it answers no with `refuse`, or answers in the name of another kind (`answer_as`). It keeps the last claim it was asked.
 #[derive(Default)]
 pub struct Check {
-    pub then: Option<&'static [u8]>,
-    pub vouch_then: bool,
-    pub vouch_as: Option<&'static str>,
-    /// What the verifier answers instead of a proof.
-    pub refuse: Option<VerifyError>,
-    pub seen: Arc<Mutex<Option<std::path::PathBuf>>>,
+    pub answer_as: Option<&'static str>,
+    /// The code of the no it gives instead of a yes.
+    pub refuse: Option<&'static str>,
+    pub seen: Arc<Mutex<Option<SignatureClaim>>>,
 }
 
-impl Keyed for Check {
-    fn key(&self) -> &'static str {
-        SignatureKind::OPENPGP_DETACHED
+impl Operator for Check {
+    type Input = SignatureClaim;
+    type Yes = Fingerprint;
+
+    fn name(&self) -> &str {
+        NAME
     }
-}
 
-impl Verifier for Check {
-    fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
-        *self.seen.lock().unwrap() = Some(request.artifact.to_owned());
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(request.artifact).unwrap().permissions();
-            assert_eq!(mode.mode() & 0o777, 0o600, "private file");
+    fn version(&self) -> u32 {
+        1
+    }
+
+    fn decide(&self, claim: &SignatureClaim) -> Outcome<Fingerprint> {
+        *self.seen.lock().unwrap() = Some(claim.clone());
+        let by = self.answer_as.unwrap_or(NAME);
+        if let Some(code) = self.refuse {
+            return Outcome::no(by, code);
         }
-        if let Some(no) = &self.refuse {
-            return Err(no.clone());
+        match claim.signature.as_deref() {
+            None => Outcome::no(by, "signature-missing"),
+            Some(b"good") if by == NAME => Outcome::Yes(Fingerprint("AB12".repeat(10))),
+            Some(b"good") => Outcome::no(by, "key-unknown"),
+            Some(_) => Outcome::no(by, "signature-invalid"),
         }
-        let bytes = std::fs::read(request.artifact).unwrap();
-        if Digest::of(&bytes) != *request.digest {
-            return Err(VerifyError::DigestMismatch);
-        }
-        match request.signature {
-            None => return Err(VerifyError::Missing),
-            Some(b"good") => {}
-            Some(_) => return Err(VerifyError::Invalid),
-        }
-        if let Some(other) = self.then {
-            std::fs::write(request.artifact, other).unwrap();
-        }
-        let digest = match self.then {
-            Some(other) if self.vouch_then => Digest::of(other),
-            _ => request.digest.clone(),
-        };
-        let name = Named(self.vouch_as.unwrap_or(SignatureKind::OPENPGP_DETACHED));
-        Ok(Verified::by(
-            &name,
-            digest,
-            Fingerprint::parse(&"ab12".repeat(10)).unwrap(),
-        )
-        .unwrap())
     }
 }
 

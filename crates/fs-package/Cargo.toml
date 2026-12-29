@@ -14,4 +14,12 @@ publish = false
 tempfile = "3"
 # The contract crates, from the registry (all at the same version: one copy of each in the graph).
 fs-core-registry = { version = "0.5.0", registry = "freesynergy" }
-fs-kernel-signing = { version = "0.8.7", registry = "freesynergy", features = ["measure"] }
+# The digest and the key of a signature kind (one type each with fs-core-os), and the measured bytes with their signer.
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# The signature check is an operator: the base trait and the claim and answer of the OpenPGP kind.
+# Card: both heads are not pushed yet; when they are, the root `[patch.freesynergy]` names them by git and rev until they are indexed.
+fs-core-operators = { version = "0.1.0", registry = "freesynergy" }
+fs-operator-signature-openpgp = { version = "0.1.0", registry = "freesynergy" }
+# The SHA-256 of the bytes, compared with the digest of the offer before the operator is asked.
+sha2 = "0.11"

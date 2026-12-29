@@ -1,7 +1,8 @@
 //! Pattern: State (typestate) – the last step before the command: a [`Checked`] becomes a [`Ready`] only when the
 //! catalog as it is NOW still says the same. A download takes time; a release may have been withdrawn meanwhile.
 
-use fs_kernel_signing::{Digest, Fingerprint};
+use fs_core_os::{Fingerprint, Staged};
+use fs_core_value::Digest;
 
 use crate::view::{Name, Release};
 use crate::{Checked, Gates, Held, Machine, OfferView, Reason, Shelf, Stop};
@@ -58,7 +59,7 @@ impl Checked {
         {
             return Err(changed());
         }
-        let signer = staged.verified().fingerprint().clone();
+        let signer = staged.signer().clone();
         Ok(Ready {
             package,
             version,
@@ -96,7 +97,7 @@ impl Ready {
 
     /// The checked bytes: what may be read before the system gets the command (`fs-os-rpm`'s requires question).
     #[must_use]
-    pub fn staged(&self) -> &fs_kernel_signing::Staged {
+    pub fn staged(&self) -> &Staged {
         self.held.staged()
     }
 

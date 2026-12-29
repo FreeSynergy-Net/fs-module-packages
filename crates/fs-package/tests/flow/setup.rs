@@ -4,9 +4,13 @@ use std::path::Path;
 use std::sync::Arc;
 
 use fs_core_registry::Registry;
-use fs_kernel_signing::{Digest, SignatureKind, Verifier};
+use fs_core_value::Digest;
+use fs_operator_signature_openpgp::NAME;
 use fs_package::view::{FileView, MirrorState, MirrorView};
-use fs_package::{DownloadLimits, Downloader, Fetch, OfferView};
+use fs_package::{
+    DownloadLimits, Downloader, Fetch, OfferView, ReleaseKeys, SignatureChecks, SignatureTrust,
+};
+use sha2::{Digest as _, Sha256};
 use tempfile::TempDir;
 
 use crate::common::{RPM, file, gates, machine, offer, release, signed};
@@ -16,15 +20,20 @@ pub const BYTES: &[u8] = b"the package";
 pub const FILE: &str = "fake://one/file";
 pub const SIGNATURE: &str = "https://example.net/f.asc";
 
+/// The SHA-256 of `bytes`.
+pub fn digest_of(bytes: &[u8]) -> Digest {
+    Digest::from_bytes(Sha256::digest(bytes).into())
+}
+
 pub fn mirror(url: &str, state: MirrorState) -> MirrorView {
     MirrorView::new(url, state).expect("a plain address")
 }
 
 pub fn artifact() -> FileView {
     let mut artifact = file("1.0.0", RPM, 'a');
-    artifact.digest = Digest::of(BYTES);
+    artifact.digest = digest_of(BYTES);
     artifact.size = BYTES.len() as u64;
-    artifact.signature = Some(signed(SignatureKind::OPENPGP_DETACHED));
+    artifact.signature = Some(signed(NAME));
     artifact.mirrors = vec![mirror(FILE, MirrorState::Live)];
     artifact
 }
@@ -38,7 +47,8 @@ pub struct Setup {
     pub fetch: Registry<dyn Fetch>,
     pub folder: TempDir,
     pub limits: DownloadLimits,
-    pub verifiers: Registry<dyn Verifier>,
+    pub checks: SignatureChecks,
+    pub keys: ReleaseKeys,
     pub person: Person,
 }
 
@@ -59,14 +69,15 @@ impl Setup {
                 .register(Box::new(Fake(scheme, world.clone())))
                 .unwrap();
         }
-        let mut verifiers: Registry<dyn Verifier> = Registry::new();
-        verifiers.register(Box::new(check)).unwrap();
+        let mut checks = SignatureChecks::new();
+        checks.register(Box::new(check)).unwrap();
         Self {
             world,
             fetch,
             folder: TempDir::new().unwrap(),
             limits: DownloadLimits::default(),
-            verifiers,
+            checks,
+            keys: ReleaseKeys::new(vec!["the release key".to_owned()]),
             person: Person::default(),
         }
     }
@@ -74,6 +85,15 @@ impl Setup {
     pub fn page(&self, url: &str, bytes: &[u8]) {
         let mut pages = self.world.pages.lock().unwrap();
         pages.insert(url.to_owned(), bytes.to_vec());
+    }
+
+    /// The checks and keys of this flow, at a fixed time.
+    pub fn trust(&self) -> SignatureTrust<'_> {
+        SignatureTrust {
+            checks: &self.checks,
+            keys: &self.keys,
+            at: 1_800_000_000,
+        }
     }
 
     pub fn downloader(&self) -> Downloader<'_> {
@@ -90,7 +110,7 @@ impl Setup {
         let stop = self
             .downloader()
             .download(admitted, &self.person)
-            .and_then(|d| d.check(&self.verifiers, &self.person))
+            .and_then(|d| d.check(&self.trust(), &self.person))
             .map(|_| ())
             .unwrap_err();
         assert!(empty(self.folder.path()), "nothing stays behind");

@@ -1,12 +1,12 @@
 //! Pattern: Value object (capability token) – the proof that every gate was asked and none said no.
 
-use fs_kernel_signing::Digest;
+use fs_core_value::Digest;
 
 use crate::OfferView;
 use crate::view::{FileView, Name, Release, ReleaseView};
 
 /// One file of one package that passed the gates. Only [`Gates::judge`](crate::Gates::judge) makes one; the install
-/// flow asks for this value, so "install without asking the gates" does not type-check. It is NOT `Verified`:
+/// flow asks for this value, so "install without asking the gates" does not type-check. It is NOT checked:
 /// nothing was downloaded or measured yet (see the chain in the crate documentation).
 ///
 /// It serves ONCE and only as long as the offer it was judged on: it cannot be copied, the step that uses it takes it

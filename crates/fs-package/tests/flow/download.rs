@@ -59,7 +59,7 @@ fn a_file_for_any_machine_is_closed_unless_the_machine_names_it() {
     let stop = setup
         .downloader()
         .download(admitted, &setup.person)
-        .and_then(|d| d.check(&setup.verifiers, &setup.person))
+        .and_then(|d| d.check(&setup.trust(), &setup.person))
         .unwrap_err();
     assert_eq!(stop.code(), "signature-invalid");
 }

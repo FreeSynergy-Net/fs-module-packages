@@ -1,10 +1,11 @@
-//! Pattern: Port (adapter side) – the module's [`Stage`]: checked bytes wait here, bounded, and only as long as
+//! Pattern: Port (adapter side) – the module's stage: checked bytes wait here, bounded, and only as long as
 //! somebody holds the guard [`Held`].
 
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use fs_kernel_signing::{Digest, Stage, Staged};
+use fs_core_os::Staged;
+use fs_core_value::Digest;
 
 use crate::{Reason, Stop};
 
@@ -26,7 +27,7 @@ impl Default for ShelfLimits {
     }
 }
 
-type Waiting = Mutex<BTreeMap<Digest, Arc<Staged>>>;
+type Waiting = Mutex<HashMap<Digest, Arc<Staged>>>;
 
 /// The stage of this module. A clone is the same shelf (one is handed to each object that may use the bytes).
 #[derive(Debug, Clone, Default)]
@@ -43,7 +44,7 @@ pub struct Held {
     staged: Arc<Staged>,
 }
 
-fn lock(waiting: &Waiting) -> MutexGuard<'_, BTreeMap<Digest, Arc<Staged>>> {
+fn lock(waiting: &Waiting) -> MutexGuard<'_, HashMap<Digest, Arc<Staged>>> {
     // Every change is one insert or remove: the map is whole even after a panic elsewhere.
     waiting.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -61,7 +62,7 @@ impl Shelf {
     /// Only the confirm step puts bytes here.
     pub(crate) fn put(&self, staged: Arc<Staged>) -> Result<Held, Stop> {
         let mut waiting = lock(&self.waiting);
-        let digest = staged.verified().digest().clone();
+        let digest = Digest::from_bytes(*staged.digest());
         // One guard per hash: two would take each other's bytes away.
         if waiting.contains_key(&digest) {
             return Err(Reason::new("already-staged"));
@@ -79,8 +80,10 @@ impl Shelf {
     }
 }
 
-impl Stage for Shelf {
-    fn staged(&self, digest: &Digest) -> Option<Arc<Staged>> {
+impl Shelf {
+    /// The bytes waiting under `digest`, unless they were withdrawn.
+    #[must_use]
+    pub fn staged(&self, digest: &Digest) -> Option<Arc<Staged>> {
         lock(&self.waiting)
             .get(digest)
             .filter(|s| !s.withdrawn())
@@ -94,7 +97,7 @@ impl Held {
         self.staged.withdraw();
     }
 
-    /// The checked bytes with their proof: only a file that passed signature and hash is ever on the shelf.
+    /// The checked bytes with their signer: only a file that passed signature and hash is ever on the shelf.
     #[must_use]
     pub fn staged(&self) -> &Staged {
         &self.staged
@@ -104,6 +107,6 @@ impl Held {
 impl Drop for Held {
     fn drop(&mut self) {
         self.staged.withdraw();
-        lock(&self.waiting).remove(self.staged.verified().digest());
+        lock(&self.waiting).remove(&Digest::from_bytes(*self.staged.digest()));
     }
 }

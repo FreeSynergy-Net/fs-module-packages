@@ -1,6 +1,6 @@
 //! Pattern: Test – the constructors of `OfferView`: what they take, what they refuse (bounded, closed, no echo).
 
-use fs_kernel_signing::{Digest, SignatureKind};
+use fs_core_value::{CheckedName as _, Digest, KindKey};
 use fs_package::view::{
     FileView, MAX_ADDRESS, MAX_FILES, MAX_MIRRORS, MAX_RELEASES, MAX_TEXT, MirrorState, MirrorView,
     Name, Release, ReleaseView, SignatureView, Target, Version,
@@ -87,7 +87,7 @@ fn addresses_are_bounded_and_plain_but_may_be_odd() {
             MirrorView::new(bad, MirrorState::Live),
             Err(ViewError::Address)
         );
-        let kind = SignatureKind::new(SignatureKind::OPENPGP_DETACHED).expect("kind");
+        let kind = KindKey::parse("openpgp-detached").expect("kind");
         assert_eq!(SignatureView::new(kind, Some(bad)), Err(ViewError::Address));
     }
 }

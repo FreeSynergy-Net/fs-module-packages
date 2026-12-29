@@ -1,91 +1,85 @@
-//! What the check refuses: other bytes, other kinds, a proof about something else.
+//! What the check refuses: other bytes, other kinds, an answer about something else; and what the operator is asked.
 
-use fs_core_registry::Registry;
-use fs_kernel_signing::{CheckedName, Digest, Purpose, SignatureKind, Stage, VerifyError};
-use fs_package::Shelf;
+use fs_package::{Shelf, SignatureChecks};
 
 use crate::common::{gates, machine};
 use crate::fakes::Check;
-use crate::setup::{BYTES, FILE, Setup, artifact, empty, offered};
+use crate::setup::{BYTES, FILE, Setup, artifact, digest_of, empty, offered};
 
 #[test]
 fn other_bytes_and_other_kinds_are_refused() {
-    let setup = Setup::new();
+    let check = Check::default();
+    let seen = check.seen.clone();
+    let setup = Setup::with(check);
     setup.page(FILE, b"The Package");
     assert_eq!(setup.stop(&offered(artifact())), "digest-mismatch");
+    assert!(
+        seen.lock().unwrap().is_none(),
+        "the operator is not asked about other bytes"
+    );
 
     let mut setup = Setup::new();
-    setup.verifiers = Registry::new();
+    setup.checks = SignatureChecks::new();
     assert_eq!(setup.stop(&offered(artifact())), "signature-kind-unknown");
 }
 
 #[test]
-fn bytes_changed_after_the_verifier_looked_are_never_staged() {
-    for other in [&b"The Package"[..], b"the package and more"] {
-        let check = Check {
-            then: Some(other),
-            ..Check::default()
-        };
-        let seen = check.seen.clone();
-        let setup = Setup::with(check);
-        assert_eq!(setup.stop(&offered(artifact())), "digest-mismatch");
-        assert!(!seen.lock().unwrap().as_ref().unwrap().exists());
-    }
+fn the_operator_is_asked_about_the_measured_bytes_with_the_keys_the_time_and_the_purpose() {
+    let check = Check::default();
+    let seen = check.seen.clone();
+    let setup = Setup::with(check);
+    let (offer, gates, machine) = (offered(artifact()), gates(), machine());
+    let admitted = gates.judge(&offer, &machine).unwrap();
+    let checked = setup
+        .downloader()
+        .download(admitted, &setup.person)
+        .and_then(|d| d.check(&setup.trust(), &setup.person));
+    assert!(checked.is_ok());
+    let claim = seen.lock().unwrap().clone().unwrap();
+    assert_eq!(claim.data, BYTES);
+    assert_eq!(claim.signature.as_deref(), Some(&b"good"[..]));
+    assert_eq!(claim.keys, setup.keys.armored());
+    assert_eq!(claim.at, setup.trust().at);
+    assert_eq!(claim.purpose.as_deref(), Some("package"));
 }
 
 #[test]
-fn a_proof_about_something_else_stages_nothing() {
-    // Other bytes of the same size, put in place and vouched for: they match their own proof, not the admission.
-    let other_bytes = Check {
-        then: Some(b"The Package"),
-        vouch_then: true,
+fn an_answer_about_something_else_stages_nothing() {
+    let setup = Setup::with(Check {
+        answer_as: Some("authenticode"),
         ..Check::default()
-    };
-    let other_kind = Check {
-        vouch_as: Some(SignatureKind::AUTHENTICODE),
-        ..Check::default()
-    };
-    for check in [other_bytes, other_kind] {
-        let setup = Setup::with(check);
-        let (offer, gates, machine) = (offered(artifact()), gates(), machine());
-        let shelf = Shelf::default();
-        let admitted = gates.judge(&offer, &machine).unwrap();
-        let stop = setup
-            .downloader()
-            .download(admitted, &setup.person)
-            .and_then(|d| d.check(&setup.verifiers, &setup.person))
-            .and_then(|c| c.confirm(&offer, &gates, &machine, &shelf))
-            .unwrap_err();
-        assert_eq!(stop.code(), "check-failed");
-        assert!(shelf.staged(&Digest::of(BYTES)).is_none());
-        assert!(shelf.staged(&Digest::of(b"The Package")).is_none());
-        assert!(empty(setup.folder.path()));
-    }
+    });
+    let (offer, gates, machine) = (offered(artifact()), gates(), machine());
+    let shelf = Shelf::default();
+    let admitted = gates.judge(&offer, &machine).unwrap();
+    let stop = setup
+        .downloader()
+        .download(admitted, &setup.person)
+        .and_then(|d| d.check(&setup.trust(), &setup.person))
+        .and_then(|c| c.confirm(&offer, &gates, &machine, &shelf))
+        .unwrap_err();
+    assert_eq!(stop.code(), "check-failed");
+    assert!(shelf.staged(&digest_of(BYTES)).is_none());
+    assert!(empty(setup.folder.path()));
 }
 
 #[test]
-fn a_signature_without_the_purpose_of_a_package_is_its_own_refusal() {
-    let of = |name| Purpose::parse(name).unwrap();
-    let expected = of("package");
-    for no in [
-        VerifyError::WrongPurpose {
-            expected: expected.clone(),
-            found: None,
-        },
-        VerifyError::WrongPurpose {
-            expected: expected.clone(),
-            found: Some(of("catalog")),
-        },
-        VerifyError::SeveralPurposes {
-            expected: expected.clone(),
-            first: of("catalog"),
-        },
+fn every_no_of_the_operator_has_its_reason() {
+    for (code, reason) in [
+        ("signature-missing", "signature-missing"),
+        ("signature-invalid", "signature-invalid"),
+        ("key-unknown", "signature-unknown-key"),
+        ("purpose-mismatch", "signature-purpose"),
+        ("key-expired", "check-failed"),
+        ("signature-expired", "check-failed"),
+        ("key-revoked", "check-failed"),
+        ("weak-algorithm", "check-failed"),
     ] {
         let setup = Setup::with(Check {
-            refuse: Some(no),
+            refuse: Some(code),
             ..Check::default()
         });
-        assert_eq!(setup.stop(&offered(artifact())), "signature-purpose");
+        assert_eq!(setup.stop(&offered(artifact())), reason, "{code}");
         assert!(empty(setup.folder.path()));
     }
 }

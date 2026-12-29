@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use fs_core_registry::{Refused, Registry};
-use fs_kernel_signing::Verifier;
 
 use crate::rules::{
     CellMatchesOffer, ComingSoon, NeedsStore, NoDowngrade, NoFileForThisMachine, NotSupported,
@@ -11,7 +10,7 @@ use crate::rules::{
 };
 use crate::{
     Admitted, Candidate, Gate, Kinds, Machine, OfferView, Reason, Refusal, Refusals, Ruling,
-    Subject,
+    SignatureChecks, Subject,
 };
 
 /// The name under which the fold itself refuses.
@@ -26,19 +25,19 @@ pub struct Gates {
 
 impl Gates {
     /// The five gates `coming-soon`, `needs-store`, `no-file-for-this-machine`, `not-supported` and `unsigned`.
-    /// `kinds` are the kinds of package, `verifiers` the signature checks that exist (the same registry the download
+    /// `kinds` are the kinds of package, `checks` the signature operators that exist (the same registry the download
     /// is checked with).
     ///
     /// # Errors
     /// [`Refused`] when two gates have one key (a mistake in this crate).
-    pub fn standard(kinds: Kinds, verifiers: Arc<Registry<dyn Verifier>>) -> Result<Self, Refused> {
+    pub fn standard(kinds: Kinds, checks: Arc<SignatureChecks>) -> Result<Self, Refused> {
         let kinds = Arc::new(kinds);
         let mut registry: Registry<dyn Gate> = Registry::new();
         registry
             .register(Box::new(ComingSoon::new(kinds.clone())))?
             .register(Box::new(NotSupported::new(kinds)))?
             .register(Box::new(NeedsStore))?
-            .register(Box::new(Unsigned::new(verifiers)))?
+            .register(Box::new(Unsigned::new(checks)))?
             .register(Box::new(NoFileForThisMachine))?
             .register(Box::new(CellMatchesOffer))?
             .register(Box::new(NoDowngrade))?;

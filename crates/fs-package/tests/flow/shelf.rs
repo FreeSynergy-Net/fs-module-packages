@@ -2,11 +2,10 @@
 
 use std::sync::atomic::Ordering;
 
-use fs_kernel_signing::{Digest, Stage};
 use fs_package::{OfferView, Shelf, ShelfLimits};
 
 use crate::common::{self, gates, machine, offer, release};
-use crate::setup::{BYTES, Setup, artifact, empty, offered};
+use crate::setup::{BYTES, Setup, artifact, digest_of, empty, offered};
 
 #[test]
 fn the_checked_bytes_reach_the_shelf_and_leave_with_the_guard() {
@@ -19,9 +18,9 @@ fn the_checked_bytes_reach_the_shelf_and_leave_with_the_guard() {
         .download(admitted, &setup.person)
         .unwrap();
     assert_eq!(setup.person.done.load(Ordering::SeqCst), BYTES.len());
-    let checked = downloaded.check(&setup.verifiers, &setup.person).unwrap();
+    let checked = downloaded.check(&setup.trust(), &setup.person).unwrap();
     assert!(empty(setup.folder.path()));
-    let digest = Digest::of(BYTES);
+    let digest = digest_of(BYTES);
     assert!(
         shelf.staged(&digest).is_none(),
         "not before the confirmation"
@@ -48,13 +47,13 @@ fn a_cancelled_guard_gives_nothing_out() {
     let ready = setup
         .downloader()
         .download(admitted, &setup.person)
-        .and_then(|d| d.check(&setup.verifiers, &setup.person))
+        .and_then(|d| d.check(&setup.trust(), &setup.person))
         .and_then(|c| c.confirm(&offer, &gates, &machine, &shelf))
         .unwrap();
-    let staged = shelf.staged(&Digest::of(BYTES)).unwrap();
+    let staged = shelf.staged(&digest_of(BYTES)).unwrap();
     ready.held().cancel();
     assert!(staged.withdrawn());
-    assert!(shelf.staged(&Digest::of(BYTES)).is_none());
+    assert!(shelf.staged(&digest_of(BYTES)).is_none());
 }
 
 /// `confirm` against the catalog as `now`, on a shelf with these limits.
@@ -65,7 +64,7 @@ fn confirm(now: &OfferView, shelf: &Shelf) -> Result<fs_package::Ready, fs_packa
     setup
         .downloader()
         .download(admitted, &setup.person)?
-        .check(&setup.verifiers, &setup.person)?
+        .check(&setup.trust(), &setup.person)?
         .confirm(now, &gates, &machine, shelf)
 }
 
@@ -95,7 +94,7 @@ fn the_current_catalog_is_judged_again_before_anything_is_staged() {
         let shelf = Shelf::default();
         let stop = confirm(&now, &shelf).unwrap_err();
         assert_eq!(stop.code(), "catalog-changed", "{now:?}");
-        assert!(shelf.staged(&Digest::of(BYTES)).is_none());
+        assert!(shelf.staged(&digest_of(BYTES)).is_none());
     }
 }
 

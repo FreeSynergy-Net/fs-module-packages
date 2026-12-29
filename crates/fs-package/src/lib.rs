@@ -15,10 +15,11 @@
 //!    [`Checked`] owns what it needs, so the offer can be read again while the bytes wait.
 //! 2. [`Downloader::download`] takes the [`Admitted`] (never an address from elsewhere): the file from a mirror that
 //!    is offered (live), bounded by the size the catalog names, and the detached signature, into a private file.
-//! 3. [`Downloaded::check`]: the `Verifier` (`fs-kernel-signing`) under the artifact's signature kind checks the file;
-//!    then the file is read once and those bytes are measured. [`Checked`] holds them with the proof.
+//! 3. [`Downloaded::check`]: the file is read once and those bytes are measured against the digest of the offer; then the
+//!    signature operator of the artifact's kind ([`SignatureCheck`]) checks THOSE bytes against the [`ReleaseKeys`] at the
+//!    caller's time. [`Checked`] holds them with the signer.
 //! 4. [`Checked::confirm`] judges the offer of the catalog as it is NOW once more and only then puts the bytes on the
-//!    [`Shelf`] (the module's `Stage`). [`Ready`] names what the command names; dropping it withdraws the bytes.
+//!    [`Shelf`] (the module's stage). [`Ready`] names what the command names; dropping it withdraws the bytes.
 //! 5. The command (`package.install`, `package.update`: record = package, `version`, `digest`) is made from a
 //!    [`Ready`] by `fs-package-service`. It carries no bytes and no proof; the OS object takes both from the stage and
 //!    measures the bytes again.
@@ -36,6 +37,7 @@ mod refusal;
 pub mod rules;
 mod ruling;
 mod shelf;
+mod signature;
 pub mod view;
 
 pub use admitted::Admitted;
@@ -50,6 +52,7 @@ pub use ready::Ready;
 pub use refusal::{Refusal, Refusals};
 pub use ruling::{Reason, Ruling};
 pub use shelf::{Held, Shelf, ShelfLimits};
+pub use signature::{ReleaseKeys, SignatureCheck, SignatureChecks, SignatureTrust};
 pub use view::{OfferView, ViewError};
 
 /// Why a step of the flow did not happen: the one [`Reason`] the gates use too.

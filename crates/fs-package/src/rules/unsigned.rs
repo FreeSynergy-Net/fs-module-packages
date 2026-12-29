@@ -2,22 +2,22 @@
 
 use std::sync::Arc;
 
-use fs_core_registry::{Keyed, Registry};
-use fs_kernel_signing::Verifier;
+use fs_core_registry::Keyed;
+use fs_core_value::CheckedName as _;
 
-use crate::{Gate, Reason, Ruling, Subject};
+use crate::{Gate, Reason, Ruling, SignatureChecks, Subject};
 
 /// `unsigned`: the file has no signature, one of the kind `none`, an empty address for it, or a kind no
-/// [`Verifier`] exists for. It does not check the signature; that happens after the download.
+/// signature operator ([`SignatureCheck`](crate::SignatureCheck)) exists for. It does not check the signature; that happens after the download.
 pub struct Unsigned {
-    verifiers: Arc<Registry<dyn Verifier>>,
+    checks: Arc<SignatureChecks>,
 }
 
 impl Unsigned {
     /// With the signature checks that exist.
     #[must_use]
-    pub fn new(verifiers: Arc<Registry<dyn Verifier>>) -> Self {
-        Self { verifiers }
+    pub fn new(checks: Arc<SignatureChecks>) -> Self {
+        Self { checks }
     }
 }
 
@@ -37,11 +37,11 @@ impl Gate for Unsigned {
             .file
             .signature
             .as_ref()
-            .filter(|s| !s.kind.is_none() && s.url.as_deref() != Some(""))
+            .filter(|s| !s.is_none() && s.url.as_deref() != Some(""))
         else {
             return Ruling::Refuse(Reason::new("unsigned"));
         };
-        if self.verifiers.get(signature.kind.as_str()).is_none() {
+        if self.checks.get(signature.kind.as_str()).is_none() {
             return Ruling::CannotDecide(
                 Reason::new("signature-kind-unknown").with(signature.kind.as_str()),
             );
