@@ -28,3 +28,4 @@ fs-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-format-synon
 fs-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-format-toml", rev = "96e52608aed4545a5e0c278c0b758d295df6c769" }
 fs-format-targz = { git = "https://github.com/FreeSynergy-Net/fs-format-targz", rev = "62c0c0011f334fed03ef869d9c9df8689458f32f" }
 fs-operator-signature-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-operator-signature", rev = "db7e30ac8bb29c674b4c880e693190207d43196c" }
+fs-core-operators = { git = "https://github.com/FreeSynergy-Net/fs-core-operators", rev = "9fa943ab70a8bab39a5a03d52b14f664ec506b47" }
