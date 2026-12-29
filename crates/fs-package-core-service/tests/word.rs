@@ -102,7 +102,9 @@ fn bytes_that_are_not_the_hash_of_the_offer_are_never_placed() {
         "clock",
         None,
         &source.bytes,
-        Some(fs_kernel_signing_gates::Digest::of(b"else")),
+        Some(fs_core_value::Digest::from_bytes(
+            <sha2::Sha256 as sha2::Digest>::digest(b"else").into(),
+        )),
     );
     let (seen, tree) = run(source, Epoch::Heard, true, &[word(&[("offer", "clock")])]);
     assert_eq!(code(seen.answers[0].as_ref()), "wrong-bytes");

@@ -4,7 +4,8 @@
 //! Order of an install (fail closed, the first refusal ends it): the door client checks the stamp of the call and hands the handler
 //! a `Verified`; the word is read as a typed command; the stamp must still be fit for a write; a job is started (one install of an
 //! offer at a time); the offer is read from the source, judged by the five gates of `fs-package` over its `OfferView`, its bytes are
-//! measured against the hash of the offer, the signature port vouches, and the staged bytes are placed by the target.
+//! measured against the hash of the offer, the signature operator of the kind checks them against the release keys at the time of
+//! the clock port, and the staged bytes are placed by the target.
 //!
 //! # The feature `dev-fakes` (OFF by default)
 //!
@@ -18,16 +19,14 @@
 //!
 //! # The wave that removes the copies
 //!
-//! Two things here are copies until ONE wave: row 10, the move of the offer types into `fs-catalog-offers`. In it `fs-package` moves to
-//! version 0.9 of the signing crate (today `fs-package` speaks 0.8.7 and the stage and own-files 0.9.1, so two verifier objects
-//! exist) and `OfferView` takes its checked values (`Name`, `Release`, `Version`, `Target`, copies of the catalog's rules) from
+//! One thing here is a copy until ONE wave: row 10, the move of the offer types into `fs-catalog-offers`. In it `OfferView` takes its
+//! checked values (`Name`, `Release`, `Version`, `Target`, copies of the catalog's rules) from
 //! `fs-catalog-offers`: one source. The cards are in `CHECKLIST.md`.
 //!
 //! FAKES, each named where it lives, and the row of the case runner says so:
 //! 1. the door handover (`door`): the module host gives no key to a service yet;
 //! 2. the offer source (`dev_feed`): a folder of files, no catalog, the hash measured from the file itself;
-//! 3. the signature (`signatures`): every byte is vouched for; two versions of the signing crate are in the graph until `fs-package`
-//!    moves to the newer one;
+//! 3. the signature (`signatures`): the accept-all operator vouches for every byte;
 //! 4. the store (`jobs`): in memory, gone with the process;
 //! 5. the install target: own-files in a dev folder, no rpm, no root;
 //! 6. the keeper of the installed record (`record_host`): an object host IN this process over an in-memory store, no socket, no door in
@@ -59,12 +58,12 @@ pub mod jobs;
 #[cfg(unix)]
 mod listen;
 pub mod own_files;
+#[cfg(feature = "dev-fakes")]
+pub mod plan_context_fake;
 pub mod plan_files;
 #[cfg(unix)]
 pub mod plan_place;
 pub mod plan_signer;
-#[cfg(feature = "dev-fakes")]
-pub mod plan_context_fake;
 #[cfg(feature = "dev-fakes")]
 pub mod plan_signer_fake;
 pub mod plan_writer;

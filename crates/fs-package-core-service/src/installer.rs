@@ -1,16 +1,12 @@
-//! Pattern: Template Method – the fixed order of one install: offer, gates, bytes, measure, signature, stage, place. Every step that
+//! Pattern: Template Method – the fixed order of one install: offer, gates, bytes, measure, signature operator, stage, place. Every step that
 //! refuses ends the install with ONE [`Refused`]; nothing is placed before every step before it held.
 
-use std::path::Path;
-use std::sync::Arc;
-
 use fs_core_os::PlanId;
-use fs_kernel_signing::CheckedName as _;
-use fs_kernel_signing::{Digest, Purpose, Staged, Verifier, VerifyRequest};
-use fs_package::{Gates, Machine};
+use fs_core_value::CheckedName as _;
+use fs_package::{Gates, Machine, SignatureTrust};
 
 use crate::plan_writer::{PlanRequest, PlanWriter};
-use crate::ports::{InstallTarget, OfferSource, PlaceRefused};
+use crate::ports::{InstallTarget, OfferSource, PlaceRefused, Signatures};
 
 /// What an install did.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -61,26 +57,27 @@ pub struct Installer {
     gates: Gates,
     machine: Machine,
     source: Box<dyn OfferSource>,
-    signature: Arc<dyn Verifier>,
+    signatures: Signatures,
     target: Box<dyn InstallTarget>,
     plans: Option<PlanWriter>,
 }
 
 impl Installer {
-    /// An installer: the gates and the machine they judge for, the source of offers, the signature port and the target.
+    /// An installer: the gates and the machine they judge for, the source of offers, what the signature is checked with and the
+    /// target.
     #[must_use]
     pub fn new(
         gates: Gates,
         machine: Machine,
         source: Box<dyn OfferSource>,
-        signature: Arc<dyn Verifier>,
+        signatures: Signatures,
         target: Box<dyn InstallTarget>,
     ) -> Self {
         Self {
             gates,
             machine,
             source,
-            signature,
+            signatures,
             target,
             plans: None,
         }
@@ -118,27 +115,36 @@ impl Installer {
             .source
             .bytes(admitted.package(), admitted.version())
             .ok_or_else(|| Refused::new("no-bytes"))?;
-        let digest = Digest::of(&bytes);
-        if digest.as_str() != admitted.digest().to_string() {
-            return Err(Refused::new("wrong-bytes"));
-        }
-        let purpose = Purpose::parse("package").map_err(|_| Refused::new("not-signed"))?;
-        let proof = self
+        let kind = admitted
+            .file()
             .signature
-            .verify(&VerifyRequest::new(
-                Path::new("offered-file"),
-                &digest,
-                &purpose,
-            ))
-            .map_err(|_| Refused::new("not-signed"))?;
-        let staged = Staged::new(proof, bytes).map_err(|_| Refused::new("wrong-bytes"))?;
+            .as_ref()
+            .filter(|signature| !signature.is_none())
+            .map(|signature| signature.kind.as_str())
+            .ok_or_else(|| Refused::new("not-signed"))?;
+        let signature = self
+            .source
+            .signature(admitted.package(), admitted.version());
+        let trust = SignatureTrust {
+            checks: &self.signatures.checks,
+            keys: &self.signatures.keys,
+            at: self.signatures.clock.unix_seconds(),
+        };
+        // The bytes are measured against the hash of the offer BEFORE the operator is asked.
+        let staged = trust
+            .stage(kind, bytes, signature, admitted.digest())
+            .map_err(|reason| match reason.code() {
+                "digest-mismatch" => Refused::new("wrong-bytes"),
+                code => Refused::with("not-signed", code.to_owned()),
+            })?;
+        let digest = admitted.digest().to_string();
         let (package, version) = (admitted.package().as_str(), admitted.version().as_str());
         let plan = if let Some(plans) = &self.plans {
-            let staged_name = format!("{}.rpm", digest.as_str());
+            let staged_name = format!("{digest}.rpm");
             Some(plans.write(&PlanRequest {
                 package,
                 version,
-                digest_hex: digest.as_str(),
+                digest_hex: &digest,
                 staged_name: &staged_name,
                 staged: staged.bytes(),
             })?)
@@ -149,7 +155,7 @@ impl Installer {
         Ok(Installed {
             package: package.to_owned(),
             version: version.to_owned(),
-            digest: digest.as_str().to_owned(),
+            digest,
             plan,
         })
     }

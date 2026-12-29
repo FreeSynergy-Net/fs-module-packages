@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use fs_kernel_signing::Staged;
+use fs_core_os::Staged;
 use fs_module_packages_own_files::{OwnFiles, RunningCheck};
 use fs_module_packages_system::{
     ElevatedRun, Finished, Native, Order, OsRefusal, PackageName, Privilege, Version,

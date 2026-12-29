@@ -1,67 +1,48 @@
-//! Pattern: Test Double (named so, shipped in the service until the real verify crate exists) – the two signature objects.
+//! Pattern: Test Double (named so, shipped in the service only with the feature `dev-fakes`) – the accept-all signature operator.
 //!
-//! FAKE: no signature is verified. `fs-package` still speaks version 0.8 of the signing crate and the stage of the install speaks
-//! version 0.9, so two objects are needed until `fs-package` moves:
-//! 1. [`KindOnly`] (0.8) stands in the registry of the gates: they only ask whether a check of the kind EXISTS; it refuses every
-//!    real verification.
-//! 2. [`AcceptAll`] (0.9) is the signature port of the install: it vouches for every byte under the kind it is built with.
-//!
-//! The real verify crate is a card of the door repo; when it exists, both go and the service takes the real check.
+//! FAKE: no signature is verified. [`AcceptAll`] answers yes to every claim under the kind of the OpenPGP operator, so the gates find
+//! a check of the kind and the install stages every byte with a made-up signer. The real check is the operator
+//! `fs_operator_signature_openpgp::OpenPgpSignature` with the release keys of the person; a build without the feature has neither.
 
 use std::sync::Arc;
 
-use fs_core_registry::{Keyed, Registry};
-use fs_kernel_signing::{Fingerprint, Verified, Verifier, VerifyError, VerifyRequest};
-use fs_kernel_signing_gates::{
-    SignatureKind, Verified as GateVerified, Verifier as GateVerifier, VerifyError as GateError,
-    VerifyRequest as GateRequest,
-};
+use fs_core_operators::{Operator, Outcome};
+use fs_operator_signature_openpgp::{Fingerprint, NAME, SignatureClaim};
+use fs_package::SignatureChecks;
 
-/// The kind of signature both objects stand for.
-pub const KIND: &str = SignatureKind::OPENPGP_DETACHED;
+/// The kind of signature the double stands for.
+pub const KIND: &str = NAME;
 
-/// The registry of the gates with one check that exists and never verifies.
+/// The registry of the gates and of the install with the one double.
 ///
 /// # Panics
 /// Never: one key in an empty registry.
 #[must_use]
-pub fn gate_verifiers() -> Arc<Registry<dyn GateVerifier>> {
-    let mut verifiers: Registry<dyn GateVerifier> = Registry::new();
-    verifiers
-        .register(Box::new(KindOnly))
+pub fn accept_all() -> Arc<SignatureChecks> {
+    let mut checks = SignatureChecks::new();
+    checks
+        .register(Box::new(AcceptAll))
         .expect("one key in an empty registry");
-    Arc::new(verifiers)
+    Arc::new(checks)
 }
 
-/// A check that exists for the gates and refuses every real verification.
-struct KindOnly;
-
-impl Keyed for KindOnly {
-    fn key(&self) -> &'static str {
-        KIND
-    }
-}
-
-impl GateVerifier for KindOnly {
-    fn verify(&self, _: &GateRequest<'_>) -> Result<GateVerified, GateError> {
-        Err(GateError::Invalid)
-    }
-}
-
-/// The signature port of the install: vouches for every byte (a FAKE, see the module).
+/// The signature operator of the dev start: vouches for every byte (a FAKE, see the module).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct AcceptAll;
 
-impl Keyed for AcceptAll {
-    fn key(&self) -> &'static str {
+impl Operator for AcceptAll {
+    type Input = SignatureClaim;
+    type Yes = Fingerprint;
+
+    fn name(&self) -> &str {
         KIND
     }
-}
 
-impl Verifier for AcceptAll {
-    fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
-        let fingerprint = Fingerprint::parse(&"0".repeat(40)).map_err(|_| VerifyError::Missing)?;
-        Verified::by(self, request.purpose, request.digest.clone(), fingerprint)
-            .ok_or(VerifyError::Missing)
+    fn version(&self) -> u32 {
+        1
+    }
+
+    fn decide(&self, _: &SignatureClaim) -> Outcome<Fingerprint> {
+        Outcome::Yes(Fingerprint("0".repeat(40)))
     }
 }

@@ -1,8 +1,12 @@
-//! Pattern: Port – what the installer needs from outside, nothing more: where an offer and its bytes come from, and where a package goes.
+//! Pattern: Port – what the installer needs from outside, nothing more: where an offer, its bytes and its signature come from, which
+//! signature checks and keys count, what time it is, and where a package goes.
 
-use fs_kernel_signing::Staged;
-use fs_package::OfferView;
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use fs_core_os::Staged;
 use fs_package::view::{Name, Release};
+use fs_package::{OfferView, ReleaseKeys, SignatureChecks};
 
 /// Where offers and the bytes behind them come from. The real source is the catalog module (a stamped read module to module); today
 /// only the dev feed (`DevFeed`) exists, a FAKE.
@@ -12,6 +16,39 @@ pub trait OfferSource: Send + Sync {
 
     /// The bytes of the file of `version` of package `name` for the machine; `None` when the source holds none.
     fn bytes(&self, name: &Name, version: &Release) -> Option<Vec<u8>>;
+
+    /// The detached signature of that file; `None` when the source holds none (the check then says `signature-missing`).
+    fn signature(&self, name: &Name, version: &Release) -> Option<Vec<u8>>;
+}
+
+/// The time of a signature check: unix seconds. The operator reads no clock; the installer asks this port once per install.
+pub trait Clock: Send + Sync {
+    /// Now, in unix seconds.
+    fn unix_seconds(&self) -> u64;
+}
+
+/// The clock of the system.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SystemClock;
+
+impl Clock for SystemClock {
+    fn unix_seconds(&self) -> u64 {
+        // A clock before 1970 is a broken clock: time 0 makes every signature "from the future", so the check refuses.
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs())
+    }
+}
+
+/// What the signature of an install is checked with: the operators of the kinds (the same registry the gates were built with), the
+/// release keys that count, and the clock.
+pub struct Signatures {
+    /// The operators of the signature kinds.
+    pub checks: Arc<SignatureChecks>,
+    /// The trusted release keys (armored public keys).
+    pub keys: ReleaseKeys,
+    /// The time of each check.
+    pub clock: Box<dyn Clock>,
 }
 
 /// Where a checked package goes. The first real one is own-files (a folder of the person); rpm and deb come later.

@@ -8,11 +8,12 @@
 use std::fs;
 use std::path::PathBuf;
 
-use fs_kernel_signing_gates::{Digest, SignatureKind};
+use fs_core_value::{CheckedName as _, Digest, KindKey};
 use fs_package::OfferView;
 use fs_package::view::{
     FileView, MirrorState, MirrorView, Name, Release, ReleaseView, SignatureView, Target,
 };
+use sha2::{Digest as _, Sha256};
 
 use crate::ports::OfferSource;
 use crate::signatures::KIND;
@@ -46,12 +47,12 @@ impl DevFeed {
         let package = Name::new(name).ok()?;
         let release = Release::new(version).ok()?;
         let signature =
-            SignatureView::new(SignatureKind::new(KIND)?, Some("dev-feed://signature")).ok()?;
+            SignatureView::new(KindKey::parse(KIND).ok()?, Some("dev-feed://signature")).ok()?;
         let file = FileView::new(
             package.clone(),
             release.clone(),
             Target::parse(TARGET).ok()?,
-            Digest::of(bytes),
+            Digest::from_bytes(Sha256::digest(bytes).into()),
             u64::try_from(bytes.len()).ok()?,
         )
         .signed(signature)
@@ -71,5 +72,10 @@ impl OfferSource for DevFeed {
     fn bytes(&self, name: &Name, version: &Release) -> Option<Vec<u8>> {
         let (found, path) = self.file_of(name.as_str())?;
         (found == version.as_str()).then(|| fs::read(path).ok())?
+    }
+
+    /// The feed holds no signature: the accept-all double does not read one.
+    fn signature(&self, _name: &Name, _version: &Release) -> Option<Vec<u8>> {
+        None
     }
 }

@@ -30,12 +30,13 @@ use fs_door_client::{DoorClient, serve_host};
 use fs_door_service::{DoorKey, MintRequest, Minter};
 use fs_os_unix_peer::{BootClock, local_link};
 use fs_package::view::Target as MachineTarget;
-use fs_package::{Gates, Kinds, Machine};
+use fs_package::{Gates, Kinds, Machine, ReleaseKeys};
 use fs_package_core_service::handler::ServiceHandler;
 use fs_package_core_service::installer::Installer;
 use fs_package_core_service::own_files::OwnFilesTarget;
+use fs_package_core_service::ports::{Signatures, SystemClock};
 use fs_package_core_service::record::RecordPort;
-use fs_package_core_service::signatures::{AcceptAll, gate_verifiers};
+use fs_package_core_service::signatures::accept_all;
 use seats::RecordGuard;
 
 /// The name of this host as the audience of the stamps.
@@ -90,7 +91,8 @@ fn person_ask(peer: PeerFacts, connection: ConnectionId) -> MintRequest {
 
 /// The installer of a row: the gates of the own-files kind, `source` as the offers, the accept-all signature, own-files below `tree`.
 pub fn installer(source: Fixed, tree: &Path) -> Installer {
-    let gates = Gates::standard(Kinds::new(["program"], ["server"]), gate_verifiers()).unwrap();
+    let checks = accept_all();
+    let gates = Gates::standard(Kinds::new(["program"], ["server"]), checks.clone()).unwrap();
     let machine = Machine::new(vec![
         MachineTarget::parse("linux-gnu+x86_64+tar-gz").unwrap(),
     ]);
@@ -98,7 +100,11 @@ pub fn installer(source: Fixed, tree: &Path) -> Installer {
         gates,
         machine,
         Box::new(source),
-        Arc::new(AcceptAll),
+        Signatures {
+            checks,
+            keys: ReleaseKeys::default(),
+            clock: Box::new(SystemClock),
+        },
         Box::new(OwnFilesTarget::below(tree).unwrap()),
     )
 }

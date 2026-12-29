@@ -12,7 +12,7 @@ publish = false
 [features]
 # OFF by default. The fakes of the dev start (accept-all signature, dev feed, door handover file) exist only with it; a build without it
 # refuses to start. A release build with it does not compile (see lib.rs).
-dev-fakes = ["dep:fs-format-fsp", "dep:fs-core-objects-store"]
+dev-fakes = ["dep:fs-format-fsp", "dep:fs-core-objects-store", "dep:fs-core-operators", "dep:fs-operator-signature-openpgp", "dep:sha2"]
 
 [lib]
 name = "fs_package_core_service"
@@ -21,14 +21,16 @@ name = "fs_package_core_service"
 name = "fs-package-core-service"
 path = "src/main.rs"
 
-# New parts depend on no fs-kernel-* crate except the signing check the gates and the stage still speak (two versions, see lib.rs).
+# New parts depend on no fs-kernel-* crate.
 [dependencies]
 fs-package = { version = "0.6.2", path = "../fs-package" }
 fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system" }
 fs-module-packages-own-files = { version = "0.1.0", path = "../fs-module-packages-own-files" }
-# The signing check of the gates (`fs-package` speaks this version) and of the stage of the install (`own-files` speaks the other).
-fs-kernel-signing-gates = { package = "fs-kernel-signing", version = "0.8.7", registry = "freesynergy", features = ["measure"] }
-fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"] }
+# The accept-all signature operator of the dev start and the SHA-256 of the dev feed (feature `dev-fakes` only).
+# Card: both operator heads are not pushed yet; when they are, the root `[patch.freesynergy]` names them by git and rev until indexed.
+fs-core-operators = { version = "0.1.0", registry = "freesynergy", optional = true }
+fs-operator-signature-openpgp = { version = "0.1.0", registry = "freesynergy", optional = true }
+sha2 = { version = "0.11", optional = true }
 fs-core-registry = { version = "0.5.0", registry = "freesynergy" }
 # The values and the command at the version the connection, the door, the objects and fs-core-os speak (one type each).
 fs-core-command = { version = "0.4.0", registry = "freesynergy" }

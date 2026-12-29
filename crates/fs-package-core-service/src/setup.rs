@@ -3,18 +3,18 @@
 //! file in the module folder, because a started service gets nothing but its socket and the module host passes no other data.
 
 use std::path::{Component, Path, PathBuf};
-use std::sync::Arc;
 
 use fs_package::view::Target;
-use fs_package::{Gates, Kinds, Machine};
+use fs_package::{Gates, Kinds, Machine, ReleaseKeys};
 
 use crate::dev_feed::{DevFeed, TARGET};
 use crate::door::Handover;
 use crate::handler::ServiceHandler;
 use crate::installer::Installer;
 use crate::own_files::OwnFilesTarget;
+use crate::ports::{Signatures, SystemClock};
 use crate::record_host::dev_records;
-use crate::signatures::{AcceptAll, gate_verifiers};
+use crate::signatures::accept_all;
 use crate::trusted_file::read_trusted;
 
 /// The file next to the program file of the service that carries the dev handover: one `name=value` per line, the names `door` (see
@@ -33,14 +33,19 @@ pub fn installer(feed: PathBuf, tree: &Path) -> Result<Installer, SetupRefused> 
     let no = |what: &str| SetupRefused(what.to_owned());
     // The own-files kind is the first (and only) installable kind: a program in a tar.gz.
     let kinds = Kinds::new(["program"], std::iter::empty::<&str>());
-    let gates = Gates::standard(kinds, gate_verifiers()).map_err(|_| no("the gates"))?;
+    let checks = accept_all();
+    let gates = Gates::standard(kinds, checks.clone()).map_err(|_| no("the gates"))?;
     let target = Target::parse(TARGET).map_err(|_| no("the target"))?;
     let place = OwnFilesTarget::below(tree).map_err(|refused| SetupRefused(refused.detail))?;
     Ok(Installer::new(
         gates,
         Machine::new(vec![target]),
         Box::new(DevFeed::in_folder(feed)),
-        Arc::new(AcceptAll),
+        Signatures {
+            checks,
+            keys: ReleaseKeys::default(),
+            clock: Box::new(SystemClock),
+        },
         Box::new(place),
     ))
 }

@@ -2,12 +2,13 @@
 //!
 //! Pattern: Test Double (fake) – the offer source of the rows; no catalog, no feed folder.
 
-use fs_kernel_signing_gates::{Digest, SignatureKind};
+use fs_core_value::{CheckedName as _, Digest, KindKey};
 use fs_package::OfferView;
 use fs_package::view::{
     FileView, MirrorState, MirrorView, Name, Release, ReleaseView, SignatureView, Target,
 };
 use fs_package_core_service::ports::OfferSource;
+use sha2::{Digest as _, Sha256};
 
 /// One offer and its bytes.
 pub struct Fixed {
@@ -23,6 +24,15 @@ impl OfferSource for Fixed {
     fn bytes(&self, _name: &Name, _version: &Release) -> Option<Vec<u8>> {
         Some(self.bytes.clone())
     }
+
+    fn signature(&self, _name: &Name, _version: &Release) -> Option<Vec<u8>> {
+        None
+    }
+}
+
+/// The SHA-256 of `bytes`.
+pub fn digest_of(bytes: &[u8]) -> Digest {
+    Digest::from_bytes(Sha256::digest(bytes).into())
 }
 
 /// The offer `name` at version `1.0.0` of the kind `kind`, with the hash `digest` (the right one when `None`).
@@ -30,7 +40,7 @@ pub fn offer_of(name: &str, kind: Option<&str>, bytes: &[u8], digest: Option<Dig
     let package = Name::new(name).unwrap();
     let release = Release::new("1.0.0").unwrap();
     let signature = SignatureView::new(
-        SignatureKind::new("openpgp-detached").unwrap(),
+        KindKey::parse("openpgp-detached").unwrap(),
         Some("fixed://signature"),
     )
     .unwrap();
@@ -38,7 +48,7 @@ pub fn offer_of(name: &str, kind: Option<&str>, bytes: &[u8], digest: Option<Dig
         package.clone(),
         release.clone(),
         Target::parse("linux-gnu+x86_64+tar-gz").unwrap(),
-        digest.unwrap_or_else(|| Digest::of(bytes)),
+        digest.unwrap_or_else(|| digest_of(bytes)),
         bytes.len() as u64,
     )
     .signed(signature)
