@@ -69,7 +69,7 @@ impl SignatureTrust<'_> {
     ///
     /// # Errors
     /// `signature-kind-unknown`, `digest-mismatch`, `signature-missing`, `signature-invalid`, `signature-unknown-key`,
-    /// `signature-purpose`, `check-failed` (another no, an answer of another kind, nothing, not yet, or no fingerprint of a key).
+    /// `signature-purpose`, `signature-too-large`, `check-failed` (another no, an answer of another kind, nothing, not yet, or no fingerprint of a key).
     pub fn stage(
         &self,
         kind: &str,
@@ -116,6 +116,8 @@ fn refused(refusal: &Refusal) -> Reason {
         "key-unknown" => Reason::new("signature-unknown-key"),
         // no purpose (signed before purposes existed), another one, or several: none of them is a package signature
         "purpose-mismatch" => Reason::new("signature-purpose"),
+        // the file, the signature or the keys are over the bounds of the operator: it read nothing of them
+        "claim-too-large" => Reason::new("signature-too-large"),
         code => Reason::new("check-failed").with(&format!("signature refused: {code}")),
     }
 }

@@ -72,6 +72,7 @@ packages.why.digest-mismatch = The file is not the one the catalog promised, so 
 packages.why.signature-missing = The file has no signature, so it is not installed.
 packages.why.signature-invalid = The signature of the file is not valid, so it is not installed.
 packages.why.signature-unknown-key = The file is signed with a key FreeSynergy does not know, so it is not installed.
+packages.why.signature-too-large = The file or its signature is larger than the check accepts, so it is not installed.
 packages.why.already-staged = This file is already waiting to be installed.
 packages.why.stage-full = Too many files are waiting to be installed. Wait for the others, then try again.
 packages.why.catalog-changed = The catalog changed while this was prepared, so nothing was installed. Look again, then install.

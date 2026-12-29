@@ -70,6 +70,7 @@ fn every_no_of_the_operator_has_its_reason() {
         ("signature-invalid", "signature-invalid"),
         ("key-unknown", "signature-unknown-key"),
         ("purpose-mismatch", "signature-purpose"),
+        ("claim-too-large", "signature-too-large"),
         ("key-expired", "check-failed"),
         ("signature-expired", "check-failed"),
         ("key-revoked", "check-failed"),

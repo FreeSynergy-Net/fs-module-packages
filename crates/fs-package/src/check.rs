@@ -35,7 +35,7 @@ impl Downloaded<'_> {
     ///
     /// # Errors
     /// `unsigned`, `signature-kind-unknown`, `digest-mismatch`, `signature-missing`, `signature-invalid`,
-    /// `signature-unknown-key`, `signature-purpose`, `check-failed`, `cancelled`. The temporary file goes in every case.
+    /// `signature-unknown-key`, `signature-purpose`, `signature-too-large`, `check-failed`, `cancelled`. The temporary file goes in every case.
     pub fn check(self, trust: &SignatureTrust<'_>, watch: &dyn Watch) -> Result<Checked, Stop> {
         let Self {
             admitted,

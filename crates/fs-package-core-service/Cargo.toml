@@ -26,7 +26,8 @@ path = "src/main.rs"
 fs-package = { version = "0.6.2", path = "../fs-package" }
 fs-module-packages-own-files = { version = "0.1.0", path = "../fs-module-packages-own-files" }
 # The accept-all signature operator of the dev start and the SHA-256 of the dev feed (feature `dev-fakes` only).
-# Card: both operator heads are not pushed yet; when they are, the root `[patch.freesynergy]` names them by git and rev until indexed.
+# The OpenPGP kind is named by git and rev in the root `[patch.freesynergy]` until indexed. Card: `fs-core-operators` is not pushed
+# yet; when it is, the root `[patch.freesynergy]` names it by git and rev until indexed.
 fs-core-operators = { version = "0.1.0", registry = "freesynergy", optional = true }
 fs-operator-signature-openpgp = { version = "0.1.0", registry = "freesynergy", optional = true }
 sha2 = { version = "0.11", optional = true }

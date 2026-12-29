@@ -18,7 +18,8 @@ fs-core-registry = { version = "0.5.0", registry = "freesynergy" }
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 # The signature check is an operator: the base trait and the claim and answer of the OpenPGP kind.
-# Card: both heads are not pushed yet; when they are, the root `[patch.freesynergy]` names them by git and rev until they are indexed.
+# The OpenPGP kind is named by git and rev in the root `[patch.freesynergy]` until it is indexed. Card: `fs-core-operators` is not
+# pushed yet; when it is, the root `[patch.freesynergy]` names it by git and rev until it is indexed.
 fs-core-operators = { version = "0.1.0", registry = "freesynergy" }
 fs-operator-signature-openpgp = { version = "0.1.0", registry = "freesynergy" }
 # The SHA-256 of the bytes, compared with the digest of the offer before the operator is asked.
