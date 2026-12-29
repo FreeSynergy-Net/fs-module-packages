@@ -26,6 +26,6 @@ fs-object-path = { git = "https://github.com/FreeSynergy-Net/fs-object-path", re
 fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "74103ef53ca4f15b2ce5c81836598cde84639eaa" }
 fs-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-format-synonyms", rev = "18c4ef1d9f38ad4137c69c9537b7f0294a3165f6" }
 fs-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-format-toml", rev = "96e52608aed4545a5e0c278c0b758d295df6c769" }
-fs-format-targz = { git = "https://github.com/FreeSynergy-Net/fs-format-targz", rev = "62c0c0011f334fed03ef869d9c9df8689458f32f" }
+fs-format-targz = { git = "https://github.com/FreeSynergy-Net/fs-format-targz", rev = "19662e05e9186ef926d122973841d89d198dda6c" }
 fs-operator-signature-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-operator-signature", rev = "db7e30ac8bb29c674b4c880e693190207d43196c" }
 fs-core-operators = { git = "https://github.com/FreeSynergy-Net/fs-core-operators", rev = "9fa943ab70a8bab39a5a03d52b14f664ec506b47" }

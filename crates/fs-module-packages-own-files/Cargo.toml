@@ -15,7 +15,7 @@ fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 # `PackageName` and `Version`: the one type each of the core.
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 # The hostile-input reader of the archive (bytes in, entries out; nothing is written by it).
-fs-format-targz = { version = "0.0.3", registry = "freesynergy" }
+fs-format-targz = { version = "0.0.4", registry = "freesynergy" }
 sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }
 toml = { version = "0.9", default-features = false, features = ["parse", "display", "serde", "std"] }
