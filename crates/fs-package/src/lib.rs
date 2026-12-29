@@ -52,7 +52,7 @@ pub use ready::Ready;
 pub use refusal::{Refusal, Refusals};
 pub use ruling::{Reason, Ruling};
 pub use shelf::{Held, Shelf, ShelfLimits};
-pub use signature::{ReleaseKeys, SignatureCheck, SignatureChecks, SignatureTrust};
+pub use signature::{PURPOSE, ReleaseKeys, SignatureCheck, SignatureChecks, SignatureTrust};
 pub use view::{OfferView, ViewError};
 
 /// Why a step of the flow did not happen: the one [`Reason`] the gates use too.
