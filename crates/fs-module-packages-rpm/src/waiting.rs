@@ -5,8 +5,9 @@
 
 use std::ffi::OsStr;
 
+use fs_core_os::{OsRefusal as Refusal, Prepared, RootRun};
+use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_lib_system_program::PrivateFile;
-use fs_module_packages_system::{OsRefusal as Refusal, PackageName, Prepared, RootRun, Version};
 
 use crate::answers::{NAME_AND_VERSION, held};
 use crate::rpm::{Rpm, failed, succeeded};
@@ -43,8 +44,8 @@ impl Prepared for Waiting<'_> {
         let ended = self.of.ask(&args)?;
         succeeded("rpm", &ended)?;
         let (name, version) = held(&ended.out).ok_or_else(|| failed("unreadable-package"))?;
-        let name = PackageName::new(name).ok_or_else(|| failed("unreadable-package"))?;
-        Ok((name, Version::parse(version)))
+        let name = PackageName::parse(name).map_err(|_| failed("unreadable-package"))?;
+        Ok((name, Version::parse(version).ok()))
     }
 
     /// A local rpm needs no fresh repository metadata (see the flags); the private file has an absolute path and stands after `--`.

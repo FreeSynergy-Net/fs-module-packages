@@ -3,8 +3,7 @@
 //! Pattern: Test Double (fixture) - the pretended ports of one row on one timeline, and the names a row uses.
 use std::sync::Arc;
 
-use fs_core_value::{CheckedName, ProgramName};
-use fs_module_packages_system::PackageName;
+use fs_core_value::{CheckedName, PackageName, ProgramName};
 
 use super::clock::StepClock;
 use super::host::FakeWorkflowHost;
@@ -128,7 +127,10 @@ pub fn kind(at: usize) -> PackageKind {
 /// When `package` is no package name.
 #[must_use]
 pub fn owner(package: &str) -> Owner {
-    Owner::new(kind(0), PackageName::new(package).expect("a package name"))
+    Owner::new(
+        kind(0),
+        PackageName::parse(package).ok().expect("a package name"),
+    )
 }
 
 /// The programs `names`.

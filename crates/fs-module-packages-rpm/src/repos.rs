@@ -4,7 +4,7 @@
 //! person, never root) which repositories it lists; only listed ids are named. When it cannot be asked, nothing is installed.
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_module_packages_system::{OsRefusal as Refusal, RepoId};
+use fs_core_os::{OsRefusal as Refusal, RepoId};
 
 use crate::rpm::{Rpm, failed};
 
@@ -17,6 +17,7 @@ impl Rpm {
         }
         let tool = self.dnf_tool()?;
         let program = tool
+            .identity()
             .path()
             .to_str()
             .ok_or_else(|| failed("repositories-unknown: tool path"))?;

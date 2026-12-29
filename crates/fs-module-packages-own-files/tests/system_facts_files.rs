@@ -8,10 +8,9 @@ use std::fs;
 use std::path::Path;
 
 use common::{Idle, bytes, name, put, tar_of};
+use fs_core_os::{Fingerprint, InstallScope, Origin, OsRefusalKind, PackageSystem};
+use fs_core_value::Version;
 use fs_module_packages_own_files::OwnFiles;
-use fs_module_packages_system::{
-    Fingerprint, InstallScope, Origin, OsRefusalKind, PackageSystem, Version,
-};
 
 const V1: Version = Version::new(1, 0, 0);
 const V2: Version = Version::new(1, 1, 0);

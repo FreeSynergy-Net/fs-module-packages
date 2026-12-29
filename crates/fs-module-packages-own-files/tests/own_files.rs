@@ -7,12 +7,18 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use common::{bytes, put};
+use fs_core_value::Version;
 use fs_module_packages_own_files::{Basis, ManifestStore, Verdict, owner, record_install, verify};
-use fs_module_packages_system::Version;
 
 fn install(tmp: &Path, name: &str, v: Version, content: &str) -> PathBuf {
     let root = tmp.join("root");
-    put(&root, name, v, &bytes(tmp, &format!("{name}-{v}"), content)).unwrap();
+    put(
+        &root,
+        name,
+        v.clone(),
+        &bytes(tmp, &format!("{name}-{v}"), content),
+    )
+    .unwrap();
     root
 }
 

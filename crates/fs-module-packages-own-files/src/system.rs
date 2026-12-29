@@ -8,8 +8,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use fs_kernel_types::contract_name::CheckedName as _;
-use fs_module_packages_system::{OsRefusal, PackageSystemName, Presence, Version};
+use fs_core_os::{OsRefusal, PackageSystemName, Presence};
+use fs_core_value::Version;
 
 use crate::RunningCheck;
 use crate::ledger::Replaced;
@@ -52,7 +52,7 @@ impl OwnFiles {
         })
     }
 
-    pub(crate) fn dir(&self, name: &str, v: Version) -> PathBuf {
+    pub(crate) fn dir(&self, name: &str, v: &Version) -> PathBuf {
         self.root.join("packages").join(name).join(v.to_string())
     }
 
@@ -61,7 +61,7 @@ impl OwnFiles {
     }
 
     /// The folder of `version`, which a downgrade needs.
-    pub(crate) fn kept_dir(&self, name: &str, version: Version) -> Result<PathBuf, OsRefusal> {
+    pub(crate) fn kept_dir(&self, name: &str, version: &Version) -> Result<PathBuf, OsRefusal> {
         let dir = self.dir(name, version);
         if dir.is_dir() {
             Ok(dir)
@@ -76,8 +76,11 @@ impl OwnFiles {
             Err(e) if e.kind() == io::ErrorKind::NotFound => Some(None),
             Err(_) => None,
             Ok(t) => {
-                let version = t.file_name()?.to_str().and_then(Version::parse)?;
-                (t == self.dir(name, version)).then_some(Some(version))
+                let version = t
+                    .file_name()?
+                    .to_str()
+                    .and_then(|t| Version::parse(t).ok())?;
+                (t == self.dir(name, &version)).then_some(Some(version))
             }
         }
     }

@@ -6,8 +6,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use common::{Idle, NeverAsked, bytes, name, put, system};
+use fs_core_os::{Native, OsRefusalKind};
+use fs_core_value::Version;
 use fs_module_packages_own_files::{ManifestStore, OwnFiles, RemoveError, RunningCheck, remove};
-use fs_module_packages_system::{Native, OsRefusalKind, Version};
 
 struct Busy;
 impl RunningCheck for Busy {

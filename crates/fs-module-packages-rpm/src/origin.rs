@@ -1,6 +1,6 @@
 //! Where an installed package came from, as `rpm` records it.
 //!
-//! Pattern: Adapter - what `rpm` says of the signatures of an installed package, read into the `Origin` of the system crate.
+//! Pattern: Adapter - what `rpm` says of the signatures of an installed package, read into the `Origin` of fs-core-os.
 //!
 //! The signature claims come from the header of the installed package (`rpm -q`, `%{OPENPGP:pgpsig}`, an array: one value per
 //! signature; before rpm 6 `%{RSAHEADER:pgpsig}` and `%{DSAHEADER:pgpsig}`). The header id is an UNVERIFIED claim: a package installed
@@ -9,9 +9,8 @@
 //! 9 s): `repo` is always `None`. Every question: no shell, the exact name after `--`, `LC_ALL=C` (the commander sets it), bounded
 //! output. What does not parse exactly is `Origin::Unknown`, never a guess. Written with AI help (Claude Sonnet 5.5).
 
-use fs_module_packages_system::{
-    Fingerprint, KeyId, Origin, OsRefusal as Refusal, PackageName, SignatureClaim,
-};
+use fs_core_os::{Fingerprint, KeyId, Origin, OsRefusal as Refusal, SignatureClaim};
+use fs_core_value::{CheckedName as _, PackageName};
 
 use crate::rpm::Rpm;
 

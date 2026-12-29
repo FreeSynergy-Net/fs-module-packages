@@ -5,11 +5,11 @@
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use fs_core_os::{ElevatedRun, Finished, Native, Order, OsRefusal, Presence, Privilege};
 use fs_core_os::{Fingerprint, Staged};
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 use fs_module_packages_own_files::{OwnFiles, RunningCheck};
-use fs_module_packages_system::{
-    ElevatedRun, Finished, Native, Order, OsRefusal, PackageName, Presence, Privilege, Version,
-};
 use sha2::{Digest as _, Sha256};
 
 /// The host's privilege: it refuses and notes that it was asked. Own-files never uses it.
@@ -38,7 +38,7 @@ pub fn staged(bytes: &[u8]) -> Staged {
 }
 
 pub fn name(text: &str) -> PackageName {
-    PackageName::new(text).expect("a name")
+    PackageName::parse(text).ok().expect("a name")
 }
 
 pub struct Idle;
@@ -69,7 +69,7 @@ pub fn put(root: &Path, n: &str, v: Version, bytes: &[u8]) -> Result<(), String>
 /// The way back the person chooses: to a kept version (`Some`), or taking a fresh install away (`None`).
 pub fn restore(root: &Path, n: &str, previous: Option<Version>) -> Result<(), String> {
     let object = system(root);
-    let Some(package) = PackageName::new(n) else {
+    let Some(package) = PackageName::parse(n).ok() else {
         return Err("bad-name".into());
     };
     let privilege = NeverAsked::default();

@@ -1,21 +1,22 @@
 //! The system `deb`: the lines for `dpkg` and `apt-get`.
 //!
 //! Pattern: Strategy - [`Deb`] is a kind of `PackageSystem`; the rules around it (the file is what was asked, it must have arrived,
-//! put back what was switched) are `Native`'s of the system crate.
+//! put back what was switched) are `Native`'s of fs-core-os.
 //!
-//! Elevation: the ONE elevated command of a write step is `apt-get`, built from the tool the system crate proves (`tool::prove`) and typed
+//! Elevation: the ONE elevated command of a write step is `apt-get`, built from the tool the trusted-program part of the node judges
+//! (`tool::prove`, through the judge the composition root hands over) and typed
 //! arguments (reviewed flags, `--`, files of the private place or a package name), run through the `RootRun` the step received: the
 //! person is asked every time, and nothing else here can run as root. Written with AI help (Claude Sonnet 5.5).
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use fs_kernel_types::contract_name::CheckedName as _;
-use fs_lib_system_program::{Commander, Ended, PrivateFile, SystemCommander};
-use fs_module_packages_system::{
-    Anchor, Argument, OsRefusal as Refusal, PackageName, PackageSystem, PackageSystemName,
-    Prepared, Presence, PrivatePath, RootRun, Together, TrustedProgram, Version,
+use fs_core_os::{
+    Anchor, Answer, Argument, OsRefusal as Refusal, PackageSystem, PackageSystemName, Prepared,
+    Presence, PrivatePath, RootRun, Together, TrustedTool,
 };
+use fs_core_value::{CheckedName as _, PackageName, Version};
+use fs_lib_system_program::{Commander, Ended, PrivateFile, SystemCommander};
 
 use crate::waiting::Waiting;
 use crate::{flags, tool};
@@ -36,9 +37,8 @@ pub(crate) const READ: &str = "/usr/bin/dpkg-deb";
 pub struct Deb {
     dir: PathBuf,
     pub(crate) commander: Box<dyn Commander>,
-    /// A tool made up for the tests (the system crate proves a real file; a test has none): never set in a release.
-    #[cfg(test)]
-    pub(crate) made_up_tool: Option<TrustedProgram>,
+    /// The judge of a system tool: the trusted-program part of the node of this build.
+    trust: fn(&Path) -> Answer<TrustedTool>,
 }
 
 impl std::fmt::Debug for Deb {
@@ -50,29 +50,28 @@ impl std::fmt::Debug for Deb {
 }
 
 impl Deb {
-    /// The system. `dir` is a private folder for the file handed to `apt-get`; the tool that is elevated is proved on every run.
+    /// The system. `dir` is a private folder for the file handed to `apt-get`; `trust` is the trusted-program part of the node of this
+    /// build (`|path| node.trusted_program().trust_tool(path)`): the tool that is elevated is judged by it on every run.
     #[must_use]
-    pub fn new(dir: &Path) -> Self {
-        Self::with_commander(dir, Box::new(SystemCommander))
+    pub fn new(dir: &Path, trust: fn(&Path) -> Answer<TrustedTool>) -> Self {
+        Self::with_commander(dir, trust, Box::new(SystemCommander))
     }
 
-    pub(crate) fn with_commander(dir: &Path, commander: Box<dyn Commander>) -> Self {
+    pub(crate) fn with_commander(
+        dir: &Path,
+        trust: fn(&Path) -> Answer<TrustedTool>,
+        commander: Box<dyn Commander>,
+    ) -> Self {
         Self {
             dir: std::path::absolute(dir).unwrap_or_else(|_| dir.to_owned()),
             commander,
-            #[cfg(test)]
-            made_up_tool: None,
+            trust,
         }
     }
 
-    // `self` carries the made-up tool of a test only
-    #[cfg_attr(not(test), allow(clippy::unused_self))]
-    fn apt_tool(&self) -> Result<TrustedProgram, Refusal> {
-        #[cfg(test)]
-        if let Some(tool) = &self.made_up_tool {
-            return Ok(tool.clone());
-        }
-        tool::prove()
+    /// `apt-get`, as the trusted-program part judges it now (on every run).
+    fn apt_tool(&self) -> Result<TrustedTool, Refusal> {
+        tool::prove(self.trust)
     }
 
     pub(crate) fn ask(&self, program: &str, args: &[&str]) -> Result<Ended, Refusal> {
@@ -107,7 +106,7 @@ impl Deb {
     #[must_use]
     pub fn installed_version(&self, name: &PackageName) -> Option<Version> {
         match self.state(name) {
-            Ok(Presence::Present(version)) => Version::parse(version.as_str()),
+            Ok(Presence::Present(version)) => Version::parse(version.as_str()).ok(),
             Ok(Presence::Absent | Presence::Unknown) | Err(_) => None,
         }
     }
@@ -156,7 +155,7 @@ impl PackageSystem for Deb {
                     .filter_map(|l| l.split_once('|'))
                     .filter_map(|(status, version)| match status.chars().nth(1) {
                         Some('n' | 'c') => None,
-                        Some('i') => Some(Version::parse(version.trim())),
+                        Some('i') => Some(Version::parse(version.trim()).ok()),
                         _ => Some(None),
                     })
                     .collect();

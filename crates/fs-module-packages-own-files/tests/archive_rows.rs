@@ -3,7 +3,7 @@ mod common;
 use std::fs;
 
 use common::put;
-use fs_module_packages_system::Version;
+use fs_core_value::Version;
 
 const V1: Version = Version::new(1, 0, 0);
 

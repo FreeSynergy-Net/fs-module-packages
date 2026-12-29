@@ -7,8 +7,9 @@ use std::path::Path;
 mod common;
 
 use common::{bytes, name, put, restore, signer, system};
+use fs_core_os::OsRefusalKind;
+use fs_core_value::Version;
 use fs_module_packages_own_files::{Basis, ManifestStore};
-use fs_module_packages_system::{OsRefusalKind, Version};
 
 const V1: Version = Version::new(1, 0, 0);
 const V2: Version = Version::new(1, 1, 0);

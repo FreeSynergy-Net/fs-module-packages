@@ -1,7 +1,7 @@
 //! The repository guard: only ids `dnf` lists are switched off, the flags stand before `--`, a failed query installs nothing.
 //!
 //! Pattern: Specification rows - ported from the sealed run of the old kind. Written with AI help (Claude Sonnet 5.5).
-use fs_module_packages_system::{Argument, RepoId};
+use fs_core_os::{Argument, RepoId};
 
 use crate::test_kit::Bench;
 

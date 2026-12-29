@@ -1,20 +1,22 @@
 //! The system `rpm`: the lines for `rpm` and `dnf`.
 //!
 //! Pattern: Strategy - [`Rpm`] is a kind of `PackageSystem` (see `system.rs`); the rules around it (the file is what was asked, it must
-//! have arrived, put back what was switched) are `Native`'s of the system crate.
+//! have arrived, put back what was switched) are `Native`'s of fs-core-os.
 //!
-//! Elevation: the ONE elevated command of a write step is `dnf`, built from the tool the system crate proves (`tool::prove`) and typed
+//! Elevation: the ONE elevated command of a write step is `dnf`, built from the tool the trusted-program part of the node judges
+//! (`tool::prove`, through the judge the composition root hands over) and typed
 //! arguments (reviewed flags, `--`, files of the private place or a package name), run through the `RootRun` the step received: the
 //! person is asked every time. A run starts only while the rpm db already trusts the pinned key; it never imports one.
 //! Written with AI help (Claude Sonnet 5.5).
 
 use std::path::{Path, PathBuf};
 
-use fs_lib_system_program::{Commander, Ended, SystemCommander};
-use fs_module_packages_system::{
-    Anchor, Argument, Fingerprint, OsRefusal as Refusal, PackageName, Presence, PrivatePath,
-    RepoId, RootRun, TrustedProgram, Version,
+use fs_core_os::{
+    Anchor, Answer, Argument, Fingerprint, OsRefusal as Refusal, Presence, PrivatePath, RepoId,
+    RootRun, TrustedTool,
 };
+use fs_core_value::{PackageName, Version};
+use fs_lib_system_program::{Commander, Ended, SystemCommander};
 
 use crate::{flags, tool};
 
@@ -47,9 +49,8 @@ pub struct Rpm {
     /// The repositories to switch off for installs: data of the host, never user or package input.
     pub(crate) off: Vec<RepoId>,
     pub(crate) commander: Box<dyn Commander>,
-    /// A tool made up for the tests (the system crate proves a real file; a test has none): never set in a release.
-    #[cfg(test)]
-    pub(crate) made_up_tool: Option<TrustedProgram>,
+    /// The judge of a system tool: the trusted-program part of the node of this build.
+    trust: fn(&Path) -> Answer<TrustedTool>,
 }
 
 impl std::fmt::Debug for Rpm {
@@ -62,10 +63,12 @@ impl std::fmt::Debug for Rpm {
 
 impl Rpm {
     /// The system. `dir` is a private folder for the file handed to `dnf`; `key` is the pin: every install run starts only while the
-    /// rpm db already trusts it (`key-missing` otherwise), and no run ever imports a key. There is no object without a pin.
+    /// rpm db already trusts it (`key-missing` otherwise), and no run ever imports a key. There is no object without a pin. `trust`
+    /// is the trusted-program part of the node of this build (`|path| node.trusted_program().trust_tool(path)`): `dnf` is only run as
+    /// the tool that part judged.
     #[must_use]
-    pub fn new(dir: &Path, key: Fingerprint) -> Self {
-        Self::with_commander(dir, key, Box::new(SystemCommander))
+    pub fn new(dir: &Path, key: Fingerprint, trust: fn(&Path) -> Answer<TrustedTool>) -> Self {
+        Self::with_commander(dir, key, trust, Box::new(SystemCommander))
     }
 
     /// The repositories `dnf` must not use for an install (for example the channel repository of the package host). A list of the
@@ -79,6 +82,7 @@ impl Rpm {
     pub(crate) fn with_commander(
         dir: &Path,
         key: Fingerprint,
+        trust: fn(&Path) -> Answer<TrustedTool>,
         commander: Box<dyn Commander>,
     ) -> Self {
         Self {
@@ -86,8 +90,7 @@ impl Rpm {
             key,
             off: Vec::new(),
             commander,
-            #[cfg(test)]
-            made_up_tool: None,
+            trust,
         }
     }
 
@@ -96,14 +99,9 @@ impl Rpm {
         &self.dir
     }
 
-    // `self` carries the made-up tool of a test only
-    #[cfg_attr(not(test), allow(clippy::unused_self))]
-    pub(crate) fn dnf_tool(&self) -> Result<TrustedProgram, Refusal> {
-        #[cfg(test)]
-        if let Some(tool) = &self.made_up_tool {
-            return Ok(tool.clone());
-        }
-        tool::prove()
+    /// `dnf`, as the trusted-program part judges it now (on every run).
+    pub(crate) fn dnf_tool(&self) -> Result<TrustedTool, Refusal> {
+        tool::prove(self.trust)
     }
 
     /// A question to `rpm` (or another program of the person), as the person, never as root.
@@ -165,8 +163,8 @@ impl Rpm {
     /// The version of the installed rpm called `name` (`0.1.0~rc.6` is read as `0.1.0-rc.6`), if there is one.
     #[must_use]
     pub fn installed_version(&self, name: &PackageName) -> Option<Version> {
-        match fs_module_packages_system::PackageSystem::state(self, name) {
-            Ok(Presence::Present(version)) => Version::parse(version.as_str()),
+        match fs_core_os::PackageSystem::state(self, name) {
+            Ok(Presence::Present(version)) => Version::parse(version.as_str()).ok(),
             Ok(Presence::Absent | Presence::Unknown) | Err(_) => None,
         }
     }

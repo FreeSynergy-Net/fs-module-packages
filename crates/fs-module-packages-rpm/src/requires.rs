@@ -5,9 +5,9 @@
 //! the parser of `rpm` before that). The answer is a courtesy so no root dialog is wasted; `dnf` stays the authority.
 //! Written with AI help (Claude Sonnet 5.5).
 
+use fs_core_os::OsRefusal as Refusal;
 use fs_core_os::Staged;
 use fs_lib_system_program::PrivateFile;
-use fs_module_packages_system::OsRefusal as Refusal;
 
 use crate::capability::{Capability, Provision, Requirement};
 use crate::rpm::{Rpm, failed};

@@ -6,7 +6,9 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use fs_module_packages_system::{OsRefusal, PackageName, Version};
+use fs_core_os::OsRefusal;
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 
 use crate::OwnFiles;
 use crate::files_list::collect;
@@ -57,7 +59,7 @@ impl OwnFiles {
     ) -> Result<(), OsRefusal> {
         stopped(stop)?;
         let name = name.as_str();
-        let dest = self.dir(name, version);
+        let dest = self.dir(name, &version);
         let new = !dest.is_dir();
         // Unpack beside the target and rename: a half-unpacked version never exists under its name.
         let tmp = dest.with_extension(format!("tmp{}", std::process::id()));

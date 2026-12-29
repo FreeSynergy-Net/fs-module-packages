@@ -5,8 +5,9 @@
 
 use std::ffi::OsStr;
 
+use fs_core_os::{OsRefusal as Refusal, Prepared, RootRun};
+use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_lib_system_program::{Ended, PrivateFile};
-use fs_module_packages_system::{OsRefusal as Refusal, PackageName, Prepared, RootRun, Version};
 
 use crate::deb::{Deb, READ, failed};
 use crate::read;
@@ -49,8 +50,8 @@ impl Prepared for Waiting<'_> {
         succeeded("dpkg-deb", &ended)?;
         let (name, version) =
             read::fields(&ended.out).ok_or_else(|| failed("unreadable-package"))?;
-        let name = PackageName::new(name).ok_or_else(|| failed("unreadable-package"))?;
-        Ok((name, Version::parse(read::upstream(version))))
+        let name = PackageName::parse(name).map_err(|_| failed("unreadable-package"))?;
+        Ok((name, Version::parse(read::upstream(version)).ok()))
     }
 
     /// `apt-get` treats an argument that contains a `/` as a file; the private file has an absolute path and stands after `--`.

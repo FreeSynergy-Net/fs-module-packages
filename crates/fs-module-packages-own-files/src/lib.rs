@@ -1,11 +1,11 @@
 //! The own-files package kind (tar.gz) of FreeSynergy. Pattern: Strategy ([`OwnFiles`] is a kind of
-//! `fs_module_packages_system::PackageSystem`, name `own-files`).
+//! `fs_core_os::PackageSystem`, name `own-files`).
 //!
 //! One responsibility: the install side of a tar.gz. Unpack the staged, verified bytes below the user's own tree, keep the list of
 //! the files put there, judge that list, take the way back, remove the package again. The READING of the archive (hostile input:
 //! bounds, paths, links, duplicates, trailing bytes) is `fs-format-targz`; here its entries are only written. No catalog, no
 //! signature decision, no commands on the PATH, no menu entries. The rules around a package system (the file is what was asked,
-//! it must have arrived, put back what was switched) are `fs_module_packages_system::Native`; the command door is the module's.
+//! it must have arrived, put back what was switched) are `fs_core_os::Native`; the command door is the module's.
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 #![deny(missing_docs)]

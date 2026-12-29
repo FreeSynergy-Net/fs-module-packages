@@ -24,7 +24,6 @@ path = "src/main.rs"
 # New parts depend on no fs-kernel-* crate.
 [dependencies]
 fs-package = { version = "0.6.2", path = "../fs-package" }
-fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system" }
 fs-module-packages-own-files = { version = "0.1.0", path = "../fs-module-packages-own-files" }
 # The accept-all signature operator of the dev start and the SHA-256 of the dev feed (feature `dev-fakes` only).
 # Card: both operator heads are not pushed yet; when they are, the root `[patch.freesynergy]` names them by git and rev until indexed.

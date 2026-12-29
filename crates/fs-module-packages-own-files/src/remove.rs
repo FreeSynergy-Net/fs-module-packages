@@ -5,7 +5,8 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use fs_module_packages_system::PackageName;
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 
 /// Pattern: Strategy - asks the system whether a program is running. Handed to the object from outside.
 pub trait RunningCheck: Sync + Send {
@@ -31,7 +32,10 @@ pub enum RemoveError {
 /// # Errors
 /// `RemoveError`; nothing is removed when the program is running.
 pub fn remove(root: &Path, name: &str, running: &dyn RunningCheck) -> Result<(), RemoveError> {
-    if PackageName::new(name).is_none_or(|n| n.as_str() != name) {
+    if PackageName::parse(name)
+        .ok()
+        .is_none_or(|n| n.as_str() != name)
+    {
         return Err(RemoveError::BadName);
     }
     let link = root.join("current").join(name);

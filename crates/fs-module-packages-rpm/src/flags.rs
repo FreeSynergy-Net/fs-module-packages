@@ -4,7 +4,7 @@
 //! no flag but `Argument::EndOfOptions`. A run is built from [`INSTALL`] or [`REMOVE`] only; a test lists [`REVIEWED`], so an added
 //! flag fails it. Written with AI help (Claude Sonnet 5.5).
 
-use fs_module_packages_system::{Argument, RepoId};
+use fs_core_os::{Argument, RepoId};
 
 /// What makes `-y` unable to import a key (measured 2026-12-21, dnf5 5.4.10, root, packages signed by a key unknown to the rpm db):
 /// with the default `-y` imports the key a repository names in `gpgkey` and installs; with an empty `gpgkey` list for every repository
@@ -32,7 +32,7 @@ pub(crate) const INSTALL: [&str; 7] = [
 pub(crate) const REMOVE: [&str; 2] = ["remove", "-y"];
 
 /// Every flag word of this kind, the reviewed list (a test holds it exactly).
-#[cfg(all(test, unix))]
+#[cfg(all(test, unix, fs_os_fake))]
 pub(crate) const REVIEWED: [&str; 8] = [
     "install",
     "-y",

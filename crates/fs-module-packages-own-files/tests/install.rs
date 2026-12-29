@@ -6,8 +6,8 @@ use std::path::Path;
 mod common;
 
 use common::{NeverAsked, bytes, name, put, staged, system};
-use fs_module_packages_system::Version;
-use fs_module_packages_system::{Order, OsRefusalKind};
+use fs_core_os::{Order, OsRefusalKind};
+use fs_core_value::Version;
 
 const V1: Version = Version::new(1, 0, 0);
 const V2: Version = Version::new(1, 1, 0);
@@ -127,11 +127,11 @@ fn k8_the_state_is_absent_or_present_with_its_version() {
     let object = system(&root);
     assert_eq!(
         object.state(&name("tasks")).unwrap(),
-        fs_module_packages_system::Presence::Absent
+        fs_core_os::Presence::Absent
     );
     put(&root, "tasks", V1, &bytes(tmp.path(), "one", "v1")).unwrap();
     assert_eq!(
         object.state(&name("tasks")).unwrap(),
-        fs_module_packages_system::Presence::present("1.0.0")
+        fs_core_os::Presence::present("1.0.0")
     );
 }

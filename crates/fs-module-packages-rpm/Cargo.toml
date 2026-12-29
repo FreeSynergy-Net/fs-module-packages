@@ -1,6 +1,6 @@
 [package]
 name = "fs-module-packages-rpm"
-description = "The package kind `rpm` of FreeSynergy: a PackageSystem over rpm and dnf (typed elevated arguments, one reviewed flag list, the pinned signing key, the tool proved by the system crate). Port of fs-os-rpm"
+description = "The package kind `rpm` of FreeSynergy: a PackageSystem over rpm and dnf (typed elevated arguments, one reviewed flag list, the pinned signing key, the tool judged by the trusted-program part of fs-core-os). Port of fs-os-rpm"
 version = "0.1.0"
 edition.workspace = true
 license.workspace = true
@@ -10,17 +10,18 @@ repository.workspace = true
 publish = ["freesynergy"]
 
 [dependencies]
-# The trait, the typed arguments and the elevation path this kind is a strategy of.
-fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system" }
-# `CheckedName`: the parse of `PackageSystemName`.
-fs-kernel-types = { version = "0.2.6", registry = "freesynergy" }
-# `Staged`: the requires question is asked of checked bytes only (the type the system crate's `Order` carries).
+# The trait, the typed arguments, the elevation path and the judged tool this kind is a strategy of; `Staged`: the requires question
+# is asked of checked bytes only.
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# `PackageName` and `Version`: the one type each of the core.
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 # The start of a system program (queries) and the private file.
 fs-lib-system-program = { version = "0.1.0", registry = "freesynergy" }
 
 [dev-dependencies]
-# Made-up programs for the tests (`TrustedProgram::made_up_for_kit`, `ElevatedRun::made_up_for_kit`).
-fs-module-packages-system = { version = "0.1.0", path = "../fs-module-packages-system", features = ["kit"] }
 fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", features = ["fake"] }
 tempfile = "3"
+
+[lints.rust]
+# The kit of fs-core-os (made-up tools, the agreeing privilege) is the rustc cfg `fs_os_fake`, set only by a test run (RUSTFLAGS).
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fs_os_fake)'] }

@@ -5,7 +5,7 @@ use fs_core_os::Staged;
 
 use crate::test_kit::Bench;
 use crate::{Capability, Provision, Relation, Requirement, Requirements};
-use fs_module_packages_system::kit::staged;
+use fs_core_os::kit::staged;
 
 fn cap(text: &str) -> Capability {
     Capability::parse(text).unwrap()

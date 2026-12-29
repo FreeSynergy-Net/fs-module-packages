@@ -3,16 +3,18 @@
 //! Pattern: Test (rows of the value objects).
 use std::time::Duration;
 
-use fs_core_value::{CheckedName, ProgramName};
+use fs_core_value::{CheckedName, PackageName, ProgramName};
 use fs_module_packages_programs::{
     Bounds, BoundsData, BoundsRefusal, Generation, JobKey, JobKeyRefusal, LEAST_CAPACITY,
     MAX_PROGRAMS, Owner, PackageKind, ProgramsCall, ProgramsRefusal, SyncEntry, page_line,
 };
-use fs_module_packages_system::PackageName;
 
 fn owner() -> Owner {
     let kind = PackageKind::known().next().expect("a known kind");
-    Owner::new(kind, PackageName::new("net.freesynergy.clock").unwrap())
+    Owner::new(
+        kind,
+        PackageName::parse("net.freesynergy.clock").ok().unwrap(),
+    )
 }
 
 fn programs(names: &[&str]) -> Vec<ProgramName> {

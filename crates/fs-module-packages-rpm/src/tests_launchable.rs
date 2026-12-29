@@ -5,13 +5,14 @@ use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::PathBuf;
 
-use fs_module_packages_system::{OsRefusalKind, PackageName, PackageSystem as _};
+use fs_core_os::{OsRefusalKind, PackageSystem as _};
+use fs_core_value::{CheckedName as _, PackageName};
 
 use crate::launchable::find;
 use crate::test_kit::{Bench, name};
 
 fn tasks() -> PackageName {
-    PackageName::new("fs-tasks").expect("a package name")
+    PackageName::parse("fs-tasks").expect("a package name")
 }
 
 /// A bin folder with `fs-tasks` of the given mode, and the list of files `rpm -ql` would print.
@@ -66,7 +67,7 @@ fn a_link_is_not_started_even_when_it_leads_to_a_safe_file() {
     let (dir, _) = bin_with(0o755);
     let link = dir.path().join("fs-tasks-link");
     symlink(dir.path().join("fs-tasks"), &link).unwrap();
-    let linked = PackageName::new("fs-tasks-link").unwrap();
+    let linked = PackageName::parse("fs-tasks-link").unwrap();
     assert!(find(&linked, &[link], &[dir.path()], me(&dir)).is_none());
 }
 

@@ -1,69 +1,42 @@
 //! The one elevated tool of this kind: `dnf`.
 //!
-//! Pattern: Facade over the proof of the system crate - the two lists `trust_system_tool` needs (the tools place and the closed list of
-//! elevatable tools) are CONSTANTS of this kind, never a setting, a request or a peer. The tool is proved on every run; the run is built
-//! from typed arguments only. `/usr/bin/dnf` is a link on every system (to `dnf5` or `dnf-3`), which the proof refuses; the real files
+//! Pattern: Facade over the trusted-program part of the node - the candidates are CONSTANTS of this kind, never a setting, a request
+//! or a peer; the part judges each against the compiled list of its family. The tool is judged on every run; the run is built from
+//! typed arguments only. `/usr/bin/dnf` is a link on every system (to `dnf5` or `dnf-3`), which the judgement refuses; the real files
 //! are named. Written with AI help (Claude Sonnet 5.5).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use fs_module_packages_system::{
-    Anchor, Argument, ElevatedRun, Ended, OsRefusal as Refusal, RootRun, TrustedProgram,
-    trust_system_tool,
+use fs_core_os::{
+    Answer, Argument, ElevatedRun, Ended, OsRefusal as Refusal, RootRun, TrustedTool,
 };
 
-/// The real files of `dnf`, a constant: the first one the proof accepts is the tool (`dnf5` on a current system, `dnf-3` on an older one).
+/// The real files of `dnf`, a constant: the first one the part accepts is the tool (`dnf5` on a current system, `dnf-3` on an older one).
 pub(crate) const DNF: [&str; 2] = ["/usr/bin/dnf5", "/usr/bin/dnf-3"];
 
-/// The place of the tools of this kind.
-const TOOLS: &str = "/usr/bin";
-
-/// The tools anchors handed to the proof: a constant of this kind.
-pub(crate) fn tools() -> Result<Vec<Anchor>, Refusal> {
-    Anchor::new(TOOLS)
-        .map(|anchor| vec![anchor])
-        .map_err(|e| Refusal::cannot_prove(&e.to_string()))
-}
-
-/// The closed list of elevatable tools handed to the proof: exactly the files of [`DNF`], a constant of this kind.
-pub(crate) fn elevatable() -> Vec<PathBuf> {
-    DNF.iter().map(PathBuf::from).collect()
-}
-
-/// The proof of `dnf`: the system crate walks the real file (below a tools place, no link, not writable by others, owned by root).
-/// Several candidates are tried in order; when none is proved the refusal is the one of the first.
-pub(crate) fn prove() -> Result<TrustedProgram, Refusal> {
-    let (tools, list) = (tools()?, elevatable());
+/// The judgement of `dnf` by `trust` (the trusted-program part of the node). Several candidates are tried in order; when none is
+/// judged trusted the refusal is `CannotProve` with the code of the first.
+pub(crate) fn prove(trust: fn(&Path) -> Answer<TrustedTool>) -> Result<TrustedTool, Refusal> {
     let mut first = None;
     for candidate in DNF {
-        match trust_system_tool(&tools, &list, Path::new(candidate)) {
-            Ok(proved) => return Ok(proved),
+        match trust(Path::new(candidate)) {
+            Ok(judged) => return Ok(judged),
             Err(refused) => {
-                first.get_or_insert(refused.to_string());
+                first.get_or_insert(refused.code());
             }
         }
     }
-    Err(Refusal::cannot_prove(&first.unwrap_or_default()))
-}
-
-/// The run of `tool` with `arguments`. A proved tool has the identity of its file; the made-up tool of a test has none and is built
-/// the way the kit builds it.
-fn build(tool: TrustedProgram, arguments: Vec<Argument>) -> Result<ElevatedRun, Refusal> {
-    #[cfg(test)]
-    if tool.identity().is_none() {
-        return ElevatedRun::made_up_for_kit(tool, arguments);
-    }
-    ElevatedRun::new(tool, arguments)
+    Err(Refusal::cannot_prove(first.unwrap_or_default()))
 }
 
 /// ONE elevated run of `tool`, through the handle of this write step. Only a run that ended well is `Ok`: a failure, a timeout and
 /// any ending this code does not know are refused.
 pub(crate) fn run(
-    tool: TrustedProgram,
+    tool: TrustedTool,
     arguments: Vec<Argument>,
     root: RootRun<'_>,
 ) -> Result<(), Refusal> {
-    let run = build(tool, arguments)?;
+    let run = ElevatedRun::new(tool, arguments)?;
     match root.run(&run)?.ended() {
         Ended::Succeeded => Ok(()),
         Ended::Failed => Err(Refusal::failed("dnf failed")),

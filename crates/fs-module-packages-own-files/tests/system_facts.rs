@@ -4,9 +4,9 @@
 mod common;
 
 use common::{Idle, name, staged};
-use fs_kernel_types::contract_name::CheckedName as _;
+use fs_core_os::{Order, OsRefusalKind, PackageSystem, PackageWork};
+use fs_core_value::Version;
 use fs_module_packages_own_files::{NAME, OwnFiles};
-use fs_module_packages_system::{Order, OsRefusalKind, PackageSystem, PackageWork, Version};
 
 fn kind(root: &std::path::Path) -> OwnFiles {
     OwnFiles::new(root, Box::new(Idle)).unwrap()

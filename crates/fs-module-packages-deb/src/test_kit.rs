@@ -1,19 +1,18 @@
 //! A pretended system behind the commander of `fs-lib-system-program` (queries) and a pretended privilege (the one elevated command).
 //!
 //! Pattern: Test Double - no test starts a program. The bytes of a pretended package are `name|version`. The privilege, the spy on the
-//! elevated runs, the stage entry and the scratch folder are the kit of the system crate; only the pretended `dpkg` and `apt-get` are
+//! elevated runs, the stage entry and the scratch folder are the kit of fs-core-os (rustc cfg `fs_os_fake`); only the pretended `dpkg` and `apt-get` are
 //! the kind's own. Written with AI help (Claude Sonnet 5.5).
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use fs_core_os::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
+use fs_core_os::{Answer, Native, Order, Privilege, TrustedTool};
+use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
-use fs_module_packages_system::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
-use fs_module_packages_system::{
-    Native, Order, PackageName, Privilege, ProgramOrigin, TrustedProgram, Version,
-};
 
 use crate::Deb;
 
@@ -77,6 +76,11 @@ fn change(system: &Mutex<System>, args: &[String]) {
     }
 }
 
+/// The judge of the tests: the tool is a made-up tool of the kit (no judgement).
+pub(crate) fn made_up(path: &std::path::Path) -> Answer<TrustedTool> {
+    Ok(TrustedTool::made_up_for_kit(path))
+}
+
 pub(crate) struct Bench {
     folder: Folder,
     pub(crate) files: PathBuf,
@@ -94,11 +98,7 @@ impl Bench {
         let system = Arc::new(Mutex::new(System::default()));
         let seen = Arc::clone(&system);
         let fake = Fake::new(move |program, args| Ok(answer(&seen.lock().unwrap(), program, args)));
-        let mut deb = Deb::with_commander(&files, Box::new(fake.clone()));
-        deb.made_up_tool = Some(TrustedProgram::made_up_for_kit(
-            "/usr/bin/apt-get".into(),
-            ProgramOrigin::SystemTool,
-        ));
+        let deb = Deb::with_commander(&files, made_up, Box::new(fake.clone()));
         let changed = Arc::clone(&system);
         let host = Agreeing::new(move |args| change(&changed, args));
         Self {
@@ -154,5 +154,5 @@ impl Bench {
 }
 
 pub(crate) fn name() -> PackageName {
-    PackageName::new("tasks").unwrap()
+    PackageName::parse("tasks").unwrap()
 }

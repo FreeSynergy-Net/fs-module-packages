@@ -3,11 +3,9 @@
 
 use std::path::Path;
 
-use fs_core_os::Staged;
+use fs_core_os::{ElevatedRun, Finished, Native, Order, OsRefusal, Privilege, Staged};
+use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_module_packages_own_files::{OwnFiles, RunningCheck};
-use fs_module_packages_system::{
-    ElevatedRun, Finished, Native, Order, OsRefusal, PackageName, Privilege, Version,
-};
 
 use crate::ports::{InstallTarget, PlaceRefused};
 
@@ -59,8 +57,8 @@ impl InstallTarget for OwnFilesTarget {
             code,
             detail: format!("{name} {version}"),
         };
-        let package = PackageName::new(name).ok_or_else(|| bad("bad-name"))?;
-        let version = Version::parse(version).ok_or_else(|| bad("bad-version"))?;
+        let package = PackageName::parse(name).map_err(|_| bad("bad-name"))?;
+        let version = Version::parse(version).map_err(|_| bad("bad-version"))?;
         self.system
             .place(
                 &Order::new(&package, version, staged, "offer"),

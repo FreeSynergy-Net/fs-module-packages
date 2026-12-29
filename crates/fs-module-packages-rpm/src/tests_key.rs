@@ -1,7 +1,7 @@
 //! The pinned key: a run starts only while the rpm db trusts it, and never names a key for dnf to import.
 //!
 //! Pattern: Test Fixture - the old rows of `Rpm::sealed_trusting`, now the one way an `Rpm` is made. Written with AI help (Claude Sonnet 5.5).
-use fs_module_packages_system::Fingerprint;
+use fs_core_os::Fingerprint;
 
 use crate::flags::KEY_GUARDS;
 use crate::test_kit::{Bench, PIN};

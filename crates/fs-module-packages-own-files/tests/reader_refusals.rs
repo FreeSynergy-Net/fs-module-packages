@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 use common::{bytes, put, tar_of};
-use fs_module_packages_system::Version;
+use fs_core_value::Version;
 
 const V1: Version = Version::new(1, 0, 0);
 const V2: Version = Version::new(1, 1, 0);

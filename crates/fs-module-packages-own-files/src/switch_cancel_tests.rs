@@ -4,7 +4,9 @@
 use std::cell::Cell;
 use std::fs;
 
-use fs_module_packages_system::{OsRefusalKind, PackageName, Version};
+use fs_core_os::OsRefusalKind;
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 
 use crate::OwnFiles;
 use crate::{ManifestStore, RunningCheck};
@@ -35,7 +37,7 @@ fn bytes(files: &[&str]) -> Vec<u8> {
 fn a_withdrawal_at_any_look_leaves_the_system_as_it_was() {
     let tmp = tempfile::tempdir().unwrap();
     let object = OwnFiles::new(tmp.path(), Box::new(Idle)).unwrap();
-    let name = PackageName::new("tasks").unwrap();
+    let name = PackageName::parse("tasks").ok().unwrap();
     let raw = bytes(&["a"]);
     object
         .unpack_and_switch(&name, Version::new(1, 0, 0), "K", &raw, "s", &|| false)

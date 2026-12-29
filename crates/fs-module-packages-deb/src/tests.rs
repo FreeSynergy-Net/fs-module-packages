@@ -5,23 +5,22 @@
 //! the old kind, which had no marker). Written with AI help (Claude Sonnet 5.5).
 use std::path::Path;
 
-use fs_module_packages_system::{
-    Order, OsRefusalKind, PackageName, PackageSystem as _, Presence, Version,
-};
+use fs_core_os::{Order, OsRefusalKind, PackageSystem as _, Presence};
+use fs_core_value::{CheckedName as _, PackageName, Version};
 
 use crate::test_kit::{Bench, name};
-use fs_module_packages_system::kit::staged;
+use fs_core_os::kit::staged;
 
 const BEFORE_FILES: [&str; 4] = ["install", "-y", "--no-remove", "--"];
 
 #[test]
 fn the_files_of_a_transaction_are_one_run_as_root() {
     let bench = Bench::new();
-    let (tasks, notes) = (name(), PackageName::new("notes").unwrap());
+    let (tasks, notes) = (name(), PackageName::parse("notes").unwrap());
     let (a, b) = (staged(b"tasks|1.0.0"), staged(b"notes|1.0.0"));
     let one = Version::new(1, 0, 0);
     let orders = [
-        Order::new(&tasks, one, &a, ""),
+        Order::new(&tasks, one.clone(), &a, ""),
         Order::new(&notes, one, &b, ""),
     ];
     assert_eq!(
@@ -126,7 +125,10 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
     let says = |code, out: &str| bench.set(|s| s.query = Some((code, out.into())));
     let deb = bench.object.system();
     says(0, "ii |0.1.0~rc.6\n");
-    assert_eq!(deb.installed_version(&name()), Version::parse("0.1.0-rc.6"));
+    assert_eq!(
+        deb.installed_version(&name()),
+        Version::parse("0.1.0-rc.6").ok()
+    );
     // removed, its configuration left behind: not installed
     says(0, "rc |1.0.0\n");
     let refused = bench.object.remove(&name(), bench.privilege()).unwrap_err();
@@ -149,16 +151,16 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
     assert_eq!(bench.as_root().len(), 0);
 }
 
-/// The row `check_prepared_drop` of the old OS kit, written here (the system crate has no kit rows): a prepared file exists while
-/// its value does and is gone when it is dropped, also after the value was read.
+/// K14, the row `check_prepared_drop` of the kit of fs-core-os: a prepared file exists while its value does and is gone when it is
+/// dropped; also after the value was read.
 #[test]
 fn k14_a_prepared_file_is_removed_when_it_is_dropped() {
     let bench = Bench::new();
     let deb = bench.object.system();
     let waiting = || std::fs::read_dir(&bench.files).map_or(0, std::iter::Iterator::count);
-    assert_eq!(waiting(), 0);
+    let broken = fs_core_os::kit::check_prepared_drop(deb, &waiting, &name(), b"tasks|1.0.0");
+    assert!(broken.is_empty(), "{broken:?}");
     let file = deb.prepare(&name(), b"tasks|1.0.0").unwrap();
-    assert_eq!(waiting(), 1);
     assert_eq!(file.holds().unwrap().0, name());
     assert!(file.operand().is_some());
     drop(file);

@@ -3,8 +3,9 @@
 //! Pattern: Parser (pure functions, no file and no program) - the version of exactly one name, and the sentence "not installed".
 //! Written with AI help (Claude Sonnet 5.5).
 
+use fs_core_os::Presence;
+use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_lib_system_program::Ended;
-use fs_module_packages_system::{PackageName, Presence, Version};
 
 /// Name and version, one package per line; asked of the system and of a file in the same words.
 pub(crate) const NAME_AND_VERSION: &str = "%{NAME}|%{VERSION}\\n";

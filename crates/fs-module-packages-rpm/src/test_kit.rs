@@ -1,20 +1,18 @@
 //! A pretended system behind the commander of `fs-lib-system-program` (queries) and a pretended privilege (the one elevated command).
 //!
 //! Pattern: Test Double - no test starts a program. The bytes of a pretended package are `name|version`. The privilege, the spy on the
-//! elevated runs, the stage entry and the scratch folder are the kit of the system crate; only the pretended `rpm` and `dnf` are the
+//! elevated runs, the stage entry and the scratch folder are the kit of fs-core-os (rustc cfg `fs_os_fake`); only the pretended `rpm` and `dnf` are the
 //! kind's own. Written with AI help (Claude Sonnet 5.5).
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use fs_core_os::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
+use fs_core_os::{Answer, Fingerprint, Native, Order, Privilege, RepoId, TrustedTool};
+use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
-use fs_module_packages_system::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
-use fs_module_packages_system::{
-    Fingerprint, Native, Order, PackageName, Privilege, ProgramOrigin, RepoId, TrustedProgram,
-    Version,
-};
 
 use crate::Rpm;
 use crate::tests_origin::{Says, answer as origin_answer};
@@ -136,6 +134,11 @@ fn change(system: &Mutex<System>, args: &[String]) {
     }
 }
 
+/// The judge of the tests: every candidate is a made-up tool of the kit (no judgement), so the first one, `dnf5`, is the tool.
+pub(crate) fn made_up(path: &std::path::Path) -> Answer<TrustedTool> {
+    Ok(TrustedTool::made_up_for_kit(path))
+}
+
 pub(crate) struct Bench {
     folder: Folder,
     pub(crate) files: PathBuf,
@@ -159,11 +162,8 @@ impl Bench {
         let seen = Arc::clone(&system);
         let fake = Fake::new(move |program, args| Ok(answer(&seen.lock().unwrap(), program, args)));
         let pin = Fingerprint::parse(PIN).expect("a fingerprint");
-        let mut rpm = Rpm::with_commander(&files, pin, Box::new(fake.clone())).switching_off(off);
-        rpm.made_up_tool = Some(TrustedProgram::made_up_for_kit(
-            "/usr/bin/dnf5".into(),
-            ProgramOrigin::SystemTool,
-        ));
+        let rpm =
+            Rpm::with_commander(&files, pin, made_up, Box::new(fake.clone())).switching_off(off);
         let changed = Arc::clone(&system);
         let host = Agreeing::new(move |args| change(&changed, args));
         Self {
@@ -219,5 +219,5 @@ impl Bench {
 }
 
 pub(crate) fn name() -> PackageName {
-    PackageName::new("tasks").unwrap()
+    PackageName::parse("tasks").unwrap()
 }

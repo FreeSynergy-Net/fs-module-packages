@@ -1,12 +1,12 @@
 //! Every answer of `rpm -q` that must not be read as "not installed".
 //!
 //! Pattern: Test Double - the rows of `state` on this kind (the contract rows of the old kit are written here). Written with AI help (Claude Sonnet 5.5).
+use fs_core_os::{Fingerprint, PackageSystem as _, Presence};
 use fs_lib_system_program::fake::Fake;
 use fs_lib_system_program::{Ended, NotStarted};
-use fs_module_packages_system::{Fingerprint, PackageSystem as _, Presence};
 
 use crate::Rpm;
-use crate::test_kit::{Bench, PIN, name};
+use crate::test_kit::{Bench, PIN, made_up, name};
 
 /// How a broken system answers, given the sentence it also wrote.
 type Broken = fn(&str) -> Result<Ended, NotStarted>;
@@ -55,7 +55,7 @@ fn a_reported_error_or_a_program_that_cannot_start_is_never_absent() {
     for answer in broken {
         let fake = Fake::new(move |_, _| answer(sentence));
         let pin = Fingerprint::parse(PIN).unwrap();
-        let rpm = Rpm::with_commander(std::path::Path::new("unused"), pin, Box::new(fake));
+        let rpm = Rpm::with_commander(std::path::Path::new("unused"), pin, made_up, Box::new(fake));
         assert!(rpm.state(&name()).is_err());
     }
 }

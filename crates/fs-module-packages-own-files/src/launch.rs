@@ -5,7 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_module_packages_system::{Launch, OsRefusal, OsRefusalKind, PackageName};
+use fs_core_os::{Launch, OsRefusal, OsRefusalKind};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 
 use crate::OwnFiles;
 use crate::facts::paths_of;
@@ -83,10 +85,10 @@ impl OwnFiles {
             Err(e) if e.kind() == OsRefusalKind::NotFound => return Ok(None),
             Err(e) => return Err(e),
         };
-        let Some(list) = self.list_of(name.as_str(), version)? else {
+        let Some(list) = self.list_of(name.as_str(), &version)? else {
             return Ok(None);
         };
-        let dir = self.dir(name.as_str(), version);
+        let dir = self.dir(name.as_str(), &version);
         // every path of the list must stay below the folder, else the ledger is damaged (same word as `files`)
         paths_of(&dir, &list)?;
         let Some(rel) = candidate(name.as_str(), &list.files) else {

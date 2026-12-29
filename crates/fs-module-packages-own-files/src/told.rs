@@ -3,8 +3,8 @@
 
 use std::io;
 
+use fs_core_os::OsRefusal;
 use fs_format_targz::Refusal as Archive;
-use fs_module_packages_system::OsRefusal;
 
 /// A disk error as a refusal. A cancel (`Interrupted`) is told apart from a failure.
 pub(crate) fn from_io(e: &io::Error) -> OsRefusal {

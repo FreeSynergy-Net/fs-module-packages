@@ -8,8 +8,9 @@ use std::fs;
 use std::path::Path;
 
 use common::{Idle, bytes, name, put};
+use fs_core_os::{OsRefusalKind, PackageSystem};
+use fs_core_value::Version;
 use fs_module_packages_own_files::{OwnFiles, Verdict, verify};
-use fs_module_packages_system::{OsRefusalKind, PackageSystem, Version};
 
 const BOUND: usize = 8 * 1024 * 1024;
 

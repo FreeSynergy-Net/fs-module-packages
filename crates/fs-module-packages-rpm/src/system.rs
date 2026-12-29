@@ -7,12 +7,12 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use fs_kernel_types::contract_name::CheckedName as _;
-use fs_lib_system_program::PrivateFile;
-use fs_module_packages_system::{
-    InstallScope, Launch, Origin, OsRefusal as Refusal, PackageFiles, PackageName, PackageSystem,
+use fs_core_os::{
+    InstallScope, Launch, Origin, OsRefusal as Refusal, PackageFiles, PackageSystem,
     PackageSystemName, Prepared, Presence, RootRun, Together,
 };
+use fs_core_value::{CheckedName as _, PackageName};
+use fs_lib_system_program::PrivateFile;
 
 use crate::answers::{NAME_AND_VERSION, installed, says_not_installed};
 use crate::rpm::{Rpm, failed, succeeded};

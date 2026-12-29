@@ -5,7 +5,8 @@
 //! reads it is a card, not a row: see the CHECKLIST. Written with AI help (Claude Sonnet 5.5).
 use std::path::{Path, PathBuf};
 
-use fs_module_packages_system::{Argument, OsRefusalKind, PackageName, PackageNameRefusal};
+use fs_core_os::{Argument, OsRefusalKind};
+use fs_core_value::{CheckedName as _, PackageName, ValueProblem};
 
 use crate::test_kit::{Bench, name};
 use crate::{Rpm, flags};
@@ -112,12 +113,12 @@ fn a_name_that_looks_like_a_file_is_never_a_name_and_never_reaches_dnf() {
     for text in ["tasks.rpm", "Tasks.RPM", "tasks.deb", "tasks.tar.gz"] {
         assert_eq!(
             PackageName::parse(text),
-            Err(PackageNameRefusal::LooksLikeAFile),
+            Err(ValueProblem::NotInList),
             "{text}"
         );
     }
     for text in ["-tasks", ".tasks", "a/b", "../x", "a b"] {
-        assert!(PackageName::new(text).is_none(), "{text}");
+        assert!(PackageName::parse(text).is_err(), "{text}");
     }
     // the header of a package can name it so: it is refused as unreadable, before dnf is asked
     let bench = Bench::new();
@@ -130,7 +131,7 @@ fn a_name_that_looks_like_a_file_is_never_a_name_and_never_reaches_dnf() {
 fn what_dnf_received_is_typed_flags_marker_then_the_file_or_the_name() {
     let bench = Bench::new();
     bench.place("tasks|1.0.0").unwrap();
-    let kinds = |ran: &fs_module_packages_system::kit::Ran| -> Vec<&'static str> {
+    let kinds = |ran: &fs_core_os::kit::Ran| -> Vec<&'static str> {
         ran.typed
             .iter()
             .map(|a| match a {
@@ -168,15 +169,15 @@ fn a_run_that_timed_out_or_failed_is_refused_and_leaves_no_file() {
 fn no_run_as_root_starts_without_the_pinned_key_also_for_a_batch() {
     let bench = Bench::new();
     bench.set(|s| s.keys = String::new());
-    let (tasks, notes) = (name(), PackageName::new("notes").unwrap());
+    let (tasks, notes) = (name(), PackageName::parse("notes").unwrap());
     let (a, b) = (
-        fs_module_packages_system::kit::staged(b"tasks|1.0.0"),
-        fs_module_packages_system::kit::staged(b"notes|1.0.0"),
+        fs_core_os::kit::staged(b"tasks|1.0.0"),
+        fs_core_os::kit::staged(b"notes|1.0.0"),
     );
-    let one = fs_module_packages_system::Version::new(1, 0, 0);
+    let one = fs_core_value::Version::new(1, 0, 0);
     let orders = [
-        fs_module_packages_system::Order::new(&tasks, one, &a, ""),
-        fs_module_packages_system::Order::new(&notes, one, &b, ""),
+        fs_core_os::Order::new(&tasks, one.clone(), &a, ""),
+        fs_core_os::Order::new(&notes, one, &b, ""),
     ];
     let refused = bench.object.commit(&orders, bench.privilege()).unwrap_err();
     assert_eq!(refused.detail(), "key-missing");

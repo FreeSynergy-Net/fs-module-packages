@@ -2,8 +2,8 @@
 //! text that does not parse, a failing program. The repository is never asked.
 //!
 //! Pattern: Test Double. Written with AI help (Claude Sonnet 5.5).
+use fs_core_os::{Fingerprint, KeyId, Origin, PackageSystem as _, SignatureClaim};
 use fs_lib_system_program::Ended;
-use fs_module_packages_system::{Fingerprint, KeyId, Origin, PackageSystem as _, SignatureClaim};
 
 use crate::origin::{BOUND, read};
 use crate::test_kit::{Bench, name};

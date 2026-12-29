@@ -1,13 +1,12 @@
-//! The security rows of the kind: typed arguments, the one reviewed flag list (K10), names that are no files (K8), the tool and its two
-//! lists as constants of the kind, and every ending of an elevated run that is not a success.
+//! The security rows of the kind: typed arguments, the one reviewed flag list (K10), names that are no files (K8), the tool as a
+//! constant of the kind and its judgement, and every ending of an elevated run that is not a success.
 //!
 //! Pattern: Specification rows - new in this crate, over the rows of the old kind. K9 (a root-owned staging copy re-measured before
 //! `apt-get` reads it) is a card, not a row: see the CHECKLIST. Written with AI help (Claude Sonnet 5.5).
 use std::path::{Path, PathBuf};
 
-use fs_module_packages_system::{
-    Argument, OsRefusalKind, PackageName, PackageNameRefusal, PackageSystem as _,
-};
+use fs_core_os::{Argument, AwayReason, OsRefusalKind, PackageSystem as _, away};
+use fs_core_value::{CheckedName as _, PackageName, ValueProblem};
 
 use crate::{
     Deb, flags,
@@ -98,12 +97,12 @@ fn k8_a_name_that_looks_like_a_file_is_never_a_name_and_never_reaches_apt() {
     for text in ["tasks.deb", "Tasks.DEB", "tasks.rpm", "tasks.tar.gz"] {
         assert_eq!(
             PackageName::parse(text),
-            Err(PackageNameRefusal::LooksLikeAFile),
+            Err(ValueProblem::NotInList),
             "{text}"
         );
     }
     for text in ["-tasks", ".tasks", "a/b", "../x", "a b"] {
-        assert!(PackageName::new(text).is_none(), "{text}");
+        assert!(PackageName::parse(text).is_err(), "{text}");
     }
     // the control file of a package can name it so: it is refused as unreadable, before apt is asked
     let bench = Bench::new();
@@ -116,7 +115,7 @@ fn k8_a_name_that_looks_like_a_file_is_never_a_name_and_never_reaches_apt() {
 fn what_apt_received_is_typed_flags_marker_then_the_file_or_the_name() {
     let bench = Bench::new();
     bench.place("tasks|1.0.0").unwrap();
-    let kinds = |ran: &fs_module_packages_system::kit::Ran| -> Vec<&'static str> {
+    let kinds = |ran: &fs_core_os::kit::Ran| -> Vec<&'static str> {
         ran.typed
             .iter()
             .map(|a| match a {
@@ -151,30 +150,27 @@ fn a_run_that_timed_out_or_failed_is_refused_and_leaves_no_file() {
 }
 
 #[test]
-fn card_9_the_tool_lists_are_constants_of_this_kind() {
-    let anchors = tool::tools().unwrap();
-    assert_eq!(anchors.len(), 1);
-    assert_eq!(anchors[0].path(), Path::new("/usr/bin"));
-    assert_eq!(tool::elevatable(), [PathBuf::from("/usr/bin/apt-get")]);
+fn card_9_the_tool_is_a_constant_of_this_kind() {
     assert_eq!(tool::APT, "/usr/bin/apt-get");
 }
 
 #[test]
-fn the_real_proof_of_apt_either_names_apt_or_refuses_as_cannot_prove() {
-    match tool::prove() {
-        Ok(proved) => assert_eq!(proved.path(), Path::new("/usr/bin/apt-get")),
-        Err(refused) => assert_eq!(refused.kind(), OsRefusalKind::CannotProve),
-    }
+fn the_judged_tool_is_apt_get() {
+    let judged = tool::prove(crate::test_kit::made_up).unwrap();
+    assert_eq!(judged.identity().path(), Path::new("/usr/bin/apt-get"));
+}
+
+#[test]
+fn a_node_that_judges_no_tool_refuses_as_cannot_prove() {
+    let refused = tool::prove(|_| away(AwayReason::UnknownDistro)).unwrap_err();
+    assert_eq!(refused.kind(), OsRefusalKind::CannotProve);
 }
 
 #[test]
 fn a_deb_is_named_deb_and_asks_for_the_remaining_questions_closed() {
     let bench = Bench::new();
     let deb = bench.object.system();
-    assert_eq!(
-        fs_kernel_types::contract_name::CheckedName::as_str(deb.name()),
-        "deb"
-    );
+    assert_eq!(deb.name().as_str(), "deb");
     // what this kind does not say stays fail closed (the defaults of the trait)
     assert!(!deb.at_work().settled());
     assert_eq!(

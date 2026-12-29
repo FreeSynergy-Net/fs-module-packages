@@ -3,10 +3,12 @@
 //! rules around them (it must have arrived, put back what was switched) are `Native`'s.
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_module_packages_system::{
-    Launch, Order, Origin, OsRefusal, PackageFiles, PackageName, PackageSystem, PackageSystemName,
-    PackageWork, Prepared, Presence, RootRun, Version,
+use fs_core_os::{
+    Launch, Order, Origin, OsRefusal, PackageFiles, PackageSystem, PackageSystemName, PackageWork,
+    Prepared, Presence, RootRun,
 };
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 
 use crate::OwnFiles;
 use crate::files_list::collect;
@@ -91,7 +93,7 @@ impl PackageSystem for OwnFiles {
     /// ledger is an error, never a guess.
     fn kept(&self, name: &PackageName) -> Result<Vec<Version>, OsRefusal> {
         match Ledger::new(&self.root, name.as_str()).recorded()? {
-            Some(Some(version)) if self.dir(name.as_str(), version).is_dir() => Ok(vec![version]),
+            Some(Some(version)) if self.dir(name.as_str(), &version).is_dir() => Ok(vec![version]),
             _ => Ok(Vec::new()),
         }
     }
@@ -108,7 +110,7 @@ impl PackageSystem for OwnFiles {
             return Err(OsRefusal::not_found("version-not-kept"));
         }
         let name = name.as_str();
-        let dir = self.kept_dir(name, *to)?;
+        let dir = self.kept_dir(name, to)?;
         let ledger = Ledger::new(&self.root, name);
         let recorded = ledger
             .previous_list(&to.to_string())
@@ -127,7 +129,7 @@ impl PackageSystem for OwnFiles {
 
     /// The version is active: only its list is put in order. No folder is ever removed here.
     fn settle(&self, name: &PackageName, version: &Version) -> Result<(), OsRefusal> {
-        self.kept_dir(name.as_str(), *version)?;
+        self.kept_dir(name.as_str(), version)?;
         Ledger::new(&self.root, name.as_str()).go_back(&version.to_string())
     }
 }

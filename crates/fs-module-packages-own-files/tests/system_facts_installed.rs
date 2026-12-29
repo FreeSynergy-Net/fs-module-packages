@@ -4,8 +4,9 @@
 mod common;
 
 use common::{Idle, name, put};
+use fs_core_os::{Origin, PackageSystem};
+use fs_core_value::Version;
 use fs_module_packages_own_files::OwnFiles;
-use fs_module_packages_system::{Origin, PackageSystem, Version};
 
 fn kind(root: &std::path::Path) -> OwnFiles {
     OwnFiles::new(root, Box::new(Idle)).unwrap()

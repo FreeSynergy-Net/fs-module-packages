@@ -1,46 +1,38 @@
 //! The tool of the kind and what the kind leaves to the fail-closed defaults of the trait.
 //!
-//! Pattern: Specification rows - the two lists of the proof are constants of the kind; the real proof either names a `dnf` or refuses.
+//! Pattern: Specification rows - the candidates are constants of the kind; the judgement either names a `dnf` or refuses.
 //! Written with AI help (Claude Sonnet 5.5).
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use fs_module_packages_system::{OsRefusalKind, PackageSystem as _};
+use fs_core_os::{AwayReason, OsRefusalKind, PackageSystem as _, away};
 
-use crate::test_kit::{Bench, name};
+use crate::test_kit::{Bench, made_up, name};
 use crate::tool;
 
 #[test]
-fn the_tool_lists_are_constants_of_this_kind() {
-    let anchors = tool::tools().unwrap();
-    assert_eq!(anchors.len(), 1);
-    assert_eq!(anchors[0].path(), Path::new("/usr/bin"));
-    assert_eq!(
-        tool::elevatable(),
-        [
-            PathBuf::from("/usr/bin/dnf5"),
-            PathBuf::from("/usr/bin/dnf-3")
-        ]
-    );
-    // the link `/usr/bin/dnf` is never named: the proof refuses a link
+fn the_candidates_are_constants_of_this_kind() {
+    assert_eq!(tool::DNF, ["/usr/bin/dnf5", "/usr/bin/dnf-3"]);
+    // the link `/usr/bin/dnf` is never named: the judgement refuses a link
     assert!(tool::DNF.iter().all(|path| *path != "/usr/bin/dnf"));
 }
 
 #[test]
-fn the_real_proof_of_dnf_either_names_a_dnf_or_refuses_as_cannot_prove() {
-    match tool::prove() {
-        Ok(proved) => assert!(tool::DNF.iter().any(|p| proved.path() == Path::new(p))),
-        Err(refused) => assert_eq!(refused.kind(), OsRefusalKind::CannotProve),
-    }
+fn the_first_judged_candidate_is_the_tool() {
+    let judged = tool::prove(made_up).unwrap();
+    assert_eq!(judged.identity().path(), Path::new(tool::DNF[0]));
+}
+
+#[test]
+fn a_node_that_judges_no_candidate_refuses_as_cannot_prove() {
+    let refused = tool::prove(|_| away(AwayReason::UnknownDistro)).unwrap_err();
+    assert_eq!(refused.kind(), OsRefusalKind::CannotProve);
 }
 
 #[test]
 fn a_rpm_is_named_rpm_and_asks_for_the_remaining_questions_closed() {
     let bench = Bench::new();
     let rpm = bench.object.system();
-    assert_eq!(
-        fs_kernel_types::contract_name::CheckedName::as_str(rpm.name()),
-        "rpm"
-    );
+    assert_eq!(rpm.name().as_str(), "rpm");
     // what this kind does not say stays fail closed (the defaults of the trait)
     assert!(!rpm.at_work().settled());
     assert_eq!(rpm.kept(&name()).unwrap().len(), 0);

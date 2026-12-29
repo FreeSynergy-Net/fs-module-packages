@@ -9,8 +9,9 @@ use std::os::unix::fs::{PermissionsExt as _, symlink};
 use std::path::{Path, PathBuf};
 
 use common::{Idle, name, put, tar_of};
+use fs_core_os::PackageSystem;
+use fs_core_value::Version;
 use fs_module_packages_own_files::OwnFiles;
-use fs_module_packages_system::{PackageSystem, Version};
 
 const V1: Version = Version::new(1, 0, 0);
 
