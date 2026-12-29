@@ -5,7 +5,7 @@
 //! the parser of `rpm` before that). The answer is a courtesy so no root dialog is wasted; `dnf` stays the authority.
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_kernel_signing::Staged;
+use fs_core_os::Staged;
 use fs_lib_system_program::PrivateFile;
 use fs_module_packages_system::OsRefusal as Refusal;
 

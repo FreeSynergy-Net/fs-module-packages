@@ -1,7 +1,7 @@
 //! The requires question and the provides question over a pretended `rpm`.
 //!
 //! Pattern: Test Double. Written with AI help (Claude Sonnet 5.5).
-use fs_kernel_signing::Staged;
+use fs_core_os::Staged;
 
 use crate::test_kit::Bench;
 use crate::{Capability, Provision, Relation, Requirement, Requirements};

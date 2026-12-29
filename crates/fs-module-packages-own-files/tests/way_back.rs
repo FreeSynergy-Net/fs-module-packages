@@ -6,7 +6,7 @@ use std::path::Path;
 
 mod common;
 
-use common::{bytes, name, proof, put, restore, system};
+use common::{bytes, name, put, restore, signer, system};
 use fs_module_packages_own_files::{Basis, ManifestStore};
 use fs_module_packages_system::{OsRefusalKind, Version};
 
@@ -27,8 +27,8 @@ fn the_way_back_puts_the_previous_version_and_its_own_list_back() {
     let first = ManifestStore::new(&root).load("tasks").unwrap().unwrap();
     assert_eq!(
         (first.basis, first.signer.as_str()),
-        // the signer of the fake stage: the fingerprint of every proof it hands out
-        (Basis::Installed, proof(b"").fingerprint().as_str())
+        // the made-up signer of every stage entry of the tests
+        (Basis::Installed, signer().as_str())
     );
     put(&root, "tasks", V2, &bytes(tmp.path(), "two", "v2")).unwrap();
     assert_eq!(

@@ -1,37 +1,16 @@
 #![allow(dead_code)]
 //! Test bench of the own-files kind: the kind behind the rules of `Native`, driven with orders (the command door is the module's,
-//! with its own tests). The small local fakes of this file replace the kit of the frozen OS crate: a signer that vouches for every
-//! byte, and a privilege that is never allowed to run (own-files must never ask the person).
+//! with its own tests). The small local fakes of this file replace the kit of the frozen OS crate: a made-up signer for every
+//! stage entry, and a privilege that is never allowed to run (own-files must never ask the person).
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use fs_kernel_registry::Keyed;
-use fs_kernel_signing::{
-    Digest, Fingerprint, Purpose, Staged, Verified, Verifier, VerifyError, VerifyRequest,
-};
-use fs_kernel_types::contract_name::CheckedName as _;
+use fs_core_os::{Fingerprint, Staged};
+use sha2::{Digest as _, Sha256};
 use fs_module_packages_own_files::{OwnFiles, RunningCheck};
 use fs_module_packages_system::{
     ElevatedRun, Finished, Native, Order, OsRefusal, PackageName, Presence, Privilege, Version,
 };
-
-struct Signer;
-impl Keyed for Signer {
-    fn key(&self) -> &'static str {
-        "conformance"
-    }
-}
-impl Verifier for Signer {
-    fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
-        Verified::by(
-            self,
-            request.purpose,
-            request.digest.clone(),
-            Fingerprint::parse(&"0".repeat(40)).expect("a fingerprint"),
-        )
-        .ok_or(VerifyError::Missing)
-    }
-}
 
 /// The host's privilege: it refuses and notes that it was asked. Own-files never uses it.
 #[derive(Default)]
@@ -47,18 +26,15 @@ impl Privilege for NeverAsked {
     }
 }
 
-/// The proof of the fake signer for `bytes`.
-pub fn proof(bytes: &[u8]) -> Verified {
-    let purpose = Purpose::parse("package").expect("a purpose");
-    let digest = Digest::of(bytes);
-    Signer
-        .verify(&VerifyRequest::new(Path::new("test"), &digest, &purpose))
-        .expect("the test signer vouches")
+/// The made-up signer of every stage entry of the tests.
+pub fn signer() -> Fingerprint {
+    Fingerprint::parse(&"0".repeat(40)).expect("a fingerprint")
 }
 
-/// A stage entry for exactly these bytes.
+/// A stage entry for exactly these bytes, as if the signer had vouched for them.
 pub fn staged(bytes: &[u8]) -> Staged {
-    Staged::new(proof(bytes), bytes.to_vec()).expect("the hash of these bytes")
+    let digest: [u8; 32] = Sha256::digest(bytes).into();
+    Staged::new(bytes.to_vec(), &digest, signer()).expect("the hash of these bytes")
 }
 
 pub fn name(text: &str) -> PackageName {

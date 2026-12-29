@@ -7,7 +7,7 @@ mod pretend;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use fs_kernel_signing::Staged;
+use fs_core_os::Staged;
 use fs_module_packages_system::kit::Agreeing;
 use fs_module_packages_system::{Native, Order, OsRefusal, PackageName, Presence, Version};
 pub use pretend::Pretend;

@@ -51,7 +51,7 @@ impl PackageSystem for OwnFiles {
         self.unpack_and_switch(
             order.name(),
             order.version(),
-            staged.verified().fingerprint().as_str(),
+            staged.signer().as_str(),
             staged.bytes(),
             order.source(),
             &|| staged.withdrawn(),

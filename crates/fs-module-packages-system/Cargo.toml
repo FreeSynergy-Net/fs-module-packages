@@ -12,13 +12,13 @@ publish = ["freesynergy"]
 [features]
 # Made-up programs for the tests of a family (`TrustedProgram::made_up_for_kit`, `ElevatedRun::made_up_for_kit`), as in fs-kernel-os,
 # and the kit of the kinds (`kit::staged`, `kit::Agreeing`, `kit::bench_folder`).
-kit = ["dep:fs-kernel-registry", "dep:tempfile", "fs-kernel-signing/measure"]
+kit = ["dep:tempfile", "dep:sha2"]
 
 [dependencies]
-# `Staged`: the stage an `Order` carries (same version as fs-kernel-os 0.10.0).
-fs-kernel-signing = { version = "0.9.0", registry = "freesynergy" }
-# `Keyed`: the test signer of the kit (feature `kit` only).
-fs-kernel-registry = { version = "0.8.6", registry = "freesynergy", optional = true }
+# `Staged`: the measured bytes with their signer an `Order` carries (one type with the OS contract).
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# The SHA-256 of the bytes of a stage entry of the kit (feature `kit` only).
+sha2 = { version = "0.11", optional = true }
 # A fresh folder below the build's target folder for the benches of the kinds (feature `kit` only).
 tempfile = { version = "3", optional = true }
 # `CheckedName` and `TypeProblem`: every name is parsed once (same version as fs-kernel-os 0.10.0).

@@ -1,7 +1,7 @@
 //! Pattern: Value Object - an install or update that passed the door: the proof is for the hash the command named and the bytes
 //! were measured against it ([`Staged`] exists only so). Moved from `fs-lib-package-command` (`Order`).
 
-use fs_kernel_signing::Staged;
+use fs_core_os::Staged;
 
 use crate::{PackageName, Version};
 
