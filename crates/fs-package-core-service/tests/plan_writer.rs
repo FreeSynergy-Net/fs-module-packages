@@ -13,7 +13,8 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use fs_core_os::{PlanId, RepoId};
+use fs_core_os::{InstallPlan, PlanId};
+use fs_package_core_service::plan_context_fake::FixedContext;
 use fs_package::view::Target as MachineTarget;
 use fs_package::{Gates, Kinds, Machine};
 use fs_package_core_service::installer::Installer;
@@ -39,11 +40,32 @@ fn installer(source: Fixed, tree: &Path) -> Installer {
     )
 }
 
-static SOURCE: std::sync::LazyLock<RepoId> =
-    std::sync::LazyLock::new(|| RepoId::parse("fedora").unwrap());
 const DIGEST: &str = "abababababababababababababababababababababababababababababababab";
 const STAGED: &str = "tasks-1.2.3.rpm";
-const TEXT: &str = "format = \"fs-install-plan/1\"\npackage = \"tasks\"\nversion = \"1.2.3\"\nsystem = \"rpm\"\nsource = \"fedora\"\ndigest = \"abababababababababababababababababababababababababababababababab\"\nstaged = \"tasks-1.2.3.rpm\"\n";
+
+/// The canonical bytes of the plan the writer must make for `staged` (the fixed context, one install step, 9 staged bytes).
+fn text(staged: &str) -> Vec<u8> {
+    use fs_core_os::{PlanStep, PlanSystem, StagedName};
+    use fs_core_value::{CheckedName as _, Digest, PackageName, Version};
+    use fs_package_core_service::plan_writer::PlanContext as _;
+    let context = FixedContext;
+    InstallPlan::new(
+        context.nonce(),
+        context.user(),
+        context.boot(),
+        context.expires(),
+        vec![PlanStep::Install {
+            system: PlanSystem::Rpm,
+            name: PackageName::parse("tasks").unwrap(),
+            version: Version::parse("1.2.3").unwrap(),
+            digest: Digest::parse(DIGEST).unwrap(),
+            size: 9,
+            staged: StagedName::parse(staged).unwrap(),
+        }],
+    )
+    .unwrap()
+    .to_bytes()
+}
 
 fn runtime() -> tempfile::TempDir {
     let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
@@ -55,7 +77,6 @@ fn request<'a>(staged_name: &'a str, package: &'a str) -> PlanRequest<'a> {
     PlanRequest {
         package,
         version: "1.2.3",
-        source: &SOURCE,
         digest_hex: DIGEST,
         staged_name,
         staged: b"rpm bytes",
@@ -63,7 +84,11 @@ fn request<'a>(staged_name: &'a str, package: &'a str) -> PlanRequest<'a> {
 }
 
 fn writer(runtime: &Path, signer: Box<dyn PlanSigner>) -> PlanWriter {
-    PlanWriter::new(signer, Box::new(PlanPlace::below(runtime).unwrap()))
+    PlanWriter::new(
+        signer,
+        Box::new(PlanPlace::below(runtime).unwrap()),
+        Box::new(FixedContext),
+    )
 }
 
 fn plans(runtime: &Path) -> std::path::PathBuf {
@@ -99,7 +124,7 @@ fn the_plan_file_is_the_canonical_text_and_its_name_is_the_id_of_its_bytes() {
         .unwrap();
     let folder = plans(dir.path());
     let bytes = std::fs::read(folder.join(format!("{}.toml", id.to_hex()))).unwrap();
-    assert_eq!(bytes, TEXT.as_bytes());
+    assert_eq!(bytes, text(STAGED));
     assert_eq!(id, PlanId::of_plan(&bytes));
     // the person is asked about exactly the bytes that were written, the signature is stored as given
     assert_eq!(asked.lock().unwrap().as_slice(), [bytes]);
@@ -153,7 +178,7 @@ fn a_collision_on_the_last_file_removes_what_this_call_made() {
     let dir = runtime();
     let w = writer(dir.path(), Box::new(ApproveAtOnce));
     // the plan file of this install already exists (the plan is the last file made), so the staged file and the signature this call made go
-    let id = PlanId::of_plan(TEXT.replace(STAGED, "b.rpm").as_bytes());
+    let id = PlanId::of_plan(&text("b.rpm"));
     let folder = plans(dir.path());
     let blocker = format!("{}.toml", id.to_hex());
     std::fs::write(folder.join(&blocker), b"mine").unwrap();
@@ -252,7 +277,7 @@ fn an_install_by_plan_names_the_plan_and_places_nothing() {
     assert_eq!(id, PlanId::of_plan(&plan));
     let plan = String::from_utf8(plan).unwrap();
     assert!(plan.contains(&format!("digest = \"{}\"", installed.digest)));
-    // the repository the offer source names reaches the bytes the person signs
-    assert!(plan.contains(&format!("source = \"{}\"\n", source::REPOSITORY)));
+    // the one reader of the core takes exactly what was written
+    assert!(InstallPlan::parse(plan.as_bytes()).is_ok());
     assert!(!tree.path().join("current/clock").exists());
 }

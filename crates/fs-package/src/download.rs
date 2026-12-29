@@ -7,7 +7,7 @@
 use std::io::{self, Write};
 use std::path::Path;
 
-use fs_kernel_registry::Registry;
+use fs_core_registry::Registry;
 use tempfile::NamedTempFile;
 
 use crate::{Admitted, Fetch, FetchError, Reason, Stop, Watch};

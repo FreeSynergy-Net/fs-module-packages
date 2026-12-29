@@ -10,7 +10,7 @@
 
 use std::sync::Arc;
 
-use fs_kernel_registry::{Keyed, Registry};
+use fs_core_registry::{Keyed, Registry};
 use fs_kernel_signing::{Fingerprint, Verified, Verifier, VerifyError, VerifyRequest};
 use fs_kernel_signing_gates::{
     SignatureKind, Verified as GateVerified, Verifier as GateVerifier, VerifyError as GateError,

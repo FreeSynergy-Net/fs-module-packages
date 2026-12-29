@@ -184,6 +184,7 @@ fn run_by_plan(records: Box<dyn RecordPort>) -> (support::Seen, tempfile::TempDi
     let plans = PlanWriter::new(
         Box::new(ApproveAtOnce),
         Box::new(PlanPlace::below(runtime.path()).unwrap()),
+        Box::new(fs_package_core_service::plan_context_fake::FixedContext),
     );
     let seen = exchange(
         installer(fixed(), tree.path()).with_plans(plans),

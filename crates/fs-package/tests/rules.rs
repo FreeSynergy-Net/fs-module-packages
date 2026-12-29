@@ -6,7 +6,7 @@ use std::cmp::Ordering;
 use std::sync::Arc;
 
 use common::{RPM, TAR, file, gates, machine, offer, release, signed, version};
-use fs_kernel_registry::Keyed;
+use fs_core_registry::Keyed;
 use fs_package::view::Release;
 use fs_package::{Floor, OfferView, ReleaseOrder, ViewError};
 

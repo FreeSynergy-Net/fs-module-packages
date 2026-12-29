@@ -64,6 +64,8 @@ pub mod plan_files;
 pub mod plan_place;
 pub mod plan_signer;
 #[cfg(feature = "dev-fakes")]
+pub mod plan_context_fake;
+#[cfg(feature = "dev-fakes")]
 pub mod plan_signer_fake;
 pub mod plan_writer;
 pub mod ports;

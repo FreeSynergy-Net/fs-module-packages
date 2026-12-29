@@ -1,0 +1,18 @@
+[package]
+name = "fs-packages-install-plan"
+description = "The plan of ONE install: the closed typed record the package service writes, the door signs and the install helper reads once; the one text format (fs-install-plan/2), its writer on top of the one format and reader in fs-core-os"
+version = "0.7.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-module-packages"
+publish = ["freesynergy"]
+
+[dependencies]
+# The one plan format, its reader and its id (`InstallPlan`, `PlanId::of_plan`): this crate only writes on top of it.
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+
+[dev-dependencies]
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }

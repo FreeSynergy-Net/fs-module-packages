@@ -5,7 +5,7 @@ use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use fs_kernel_registry::Keyed;
+use fs_core_registry::Keyed;
 use fs_kernel_signing::{
     Digest, Fingerprint, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest,
 };

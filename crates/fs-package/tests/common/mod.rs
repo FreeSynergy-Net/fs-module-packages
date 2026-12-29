@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use fs_kernel_registry::{Keyed, Registry};
+use fs_core_registry::{Keyed, Registry};
 use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
 use fs_package::view::{FileView, Name, Release, ReleaseView, SignatureView, Target};
 use fs_package::{Gates, Kinds, Machine, OfferView};

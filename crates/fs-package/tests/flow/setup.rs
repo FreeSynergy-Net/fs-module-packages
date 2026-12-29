@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use fs_kernel_registry::Registry;
+use fs_core_registry::Registry;
 use fs_kernel_signing::{Digest, SignatureKind, Verifier};
 use fs_package::view::{FileView, MirrorState, MirrorView};
 use fs_package::{DownloadLimits, Downloader, Fetch, OfferView};

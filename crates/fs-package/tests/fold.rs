@@ -3,7 +3,7 @@
 mod common;
 
 use common::{TAR, file, gates, machine, offer, release};
-use fs_kernel_registry::{Keyed, Refused};
+use fs_core_registry::{Keyed, Refused};
 use fs_package::{Gate, OfferView, Reason, Ruling, Subject};
 
 struct Says(&'static str, Ruling);

@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use fs_kernel_registry::{Refused, Registry};
+use fs_core_registry::{Refused, Registry};
 use fs_kernel_signing::Verifier;
 
 use crate::rules::{

@@ -1,6 +1,6 @@
 //! Pattern: Strategy – refuses an offer that wants a newer module.
 
-use fs_kernel_registry::Keyed;
+use fs_core_registry::Keyed;
 
 use crate::view::Release;
 use crate::{Gate, Reason, Ruling, Subject};

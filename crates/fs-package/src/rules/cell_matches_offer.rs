@@ -1,6 +1,6 @@
 //! Pattern: Strategy – refuses a file that says it is something else than the entry it stands in.
 
-use fs_kernel_registry::Keyed;
+use fs_core_registry::Keyed;
 
 use crate::{Gate, Reason, Ruling, Subject};
 

@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::sync::Arc;
 
-use fs_kernel_registry::Keyed;
+use fs_core_registry::Keyed;
 
 use crate::view::Release;
 use crate::{Reason, Ruling};

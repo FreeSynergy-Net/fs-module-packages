@@ -1,6 +1,6 @@
 //! What the check refuses: other bytes, other kinds, a proof about something else.
 
-use fs_kernel_registry::Registry;
+use fs_core_registry::Registry;
 use fs_kernel_signing::{CheckedName, Digest, Purpose, SignatureKind, Stage, VerifyError};
 use fs_package::Shelf;
 

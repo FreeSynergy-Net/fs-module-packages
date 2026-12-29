@@ -1,6 +1,6 @@
 //! Pattern: Strategy – the trait of one refusal rule and the values it is asked about.
 
-use fs_kernel_registry::Keyed;
+use fs_core_registry::Keyed;
 
 use crate::view::{FileView, Release, ReleaseView, Target, Version};
 use crate::{Floor, OfferView, Ruling};

@@ -4,7 +4,7 @@
 use std::io::{Read, Seek};
 use std::sync::Arc;
 
-use fs_kernel_registry::Registry;
+use fs_core_registry::Registry;
 use fs_kernel_signing::{
     CheckedName, Digest, Purpose, Staged, Verifier, VerifyError, VerifyRequest,
 };
@@ -125,7 +125,7 @@ fn refused(error: VerifyError) -> Reason {
 mod tests {
     //! The gates refuse an unsigned file long before this step, so only a test inside the crate can bring one here.
 
-    use fs_kernel_registry::Keyed;
+    use fs_core_registry::Keyed;
     use fs_kernel_signing::{SignatureKind, Verified};
     use tempfile::NamedTempFile;
 
