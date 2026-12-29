@@ -1,5 +1,5 @@
-//! The rig of the rows: a real door minter, a real door client behind `serve_host`, and the package host's reconcile in the pretended
-//! world of the programs kit, on the host's side of one real connection.
+//! The rig of the rows: a real door minter, a real door client as the checker of the connector's serve loop (`in_process`), and the
+//! package host's reconcile in the pretended world of the programs kit, on the host's side of one real connection.
 //!
 //! Pattern: Test Fixture (one call path, the same for the real handler and every mutant).
 
@@ -12,20 +12,18 @@ mod seats;
 
 pub use door::{Caller, Clock, HOST};
 
-use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use fs_connection_local::{Answer, Client, Handler, HostEnd, in_process};
+use fs_connection_local_contract::names::ParticipantName;
 use fs_core_command::{
     AnswerValue, Command, CommandAnswer, Mode, Param, ParamName, Target, decode_answer, encode,
 };
-use fs_core_connector::{Accepted, Answer, Client, Handler, accept};
-use fs_core_contract::names::ParticipantName;
-use fs_core_door_client::{DoorClient, Verified, serve_host};
-use fs_core_door_service::{DoorKey, Minter};
-use fs_core_os::local_link;
 use fs_core_value::{BasicType, CheckedName as _, CommandWord, ModuleName};
+use fs_door_client::{DoorClient, Verified};
+use fs_door_service::{DoorKey, Minter};
 use fs_module_packages_programs::kit::World;
 use fs_module_packages_programs::{ParentCall, Reconcile, Word};
 
@@ -69,12 +67,13 @@ pub struct Seen {
     pub syncs: usize,
 }
 
-/// One real connection: `caller` gets one stamp from the door for it and sends `bodies` in order; the host side runs `serve` over the
-/// accepted connection and the host's door client. Returns the answer of each call and what `serve` returned.
+/// One real connection: `caller` gets one stamp from the door for it and sends `bodies` in order; the host side runs `serve` over its
+/// end of the connection (accepted by the connector's own `accept` on a real socket pair) and the host's door client. Returns the answer
+/// of each call and what `serve` returned.
 fn rig<R: Send + 'static>(
     caller: Caller,
     bodies: &[Vec<u8>],
-    serve: impl FnOnce(UnixStream, Accepted, DoorClient) -> R + Send + 'static,
+    serve: impl FnOnce(HostEnd, DoorClient) -> R + Send + 'static,
 ) -> (Vec<Option<CommandAnswer>>, R) {
     let dir = private_folder(Path::new(env!("CARGO_TARGET_TMPDIR")));
     let minter = Minter::new(
@@ -92,11 +91,11 @@ fn rig<R: Send + 'static>(
     if caller.hears() {
         door.hear_epoch(&minter.announce_epoch().unwrap()).unwrap();
     }
-    let (mine, theirs) = UnixStream::pair().unwrap();
-    let accepted = accept(&local_link(mine.try_clone().unwrap())).unwrap();
-    let server = std::thread::spawn(move || serve(mine, accepted, door));
+    let (host, theirs) = in_process().unwrap();
+    let peer = host.accepted().facts().peer.clone();
+    let server = std::thread::spawn(move || serve(host, door));
     let mut client = Client::connect(theirs).unwrap();
-    let stamp = door::stamp(&minter, caller, accepted.facts().peer, client.connection());
+    let stamp = door::stamp(&minter, caller, peer, client.connection());
     let answers = bodies
         .iter()
         .map(|body| {
@@ -113,11 +112,11 @@ fn rig<R: Send + 'static>(
 /// One real connection served by the handler `subject` builds over the reconcile of a fresh pretended world; the package host counts the
 /// syncs it sent.
 pub fn exchange(subject: &'static dyn Subject, caller: Caller, bodies: &[Vec<u8>]) -> Seen {
-    let (answers, syncs) = rig(caller, bodies, move |mut stream, accepted, door| {
+    let (answers, syncs) = rig(caller, bodies, move |host, door| {
         let world = World::default();
         let seat = ParticipantName::parse(WORKFLOW_HOST_SEAT).unwrap();
         let handler = subject.handler(seat, Reconcile::new(world.ports()));
-        let _ = serve_host(&mut stream, &accepted, &door, handler.as_ref(), &Quiet);
+        let _ = host.serve(&door, handler.as_ref(), &Quiet);
         drop(handler);
         world
             .log
@@ -143,9 +142,9 @@ impl Handler<Verified> for Keeps {
 pub fn parents_made(caller: Caller) -> Vec<ParentCall> {
     let kept = Arc::new(Mutex::new(Vec::new()));
     let served = Arc::clone(&kept);
-    let _ = rig(caller, &[ready(&[])], move |mut stream, accepted, door| {
+    let _ = rig(caller, &[ready(&[])], move |host, door| {
         let handler = Keeps(served);
-        let _ = serve_host(&mut stream, &accepted, &door, &handler, &Quiet);
+        let _ = host.serve(&door, &handler, &Quiet);
     });
     kept.lock().unwrap().clone()
 }

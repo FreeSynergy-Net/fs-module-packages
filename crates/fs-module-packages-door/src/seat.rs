@@ -1,8 +1,8 @@
 //! Pattern: Adapter – the door's verified call as the [`Seat`] of `workflow-ready`: exactly the workflow host's seat, nothing else.
 
-use fs_core_contract::Acting;
-use fs_core_contract::names::ParticipantName;
-use fs_core_door_client::Verified;
+use fs_connection_local_contract::Acting;
+use fs_connection_local_contract::names::ParticipantName;
+use fs_door_client::Verified;
 
 use crate::Seat;
 

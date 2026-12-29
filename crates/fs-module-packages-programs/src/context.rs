@@ -7,8 +7,8 @@
 //! never from a free text; the trait is SEALED: it is implemented here for the door's `Verified` and for nothing else (the kit's fake,
 //! only under the feature `kit`). No signing here: the adapter signs.
 
-use fs_core_contract::Acting;
-use fs_core_door_client::Verified;
+use fs_connection_local_contract::Acting;
+use fs_door_client::Verified;
 
 /// Who started the job a call belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

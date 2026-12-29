@@ -3,10 +3,10 @@
 //! Pattern: Test Double (fake) – the idea of the door wiring kit's in-memory records, written here so that no test depends on an
 //! unpublished crate; it knows only the one rule the rows need: a stamp for a seat whose record does not list the host is declined.
 
-use fs_core_contract::Acting;
-use fs_core_contract::names::{HostName, ParticipantName};
-use fs_core_door_service::{Decider, Declined, MintRequest};
+use fs_connection_local_contract::Acting;
+use fs_connection_local_contract::names::{HostName, ParticipantName};
 use fs_core_value::CheckedName as _;
+use fs_door_service::{Decider, Declined, MintRequest};
 
 /// The records of the seats: seat name and the hosts its record allows.
 pub struct SeatRecords(Vec<(String, Vec<String>)>);

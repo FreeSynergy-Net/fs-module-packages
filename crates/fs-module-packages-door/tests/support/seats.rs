@@ -4,9 +4,9 @@
 //! is not published; it knows nothing of the real guard chain, only the one rule the rows need: a stamp for a host the record of the
 //! seat does not list is declined.
 
-use fs_core_contract::names::{HostName, ParticipantName};
-use fs_core_door_service::{Decider, Declined, MintRequest};
+use fs_connection_local_contract::names::{HostName, ParticipantName};
 use fs_core_value::CheckedName as _;
+use fs_door_service::{Decider, Declined, MintRequest};
 
 /// The records of the seats: seat name and the hosts its record allows.
 pub struct SeatRecords(Vec<(String, Vec<String>)>);
@@ -44,7 +44,7 @@ impl Decider for RecordGuard {
     fn decide(
         &self,
         ask: &MintRequest,
-        _origin: fs_core_contract::Acting,
+        _origin: fs_connection_local_contract::Acting,
         _epoch: u64,
     ) -> Result<(), Declined> {
         match ask.seat {

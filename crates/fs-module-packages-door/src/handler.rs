@@ -1,7 +1,7 @@
 //! Pattern: Template Method (the order is fixed here; the seat and the resync are plugged in).
 
+use fs_connection_local::{Answer, Handler};
 use fs_core_command::decode;
-use fs_core_connector::{Answer, Handler};
 
 use crate::answer::{BAD_CALL, NOT_YOUR_SEAT, accepted, refused};
 use crate::read::is_ready;

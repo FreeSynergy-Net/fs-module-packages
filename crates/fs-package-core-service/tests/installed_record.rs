@@ -14,7 +14,7 @@ mod support;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use fs_core_door_client::Verified;
+use fs_door_client::Verified;
 use fs_package_core_service::host_records::HostRecords;
 use fs_package_core_service::jobs::State;
 use fs_package_core_service::plan_place::PlanPlace;

@@ -1,10 +1,8 @@
 //! Pattern: Adapter – the answers of the word as `fs-command-answer/1` bodies, and the one hello answer of the module contract.
 
-use capnp::message::Builder;
+use fs_connection_local::Answer;
+use fs_connection_local_contract::{LEVEL, hello_answer};
 use fs_core_command::{AnswerValue, CodeWord, CommandAnswer, Refusal, RefusalCode, encode_answer};
-use fs_core_connector::Answer;
-use fs_core_contract::module_capnp::module::hello_results;
-use fs_core_contract::{LEVEL, encode_answer as wire_answer};
 use fs_core_value::BasicType;
 
 /// Who the service says it is in its hello.
@@ -39,20 +37,10 @@ pub fn refused(code: &str, detail: Option<&str>) -> Answer {
     })
 }
 
-/// The answer of the module contract's `hello`: the level and the provider.
+/// The answer of the module contract's `hello`: the level and the provider, written by the contract's one writer.
 #[must_use]
 pub fn hello() -> Answer {
-    let mut message = Builder::new_default();
-    {
-        let mut root = message.init_root::<hello_results::Builder<'_>>();
-        root.set_level(LEVEL);
-        root.set_provider(PROVIDER);
-    }
-    let mut bytes = Vec::new();
-    if capnp::serialize::write_message(&mut bytes, &message).is_err() {
-        return unmade();
-    }
-    Answer::Body(wire_answer(fs_core_contract::Answer::Ok(&bytes)))
+    Answer::Body(hello_answer(LEVEL, PROVIDER))
 }
 
 const fn unmade() -> Answer {

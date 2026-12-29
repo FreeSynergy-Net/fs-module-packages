@@ -3,11 +3,11 @@
 //! Pattern: Test Double (mutant, as a switch) - every variant runs the REAL handler with one broken adapter in front of a port or of
 //! the handler; everything it does not break is the real code.
 
+use fs_connection_local::{Answer, Handler};
+use fs_connection_local_contract::Acting;
+use fs_connection_local_contract::names::ParticipantName;
 use fs_core_command::{Command, decode, encode};
-use fs_core_connector::{Answer, Handler};
-use fs_core_contract::Acting;
-use fs_core_contract::names::ParticipantName;
-use fs_core_door_client::Verified;
+use fs_door_client::Verified;
 use fs_module_packages_door::{HelloResync, ReadyHandler, Resync, Seat, WorkflowHostSeat};
 use fs_module_packages_programs::Reconcile;
 

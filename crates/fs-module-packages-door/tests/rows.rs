@@ -1,12 +1,12 @@
-//! The rows of `packages.workflow-ready` through the REAL `serve_host` and door client: each row is kept by the real handler and turns
-//! red for its mutant.
+//! The rows of `packages.workflow-ready` through the connector's REAL serve loop with the REAL door client as its checker: each row is
+//! kept by the real handler and turns red for its mutant.
 //!
 //! Pattern: Test (conformance rows over one real connection, run over the real subject and over the mutants).
 #![cfg(unix)]
 
 mod support;
 
-use fs_core_contract::Acting;
+use fs_connection_local_contract::Acting;
 use fs_module_packages_programs::Actor;
 
 use support::mutants::{Mutant, Real, Subject};

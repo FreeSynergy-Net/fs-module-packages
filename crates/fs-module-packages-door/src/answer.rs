@@ -1,7 +1,7 @@
 //! Pattern: Adapter – the answers of the word as `fs-command-answer/1` bodies.
 
+use fs_connection_local::Answer;
 use fs_core_command::{AnswerValue, CodeWord, CommandAnswer, Refusal, RefusalCode, encode_answer};
-use fs_core_connector::Answer;
 use fs_core_value::BasicType;
 
 /// The refusal code of a call from any seat but the workflow host's.

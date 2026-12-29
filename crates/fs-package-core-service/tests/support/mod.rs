@@ -16,18 +16,19 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use fs_connection_local::{
+    Accepted, Audit, Client, ConnectionFacts, Signed, accept, frame::FrameError,
+};
+use fs_connection_local_contract::names::HostName;
+use fs_connection_local_contract::{Acting, ConnectionId};
 use fs_core_command::{
     Command, CommandAnswer, Mode, Param, ParamName, Target, decode_answer, encode,
 };
-use fs_core_connector::{
-    Accepted, Audit, Client, ConnectionFacts, Signed, accept, frame::FrameError,
-};
-use fs_core_contract::names::HostName;
-use fs_core_contract::{Acting, ConnectionId, PeerFacts};
-use fs_core_door_client::{DoorClient, serve_host};
-use fs_core_door_service::{DoorKey, MintRequest, Minter};
-use fs_core_os::{BootClock, local_link};
+use fs_core_os::PeerFacts;
 use fs_core_value::{CheckedName as _, CommandWord, ModuleName, Reference};
+use fs_door_client::{DoorClient, serve_host};
+use fs_door_service::{DoorKey, MintRequest, Minter};
+use fs_os_unix_peer::{BootClock, local_link};
 use fs_package::view::Target as MachineTarget;
 use fs_package::{Gates, Kinds, Machine};
 use fs_package_core_service::handler::ServiceHandler;
@@ -82,6 +83,8 @@ fn person_ask(peer: PeerFacts, connection: ConnectionId) -> MintRequest {
         principal: None,
         peer,
         connection,
+        word: None,
+        program: None,
     }
 }
 
@@ -106,7 +109,7 @@ pub struct Seen {
     pub raw: Vec<Option<Vec<u8>>>,
     pub handler: Arc<ServiceHandler>,
     /// The call of the same person again (the stamp of the exchange, verified once more after it): to ask the keeper of the record as them.
-    pub again: Option<fs_core_door_client::Verified>,
+    pub again: Option<fs_door_client::Verified>,
 }
 
 /// One real connection: the person gets a stamp from the door (`stamped` false: none is sent) and sends `bodies` in order.
@@ -144,6 +147,7 @@ pub fn exchange(
     let shared = Arc::clone(&handler);
     let (mine, theirs) = UnixStream::pair().unwrap();
     let accepted: Accepted = accept(&local_link(mine.try_clone().unwrap())).unwrap();
+    let peer = accepted.facts().peer.clone();
     let hearing = Arc::clone(&door);
     let server = std::thread::spawn(move || {
         let mut stream = mine;
@@ -152,10 +156,7 @@ pub fn exchange(
     let mut client = Client::connect(theirs).unwrap();
     let stamp: Option<Signed> = stamped.then(|| {
         minter
-            .mint(
-                &person_ask(accepted.facts().peer, client.connection()),
-                &RecordGuard,
-            )
+            .mint(&person_ask(peer.clone(), client.connection()), &RecordGuard)
             .unwrap()
     });
     let raw: Vec<Option<Vec<u8>>> = bodies
@@ -166,10 +167,7 @@ pub fn exchange(
     drop(client);
     server.join().unwrap();
     let again = stamp.as_ref().map(|signed| {
-        let facts = ConnectionFacts {
-            connection,
-            peer: accepted.facts().peer,
-        };
+        let facts = ConnectionFacts { connection, peer };
         door.verify(&facts, Some(signed)).unwrap()
     });
     let answers = raw

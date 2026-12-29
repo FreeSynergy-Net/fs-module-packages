@@ -7,10 +7,10 @@
 //! detail, so the caller sees an install that is on the disk and not on record. Nothing is hidden: asking again installs the same
 //! version again (a second install of an offer is allowed) and writes the record.
 
+use fs_connection_local::{Answer, Handler};
+use fs_connection_local_contract::{Word, split_call};
 use fs_core_command::{Command, decode};
-use fs_core_connector::{Answer, Handler};
-use fs_core_contract::{Word, split_call};
-use fs_core_door_client::Verified;
+use fs_door_client::Verified;
 
 use crate::answer::{hello, installed, planned, refused};
 use crate::installer::Installer;

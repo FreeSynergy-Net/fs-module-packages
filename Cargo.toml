@@ -9,3 +9,13 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-packages"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
+
+# The neighbours that are not in the index yet, by the exact sha of the owner's pushed commit; each line goes when its crate is indexed.
+[patch.freesynergy]
+fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-os", rev = "cf903a56f490cafd47a6e3febd02a1984c8e421f" }
+fs-os-unix-peer = { git = "https://github.com/FreeSynergy-Net/fs-os-unix", rev = "1cf4f57e2691f8988b8c8276859c68b9d836965a" }
+fs-connection-local = { git = "https://github.com/FreeSynergy-Net/fs-connection-local", rev = "72b4eb8dcae92bdf8e36f775ede126604db8e115" }
+fs-connection-local-contract = { git = "https://github.com/FreeSynergy-Net/fs-connection-local", rev = "72b4eb8dcae92bdf8e36f775ede126604db8e115" }
+fs-door-client = { git = "https://github.com/FreeSynergy-Net/fs-module-door", rev = "bfc8f39e99528ef004bb95ffc664e83b23a9917b" }
+fs-door-service = { git = "https://github.com/FreeSynergy-Net/fs-module-door", rev = "bfc8f39e99528ef004bb95ffc664e83b23a9917b" }
+fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "c63f3e3b4cedf1109c5e34bdfa645d318db02b76" }

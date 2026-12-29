@@ -50,7 +50,7 @@ pub const fn judge(
 /// # Errors
 /// [`Untrusted::Folder`] when the node refuses the way or has no such rule: fail closed.
 pub fn trusted_folder(path: &Path) -> Result<(), Untrusted> {
-    fs_core_os::this_node()
+    fs_os_unix_peer::this_node()
         .trusted_path()
         .judge(
             path,

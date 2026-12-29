@@ -7,7 +7,7 @@
 
 mod support;
 
-use fs_core_contract::{LEVEL, Word, encode_call};
+use fs_connection_local_contract::{LEVEL, Word, encode_call, read_hello_answer};
 use fs_package_core_service::jobs::State;
 use fs_package_core_service::record_host::dev_records;
 use support::{Epoch, Fixed, code, exchange, installer, offer_of, output, tar_of, word};
@@ -61,20 +61,9 @@ fn the_hello_of_the_module_contract_is_answered_on_the_same_socket() {
     let hello = encode_call(Word::Hello, &[0, 0, 0, 0, 0, 0, 0, 0]);
     let (seen, _tree) = run(fixed(None), Epoch::Heard, true, &[hello]);
     let reply = seen.raw[0].as_deref().expect("an answer");
-    let fs_core_contract::Answer::Ok(message) = fs_core_contract::split_answer(reply).unwrap()
-    else {
-        panic!("a problem, not an answer");
-    };
-    let reader =
-        capnp::serialize::read_message(&mut &message[..], capnp::message::ReaderOptions::new())
-            .unwrap();
-    let root = reader
-        .get_root::<fs_core_contract::module_capnp::module::hello_results::Reader<'_>>()
-        .unwrap();
-    assert_eq!(root.get_level(), LEVEL);
     assert_eq!(
-        root.get_provider().unwrap().to_str().unwrap(),
-        "fs-package-core-service"
+        read_hello_answer(reply).unwrap(),
+        (LEVEL, "fs-package-core-service".to_owned())
     );
 }
 

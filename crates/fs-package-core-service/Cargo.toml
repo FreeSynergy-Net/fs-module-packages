@@ -30,17 +30,21 @@ fs-module-packages-own-files = { version = "0.1.0", path = "../fs-module-package
 fs-kernel-signing-gates = { package = "fs-kernel-signing", version = "0.8.7", registry = "freesynergy", features = ["measure"] }
 fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"] }
 fs-core-registry = { version = "0.5.0", registry = "freesynergy" }
-fs-core-command = { version = "0.5.0", registry = "freesynergy" }
-fs-core-value = { version = "0.5.0", registry = "freesynergy" }
-fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
-fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
-fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
+# The values and the command at the version the connection, the door, the objects and fs-core-os speak (one type each).
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+# `BootId` and `Ticks` of the plan context (the boot the plan is bound to and its expiry).
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
+fs-connection-local = { version = "0.1.0", registry = "freesynergy" }
+fs-connection-local-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-door-client = { version = "0.1.0", registry = "freesynergy" }
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# The Unix family of the OS contract: the node of this build, the link of a local socket and the boot clock of the door client.
+fs-os-unix-peer = { version = "0.1.0", registry = "freesynergy" }
 # The writer side of the install plan (the one canonical text and the id of its bytes).
-fs-packages-install-plan = { version = "0.6.2", path = "../fs-packages-install-plan" }
-# The public key of the door (`DoorClient::new` takes it) and the hello message of the module contract.
+fs-packages-install-plan = { version = "0.7.0", path = "../fs-packages-install-plan" }
+# The public key of the door (`DoorClient::new` takes it).
 ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
-capnp = "0.27"
 # The keeper of the installed record: the object host (the adapter is real code, not a fake) and the thread that drives it.
 fs-core-object-host = { version = "0.9.0", registry = "freesynergy" }
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
@@ -50,8 +54,7 @@ fs-objects = { version = "0.9.0", registry = "freesynergy", optional = true }
 rustix = { version = "1", default-features = false, features = ["fs", "process", "std"] }
 
 [dev-dependencies]
-fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
-fs-core-time = { version = "0.5.0", registry = "freesynergy" }
+fs-door-service = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"
 tar = "0.4"
 flate2 = "1"

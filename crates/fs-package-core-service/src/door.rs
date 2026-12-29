@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use ed25519_dalek::VerifyingKey;
-use fs_core_door_client::{DoorClient, SignedEpoch};
-use fs_core_os::BootClock;
+use fs_door_client::{DoorClient, SignedEpoch};
+use fs_os_unix_peer::BootClock;
 
 /// Why the handover could not be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

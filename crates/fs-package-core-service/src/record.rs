@@ -4,7 +4,7 @@
 //! caller's stamp and no other. The service owns no identity that writes (a machine writer does not exist yet: the host refuses every
 //! actor that is not a person or a run of one), so nothing in this port names a writer of its own.
 
-use fs_core_door_client::Verified;
+use fs_door_client::Verified;
 
 /// The kind of the record: the sheet's kind `package-owner`, which the object host serves under the name of its object, `PackageOwner`.
 pub const KIND: &str = "PackageOwner";

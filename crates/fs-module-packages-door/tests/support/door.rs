@@ -4,12 +4,13 @@
 
 use std::time::Duration;
 
-use fs_core_connector::{Audit, ConnectionFacts, Signed};
-use fs_core_contract::names::{HostName, ParticipantName};
-use fs_core_contract::{Acting, ConnectionId, PeerFacts};
-use fs_core_door_service::{MintRequest, Minter};
+use fs_connection_local::{Audit, ConnectionFacts, Signed};
+use fs_connection_local_contract::names::{HostName, ParticipantName};
+use fs_connection_local_contract::{Acting, ConnectionId};
+use fs_core_os::PeerFacts;
 use fs_core_time::{BootId, Ticks, TicksSource};
 use fs_core_value::{CheckedName as _, PartyKind, PersonRef, Reference};
+use fs_door_service::{MintRequest, Minter};
 
 use super::WORKFLOW_HOST_SEAT;
 use super::seats::{RecordGuard, SeatRecords};
@@ -41,7 +42,7 @@ pub struct Quiet;
 impl Audit for Quiet {
     fn refused(&self, _facts: &ConnectionFacts, _reason: &dyn std::fmt::Debug) {}
     fn declined(&self, _facts: &ConnectionFacts, _code: &str) {}
-    fn dropped(&self, _facts: &ConnectionFacts, _why: &fs_core_connector::frame::FrameError) {}
+    fn dropped(&self, _facts: &ConnectionFacts, _why: &fs_connection_local::frame::FrameError) {}
 }
 
 /// Who calls: a machine seat of this name, the same while the host's door client heard no epoch (writes stopped), a seat name
@@ -71,7 +72,7 @@ pub fn stamp(minter: &Minter, caller: Caller, peer: PeerFacts, connection: Conne
     };
     let parent = MintRequest {
         audience: HostName::parse(name).unwrap(),
-        ..ask(Caller::Person, peer, connection)
+        ..ask(Caller::Person, peer.clone(), connection)
     };
     let parent = minter.mint(&parent, &RecordGuard).unwrap();
     let run = MintRequest {
@@ -123,5 +124,7 @@ fn ask(caller: Caller, peer: PeerFacts, connection: ConnectionId) -> MintRequest
         principal,
         peer,
         connection,
+        word: None,
+        program: None,
     }
 }

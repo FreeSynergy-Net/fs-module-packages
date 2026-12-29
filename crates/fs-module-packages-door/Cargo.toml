@@ -15,15 +15,15 @@ name = "fs_module_packages_door"
 # New parts depend on no fs-kernel-* and no fs-lib-* crate.
 [dependencies]
 fs-module-packages-programs = { version = "0.1.0", path = "../fs-module-packages-programs" }
-fs-core-command = { version = "0.3.0", registry = "freesynergy" }
-fs-core-value = { version = "0.3.0", registry = "freesynergy" }
-fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
-fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
-fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+fs-connection-local = { version = "0.1.0", registry = "freesynergy" }
+fs-connection-local-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-door-client = { version = "0.1.0", registry = "freesynergy" }
 
 [dev-dependencies]
 fs-module-packages-programs = { version = "0.1.0", path = "../fs-module-packages-programs", features = ["kit"] }
-fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
-fs-core-time = { version = "0.3.0", registry = "freesynergy" }
+fs-door-service = { version = "0.1.0", registry = "freesynergy" }
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"

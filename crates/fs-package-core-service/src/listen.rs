@@ -5,9 +5,9 @@ use std::os::unix::net::UnixListener;
 use std::path::Path;
 use std::sync::Arc;
 
-use fs_core_connector::frame::FrameError;
-use fs_core_connector::{Audit, ConnectionFacts, accept};
-use fs_core_door_client::{DoorClient, serve_host};
+use fs_connection_local::frame::FrameError;
+use fs_connection_local::{Audit, ConnectionFacts, accept};
+use fs_door_client::{DoorClient, serve_host};
 
 use crate::handler::ServiceHandler;
 
@@ -32,7 +32,7 @@ pub fn listen(socket: &Path, handler: ServiceHandler, door: DoorClient) -> std::
         let Ok(stream) = stream else { continue };
         let (handler, door) = (Arc::clone(&handler), Arc::clone(&door));
         std::thread::spawn(move || {
-            let mut link = fs_core_os::local_link(stream);
+            let mut link = fs_os_unix_peer::local_link(stream);
             if let Ok(accepted) = accept(&link) {
                 let _ = serve_host(&mut link, &accepted, &door, handler.as_ref(), &Silent);
             }

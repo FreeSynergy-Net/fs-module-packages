@@ -6,8 +6,8 @@
 
 use std::sync::Arc;
 
-use fs_core_door_client::Verified;
 use fs_core_object_host::ObjectHost;
+use fs_door_client::Verified;
 use tokio::runtime::Runtime;
 
 use crate::record::{InstalledFacts, KIND, PACKAGE_KIND, RecordPort, RecordRefused};
