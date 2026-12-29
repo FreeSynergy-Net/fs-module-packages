@@ -33,7 +33,7 @@ fn fixed() -> Fixed {
 }
 
 /// A host in a runtime of its own, as the keeper of the rows; its store is a file in a folder below the target folder of the build.
-fn host() -> (Arc<fs_core_object_host::ObjectHost>, HostRecords) {
+fn host() -> (Arc<fs_core_objects_host::ObjectHost>, HostRecords) {
     let folder = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let store = folder.path().join("records.db");
     // the folder lives as long as the process: the rows end with it and the target folder is cleaned by the build
@@ -53,7 +53,7 @@ fn host() -> (Arc<fs_core_object_host::ObjectHost>, HostRecords) {
 
 /// The records of the kind as the person of `call` sees them: name and fields.
 fn listed(
-    host: &fs_core_object_host::ObjectHost,
+    host: &fs_core_objects_host::ObjectHost,
     call: &Verified,
 ) -> Vec<(String, Vec<(String, String)>)> {
     let reader = tokio::runtime::Builder::new_multi_thread()

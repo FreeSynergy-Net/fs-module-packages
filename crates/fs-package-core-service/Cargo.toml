@@ -12,7 +12,7 @@ publish = false
 [features]
 # OFF by default. The fakes of the dev start (accept-all signature, dev feed, door handover file) exist only with it; a build without it
 # refuses to start. A release build with it does not compile (see lib.rs).
-dev-fakes = ["dep:fs-format-fsp", "dep:fs-objects"]
+dev-fakes = ["dep:fs-format-fsp", "dep:fs-core-objects-store"]
 
 [lib]
 name = "fs_package_core_service"
@@ -46,11 +46,11 @@ fs-packages-install-plan = { version = "0.7.0", path = "../fs-packages-install-p
 # The public key of the door (`DoorClient::new` takes it).
 ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
 # The keeper of the installed record: the object host (the adapter is real code, not a fake) and the thread that drives it.
-fs-core-object-host = { version = "0.9.0", registry = "freesynergy" }
+fs-core-objects-host = { version = "0.11.0", registry = "freesynergy" }
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
 # The dev start opens a host IN the process from the sheet of the packages kinds (feature `dev-fakes` only).
 fs-format-fsp = { version = "0.1.0", registry = "freesynergy", optional = true }
-fs-objects = { version = "0.9.0", registry = "freesynergy", optional = true }
+fs-core-objects-store = { version = "0.11.0", registry = "freesynergy", optional = true }
 rustix = { version = "1", default-features = false, features = ["fs", "process", "std"] }
 
 [dev-dependencies]

@@ -6,8 +6,9 @@
 
 use std::sync::Arc;
 
-use fs_core_object_host::{KindData, ObjectHost};
-use fs_objects::Store;
+use fs_core_objects_host::{KindData, ObjectHost};
+use fs_core_objects_store::Store;
+use fs_format_fsp::{ModuleSheet, PolicyRule};
 
 use crate::host_records::HostRecords;
 
@@ -41,10 +42,36 @@ pub async fn open_host(store_path: &str, sheet: &str) -> Result<Arc<ObjectHost>,
         .map_err(|e| no("store", format!("{e:?}")))?;
     let host = ObjectHost::new(store, Vec::<KindData>::new())
         .map_err(|e| no("host", e.code().to_owned()))?;
-    host.register_module(&sheet.module.to_string(), &sheet.kinds, now)
-        .await
-        .map_err(|e| no("module", e.code().to_owned()))?;
+    host.register_module(
+        &sheet.module.to_string(),
+        &sheet.kinds,
+        &[],
+        &absent_of(&sheet),
+        now,
+    )
+    .await
+    .map_err(|e| no("module", e.code().to_owned()))?;
     Ok(Arc::new(host))
+}
+
+/// The word policy `absent` of the sheet as the (kind, function) pairs the host takes: the sheet names a kind by its key, the host by
+/// its name. A key that names no kind is passed on as it is, so the host refuses it (`absent-unknown`) and nothing is dropped.
+fn absent_of(sheet: &ModuleSheet) -> Vec<(&str, &str)> {
+    sheet
+        .policies
+        .iter()
+        .filter_map(|policy| match &policy.rule {
+            PolicyRule::Absent { word, .. } => Some((
+                sheet
+                    .kinds
+                    .iter()
+                    .find(|kind| kind.key == policy.kind)
+                    .map_or(policy.kind.as_str(), |kind| kind.kind.as_str()),
+                word.as_str(),
+            )),
+            PolicyRule::Word { .. } => None,
+        })
+        .collect()
 }
 
 /// The keeper of the installed record of a dev start: a host in this process over memory, with the packages sheet.

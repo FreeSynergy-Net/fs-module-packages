@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use fs_core_object_host::ObjectHost;
+use fs_core_objects_host::ObjectHost;
 use fs_door_client::Verified;
 use tokio::runtime::Runtime;
 
@@ -99,7 +99,7 @@ fn fields(facts: &InstalledFacts<'_>, generation: u64) -> Vec<(String, String)> 
     .collect()
 }
 
-fn refused(no: &fs_core_object_host::Refusal) -> RecordRefused {
+fn refused(no: &fs_core_objects_host::Refusal) -> RecordRefused {
     RecordRefused {
         code: no.code().to_owned(),
     }
