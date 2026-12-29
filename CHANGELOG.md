@@ -4,7 +4,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## 0.7.0
 
-- (written with AI help, Claude Sonnet 5.5) New crate `fs-packages-install-plan` (the plan of ONE install, renamed from `fs-core-install-plan`); the repo releases this library crate only. The old crates of the module (`fs-package`, `fs-package-service`, `fs-module-packages-*`) are excluded from the workspace and get no new release; the module release of the RPM is gone with them.
+- (written with AI help, Claude Sonnet 5.5) New crate `fs-packages-install-plan` (the plan of ONE install, renamed from `fs-core-install-plan`); the crate is the WRITER only: the one plan format `fs-install-plan/2`, its reader and every type live in `fs-core-os` (`InstallPlan::parse` is the one reader); `render` takes an `InstallPlan`, writes its canonical bytes, reads them back and names the `PlanId`. The repo releases this library crate only. The old crates of the module (`fs-package`, `fs-package-service`, `fs-module-packages-*`) are excluded from the workspace and get no new release; the module release of the RPM is gone with them.
 
 ## Unreleased
 

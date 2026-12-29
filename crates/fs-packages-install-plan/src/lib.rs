@@ -1,43 +1,46 @@
-//! The plan of ONE install, as the install helper reads it.
+//! The writer of the install plan: the package service's one step from typed values to the bytes the door signs.
 //!
-//! Pattern: Value Object (parse, don't validate) behind a Verified-Input gate. The package service writes the plan, the door signs it, and
-//! the helper (which runs with administrator rights and is handed ONLY a [`fs_core_os::PlanId`]) reads it back: the helper's
-//! door's verifier hands over the exact bytes a trusted key signed, and [`InstallPlan::read`]
-//! reads THOSE bytes, once, into a typed record. There is no argument list and no free text in the record: the helper builds the one root
-//! command itself from compiled words, so a plan written by a service (possibly driven by an AI) can never add a flag.
-//!
-//! The file is TOML with closed keys and the key `format = "fs-install-plan/1"` first (the door checks it with the same name, [`PLAN_FORMAT`]). The id of a
-//! plan is NOT in the file: it is the content address of the file ([`fs_core_os::PlanId::of_plan`]), so the person who sees the id in the prompt approves exactly the bytes
-//! that were signed:
-//!
-//! ```toml
-//! format = "fs-install-plan/1"
-//! package = "tasks"
-//! version = "1.2.3"
-//! system = "rpm"
-//! source = "fedora"
-//! digest = "<64 lowercase hex digits: the SHA-256 of the staged file>"
-//! staged = "tasks-1.2.3.rpm"
-//! ```
-//!
-//! The package's own signature is NOT in the plan: the door checks it when the file is staged, the plan carries the digest of exactly
-//! those bytes, and the helper compares the digest of the file it opens with it before the package tool (which checks the package
-//! signature itself, as root) is started. Every refusal is ONE equal answer outward ([`PlanRefused`]); the reason goes to the audit only.
+//! Pattern: Builder with a self-check. The ONE format, the ONE reader and every type of the plan live in `fs-core-os`
+//! ([`fs_core_os::InstallPlan`], format word `fs-install-plan/2`); this crate owns none of them. It takes an [`InstallPlan`], renders its
+//! canonical bytes, reads them back through [`InstallPlan::parse`] (a plan the helper would refuse is never written) and names the
+//! [`PlanId`] of those bytes. The caller signs EXACTLY [`PlanBytes::bytes`] and names [`PlanBytes::id`] to the prompt; the bytes are never
+//! edited or re-rendered after the id is named.
 
-mod draft;
-mod plan;
-mod refusal;
-mod values;
+use fs_core_os::{InstallPlan, PlanId, PlanRefusal};
 
-pub use draft::{PLAN_MAX, PlanBytes, PlanDraft};
-pub use plan::InstallPlan;
-pub use refusal::{PlanRefusalReason, PlanRefused};
-pub use values::{StagedDigest, StagedName};
+/// The bytes of a final plan and the id they have. Made only by [`render`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlanBytes {
+    bytes: Vec<u8>,
+    id: PlanId,
+}
 
-/// The name of the format: the value of the first key of every plan file.
-pub const PLAN_FORMAT: &str = "fs-install-plan/1";
+impl PlanBytes {
+    /// The exact bytes to hand to the door to sign, and to write under the id.
+    #[must_use]
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    /// The id of exactly these bytes: the argument of the prompt and the name of the plan files.
+    #[must_use]
+    pub const fn id(&self) -> PlanId {
+        self.id
+    }
+}
+
+/// Renders `plan` to its canonical bytes, checks that the one reader takes them back as the same plan, and names their id.
+///
+/// # Errors
+/// The [`PlanRefusal`] of the reader (for example a plan over the size limit); nothing is returned then.
+pub fn render(plan: &InstallPlan) -> Result<PlanBytes, PlanRefusal> {
+    let bytes = plan.to_bytes();
+    if InstallPlan::parse(&bytes)? != *plan {
+        return Err(PlanRefusal::Format);
+    }
+    let id = PlanId::of_plan(&bytes);
+    Ok(PlanBytes { bytes, id })
+}
 
 #[cfg(test)]
-mod test_plan;
-#[cfg(test)]
-mod test_writer;
+mod tests;
