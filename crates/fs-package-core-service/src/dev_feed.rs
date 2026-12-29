@@ -20,8 +20,6 @@ use crate::signatures::KIND;
 /// The target of the files the feed offers.
 pub const TARGET: &str = "linux-gnu+x86_64+tar-gz";
 
-/// The repository id the dev feed names as the source of its offers.
-
 /// The dev feed below one folder.
 pub struct DevFeed {
     folder: PathBuf,
