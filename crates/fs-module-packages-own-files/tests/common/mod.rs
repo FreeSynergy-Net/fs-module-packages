@@ -6,11 +6,11 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use fs_core_os::{Fingerprint, Staged};
-use sha2::{Digest as _, Sha256};
 use fs_module_packages_own_files::{OwnFiles, RunningCheck};
 use fs_module_packages_system::{
     ElevatedRun, Finished, Native, Order, OsRefusal, PackageName, Presence, Privilege, Version,
 };
+use sha2::{Digest as _, Sha256};
 
 /// The host's privilege: it refuses and notes that it was asked. Own-files never uses it.
 #[derive(Default)]

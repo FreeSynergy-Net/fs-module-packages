@@ -35,9 +35,15 @@ fn plan(version: &str) -> InstallPlan {
 #[test]
 fn the_writer_renders_bytes_the_one_reader_takes_back_as_the_same_plan_under_their_id() {
     let made = render(&plan("1.2.3")).expect("rendered");
-    assert_eq!(InstallPlan::parse(made.bytes()).expect("read"), plan("1.2.3"));
+    assert_eq!(
+        InstallPlan::parse(made.bytes()).expect("read"),
+        plan("1.2.3")
+    );
     assert_eq!(made.id(), PlanId::of_plan(made.bytes()));
-    assert!(made.bytes().starts_with(b"format = \"fs-install-plan/2\"\n"));
+    assert!(
+        made.bytes()
+            .starts_with(b"format = \"fs-install-plan/2\"\n")
+    );
 }
 
 #[test]

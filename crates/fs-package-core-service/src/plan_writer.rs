@@ -2,9 +2,7 @@
 //! and reader of `fs-core-os`), the render (which reads its own output back), the signature of the person, then the files, the plan
 //! last. Nothing is written until the signature exists. The id is the one `PlanBytes::id` names; this file never computes or re-renders it.
 
-use fs_core_os::{
-    InstallPlan, PlanId, PlanNonce, PlanStep, PlanSystem, StagedName, UserId,
-};
+use fs_core_os::{InstallPlan, PlanId, PlanNonce, PlanStep, PlanSystem, StagedName, UserId};
 use fs_core_time::{BootId, Ticks};
 use fs_core_value::{CheckedName as _, Digest, PackageName, Version};
 use fs_packages_install_plan::render;
