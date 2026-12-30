@@ -1,4 +1,4 @@
-//! Pattern: Factory (test only) – a throwaway OpenPGP key made at test time and its typed public key; no key material is stored.
+//! Pattern: Factory (test only) – a throwaway `OpenPGP` key made at test time and its typed public key; no key material is stored.
 
 #![allow(dead_code)]
 

@@ -1,5 +1,5 @@
 //! Rows of the typed release keys: a key exists only when its recomputed fingerprint is the one of the key value AND the trusted one,
-//! and only an OpenPGP public key is one.
+//! and only an `OpenPGP` public key is one.
 //!
 //! Pattern: Conformance rows – each row names the one thing it proves.
 

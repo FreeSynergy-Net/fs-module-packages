@@ -1,4 +1,4 @@
-//! The plan of the people install from the REAL released files: the installer of the service (gates, closure, the real OpenPGP
+//! The plan of the people install from the REAL released files: the installer of the service (gates, closure, the real `OpenPGP`
 //! operator, the plan writer and the private place) over the six offers of the people closure, read from a folder of downloaded
 //! releases. Writes ONE plan below `<runtime dir>/freesynergy/install-plans/` and prints its id and its members.
 //!

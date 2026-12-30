@@ -1,4 +1,4 @@
-//! Rows of an install with the REAL OpenPGP operator and typed trusted keys: a file signed by the trusted key is installed, a file
+//! Rows of an install with the REAL `OpenPGP` operator and typed trusted keys: a file signed by the trusted key is installed, a file
 //! signed by another key is not, a set that trusts nobody ends the install before the operator is asked; the trust records of the
 //! REAL object host (the packages sheet, read with the stamp of the person) reach the operator for an install into the own folder,
 //! and never open an install for the machine (by plan).

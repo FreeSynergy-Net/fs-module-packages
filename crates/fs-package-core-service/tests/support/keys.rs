@@ -1,4 +1,4 @@
-//! Pattern: Factory (test only) – throwaway OpenPGP keys made at test time, their typed public keys and trust records; no key material
+//! Pattern: Factory (test only) – throwaway `OpenPGP` keys made at test time, their typed public keys and trust records; no key material
 //! is stored.
 
 use fs_object_public_key::PublicKey;

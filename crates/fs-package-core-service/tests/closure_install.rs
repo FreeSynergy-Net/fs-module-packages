@@ -1,4 +1,4 @@
-//! Rows of an install WITH its closure, through the real OpenPGP operator and the plan writer: a program with two requirements is ONE
+//! Rows of an install WITH its closure, through the real `OpenPGP` operator and the plan writer: a program with two requirements is ONE
 //! plan of three steps; one member that is not signed by a trusted key or whose bytes are not the ones its offer names ends the
 //! install with no plan file at all; the people closure (named like the catalog's offers, the starter cycle included) is ONE plan; a
 //! closure over the steps of one plan is refused; a closure of more than one member never goes without a plan.
