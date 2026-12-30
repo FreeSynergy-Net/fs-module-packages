@@ -157,10 +157,10 @@ fn run(folder: &Path, runtime: &Path) -> PathBuf {
         Box::new(OwnFilesTarget::below(&tree).unwrap()),
     )
     .with_plans(plans);
-    let installed = installer.install(&support::a_call(), "fs-people").unwrap();
-    let id = installed.plan.unwrap().to_hex();
+    let outcome = installer.install(&support::a_call(), "fs-people").unwrap();
+    let id = outcome.plan.unwrap().to_hex();
     println!("plan {id}");
-    for member in &installed.members {
+    for member in &outcome.members {
         println!(
             "member {} {} {}",
             member.package, member.version, member.digest
