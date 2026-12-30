@@ -38,7 +38,7 @@ pub fn staged(bytes: &[u8]) -> Staged {
 }
 
 pub fn name(text: &str) -> PackageName {
-    PackageName::parse(text).ok().expect("a name")
+    PackageName::parse(text).expect("a name")
 }
 
 pub struct Idle;

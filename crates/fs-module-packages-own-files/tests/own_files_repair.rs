@@ -14,7 +14,7 @@ fn none(_: &str) -> String {
     String::new()
 }
 
-fn install(tmp: &Path, name: &str, v: Version, content: &str) -> PathBuf {
+fn install(tmp: &Path, name: &str, v: &Version, content: &str) -> PathBuf {
     let root = tmp.join("root");
     put(
         &root,
@@ -33,7 +33,7 @@ fn list_clean(root: &Path) -> bool {
 #[test]
 fn a_reinstall_over_a_changed_tree_repairs_it_and_never_lists_the_changed_content_as_original() {
     let tmp = tempfile::tempdir().unwrap();
-    let root = install(tmp.path(), "prog", Version::new(1, 0, 0), "original");
+    let root = install(tmp.path(), "prog", &Version::new(1, 0, 0), "original");
     let file = root.join("packages/prog/1.0.0/bin/prog");
     fs::write(&file, "evil").unwrap();
     fs::write(root.join("packages/prog/1.0.0/bin/stranger"), "x").unwrap();
@@ -74,7 +74,7 @@ fn names(dir: &Path) -> Vec<String> {
 }
 
 fn listed(tmp: &Path) -> PathBuf {
-    let root = install(tmp, "prog", Version::new(1, 0, 0), "original");
+    let root = install(tmp, "prog", &Version::new(1, 0, 0), "original");
     assert!(list_clean(&root), "counter-proof: untouched is clean");
     root
 }

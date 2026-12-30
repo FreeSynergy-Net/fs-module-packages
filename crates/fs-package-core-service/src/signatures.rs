@@ -1,6 +1,6 @@
 //! Pattern: Test Double (named so, shipped in the service only with the feature `dev-fakes`) – the accept-all signature operator.
 //!
-//! FAKE: no signature is verified. [`AcceptAll`] answers yes to every claim under the kind of the OpenPGP operator, so the gates find
+//! FAKE: no signature is verified. [`AcceptAll`] answers yes to every claim under the kind of the `OpenPGP` operator, so the gates find
 //! a check of the kind and the install stages every byte with a made-up signer. The real check is the operator
 //! `fs_operator_signature_openpgp::OpenPgpSignature` with the release keys of the person; a build without the feature has neither.
 
