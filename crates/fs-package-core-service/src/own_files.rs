@@ -8,6 +8,7 @@ use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_module_packages_own_files::{OwnFiles, RunningCheck};
 
 use crate::ports::{InstallTarget, PlaceRefused};
+use crate::trusted_keys::TrustScope;
 
 /// The own-files object over the tree below one folder.
 pub struct OwnFilesTarget {
@@ -52,6 +53,10 @@ fn told(refusal: &OsRefusal) -> PlaceRefused {
 }
 
 impl InstallTarget for OwnFilesTarget {
+    fn scope(&self) -> TrustScope {
+        TrustScope::OwnFolder
+    }
+
     fn place(&self, name: &str, version: &str, staged: &Staged) -> Result<(), PlaceRefused> {
         let bad = |code| PlaceRefused {
             code,

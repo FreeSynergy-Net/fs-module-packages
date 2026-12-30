@@ -8,6 +8,7 @@ use fs_package::{Gates, Machine, SignatureTrust};
 
 use crate::plan_writer::{PlanRequest, PlanWriter};
 use crate::ports::{InstallTarget, OfferSource, PlaceRefused, Signatures};
+use crate::trusted_keys::TrustScope;
 
 /// What an install did.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -128,11 +129,17 @@ impl Installer {
             .source
             .signature(admitted.package(), admitted.version());
         let at = self.signatures.clock.unix_seconds();
-        // The trusted keys are read fresh for THIS install and judged at its time; a set that trusts nobody ends it here.
+        // The trusted keys are read fresh for THIS install and judged at its time, for the scope of the install: by plan (the helper
+        // installs for the machine) it is the machine, else the scope of the target. A set that trusts nobody ends it here.
+        let scope = if self.plans.is_some() {
+            TrustScope::Machine
+        } else {
+            self.target.scope()
+        };
         let keys = self
             .signatures
             .keys
-            .trusted(call, at)
+            .trusted(call, scope, at)
             .map_err(|refusal| Refused::with("not-trusted", refusal.as_str().to_owned()))?;
         let trust = SignatureTrust {
             checks: &self.signatures.checks,

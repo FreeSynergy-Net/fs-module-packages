@@ -14,7 +14,9 @@ use fs_door_client::Verified;
 use fs_package_core_service::object_trusted_keys::{
     ObjectTrustedKeys, ReadFailed, RecordFields, TrustRecordReads,
 };
-use fs_package_core_service::trusted_keys::{TrustRefusal, TrustedKey, TrustedKeys, judge};
+use fs_package_core_service::trusted_keys::{
+    TrustRefusal, TrustScope, TrustedKey, TrustedKeys, judge,
+};
 use support::{a_call, keys};
 
 const AT: u64 = 1_800_000_000;
@@ -159,7 +161,8 @@ fn a_link_that_is_down_trusts_nobody() {
     };
     let keys = ObjectTrustedKeys::new(Box::new(reads));
     assert_eq!(
-        keys.trusted(&a_call(), AT).unwrap_err(),
+        keys.trusted(&a_call(), TrustScope::OwnFolder, AT)
+            .unwrap_err(),
         TrustRefusal::TrustUnreadable
     );
 }
@@ -171,7 +174,8 @@ fn a_record_whose_key_object_cannot_be_read_trusts_nobody() {
     reads.records.lock().unwrap().push(fields(&record, "0"));
     let keys = ObjectTrustedKeys::new(Box::new(reads));
     assert_eq!(
-        keys.trusted(&a_call(), AT).unwrap_err(),
+        keys.trusted(&a_call(), TrustScope::OwnFolder, AT)
+            .unwrap_err(),
         TrustRefusal::TrustUnreadable
     );
 }
@@ -184,11 +188,20 @@ fn the_set_is_read_fresh_for_every_check() {
     *reads.key.lock().unwrap() = Some(record.key.to_text());
     let trusted = ObjectTrustedKeys::new(Box::new(reads.clone()));
     let call = a_call();
-    assert_eq!(trusted.trusted(&call, AT).unwrap().keys().len(), 1);
+    assert_eq!(
+        trusted
+            .trusted(&call, TrustScope::OwnFolder, AT)
+            .unwrap()
+            .keys()
+            .len(),
+        1
+    );
     // the trust is withdrawn between two checks: the second one sees it
     *reads.records.lock().unwrap() = vec![fields(&record, "1")];
     assert_eq!(
-        trusted.trusted(&call, AT).unwrap_err(),
+        trusted
+            .trusted(&call, TrustScope::OwnFolder, AT)
+            .unwrap_err(),
         TrustRefusal::Revoked
     );
     assert_eq!(reads.asked.load(Ordering::SeqCst), 2);

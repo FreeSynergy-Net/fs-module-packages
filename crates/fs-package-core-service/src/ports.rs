@@ -8,7 +8,7 @@ use fs_core_os::Staged;
 use fs_package::view::{Name, Release};
 use fs_package::{OfferView, SignatureChecks};
 
-use crate::trusted_keys::TrustedKeys;
+use crate::trusted_keys::{TrustScope, TrustedKeys};
 
 /// Where offers and the bytes behind them come from. The real source is the catalog module (a stamped read module to module); today
 /// only the dev feed (`DevFeed`) exists, a FAKE.
@@ -55,6 +55,9 @@ pub struct Signatures {
 
 /// Where a checked package goes. The first real one is own-files (a folder of the person); rpm and deb come later.
 pub trait InstallTarget: Send + Sync {
+    /// For which scope this target installs: the person's own folder, or the machine (the trusted keys are asked for it).
+    fn scope(&self) -> TrustScope;
+
     /// Puts the staged bytes in place as `name` at `version`.
     ///
     /// # Errors

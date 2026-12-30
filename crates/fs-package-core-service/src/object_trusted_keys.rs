@@ -7,6 +7,10 @@
 //! to the stamp of a verified call (`list` and `get` of `fs-core-objects-host`); the service has no read seat of its own, so the call
 //! of the person who asked is the stamp of the read, and the host shows that person's OWN trust records only.
 //!
+//! Because those records are a PERSON's, they vouch only for an install into that person's own folder ([`TrustScope::OwnFolder`]).
+//! An install for the machine ([`TrustScope::Machine`]: rpm, by plan) is refused `no-trusted-key` without a read, until the host offers
+//! a read seat for the machine (card TRUST 1).
+//!
 //! Fail closed: a list that cannot be read trusts nobody (`trust-unreadable`); a record that is broken or whose key object cannot be
 //! read is left out with the code `trust-unreadable`, and when no record holds, the code of the first one is the answer.
 
@@ -14,7 +18,7 @@ use fs_door_client::Verified;
 use fs_object_public_key::PublicKey;
 use fs_package::ReleaseKeys;
 
-use crate::trusted_keys::{TrustRefusal, TrustedKey, TrustedKeys, judge_read};
+use crate::trusted_keys::{TrustRefusal, TrustScope, TrustedKey, TrustedKeys, judge_read};
 
 /// The object name the host serves the kind `trusted-key` under.
 pub const TRUST_KIND: &str = "TrustedKey";
@@ -103,7 +107,16 @@ fn seconds_down(millis: i64) -> u64 {
 }
 
 impl TrustedKeys for ObjectTrustedKeys {
-    fn trusted(&self, call: &Verified, at: u64) -> Result<ReleaseKeys, TrustRefusal> {
+    fn trusted(
+        &self,
+        call: &Verified,
+        scope: TrustScope,
+        at: u64,
+    ) -> Result<ReleaseKeys, TrustRefusal> {
+        // a person's own records never vouch for the machine
+        if scope == TrustScope::Machine {
+            return Err(TrustRefusal::NoTrustedKey);
+        }
         let records = self
             .reads
             .trust_records(call)

@@ -75,14 +75,28 @@ impl From<KeyRefusal> for TrustRefusal {
     }
 }
 
+/// For which kind of install the keys are asked: the installer chooses it from the kind of the install.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrustScope {
+    /// An install into the person's own folder (own-files): the person's own trust records may vouch for it.
+    OwnFolder,
+    /// An install for the whole machine (rpm, an install by plan): only the machine's trust may vouch for it, never a person's.
+    Machine,
+}
+
 /// Where the trusted keys of a check come from. Read FRESH for every check: no implementation keeps a set across calls.
 pub trait TrustedKeys: Send + Sync {
-    /// The keys that hold at `at` (unix seconds), judged by [`judge`], read with the stamp of `call` (the object host reads only for
-    /// a verified caller).
+    /// The keys that hold at `at` (unix seconds) for an install of `scope`, judged by [`judge`], read with the stamp of `call` (the
+    /// object host reads only for a verified caller).
     ///
     /// # Errors
     /// The [`TrustRefusal`] that makes the set trust nobody.
-    fn trusted(&self, call: &Verified, at: u64) -> Result<ReleaseKeys, TrustRefusal>;
+    fn trusted(
+        &self,
+        call: &Verified,
+        scope: TrustScope,
+        at: u64,
+    ) -> Result<ReleaseKeys, TrustRefusal>;
 }
 
 /// The keys of `records` that hold at `at`, in record order. A record that does not hold is left out; when none holds, the refusal
