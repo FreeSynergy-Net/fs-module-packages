@@ -21,6 +21,9 @@ const PAGE: usize = 100;
 const MAX_PAGES: usize = 16;
 
 /// The trust reads over an object host.
+///
+/// Every read drives the host with `Runtime::block_on`: call it only from a plain thread, NEVER from inside a task of a tokio runtime
+/// (that panics); a caller inside a task moves the read to `spawn_blocking` first.
 pub struct HostTrustReads {
     host: Arc<ObjectHost>,
     runtime: Arc<Runtime>,

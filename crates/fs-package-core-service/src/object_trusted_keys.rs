@@ -81,9 +81,10 @@ impl ObjectTrustedKeys {
         let valid_from = millis("valid-from").ok_or_else(broken)?;
         let valid_until = millis("valid-until").ok_or_else(broken)?;
         let revoked = match field("revoked") {
-            None | Some("" | "0" | "false") => false,
+            Some("0" | "false") => false,
             Some("1" | "true") => true,
-            Some(_) => return Err(broken()),
+            // fail closed: a record without the field (or with another word) trusts nobody
+            None | Some(_) => return Err(broken()),
         };
         Ok(TrustedKey {
             key,

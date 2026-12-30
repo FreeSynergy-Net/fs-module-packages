@@ -206,3 +206,26 @@ fn the_set_is_read_fresh_for_every_check() {
     );
     assert_eq!(reads.asked.load(Ordering::SeqCst), 2);
 }
+
+#[test]
+fn a_record_without_the_revoked_field_or_with_another_word_trusts_nobody() {
+    let record = keys::record(&keys::fresh("release"));
+    for case in [None, Some(""), Some("maybe")] {
+        let mut fields = fields(&record, "0");
+        fields.retain(|(name, _)| name != "revoked");
+        if let Some(word) = case {
+            fields.push(("revoked".to_owned(), word.to_owned()));
+        }
+        let reads = Reads::default();
+        reads.records.lock().unwrap().push(fields);
+        *reads.key.lock().unwrap() = Some(record.key.to_text());
+        let trusted = ObjectTrustedKeys::new(Box::new(reads));
+        assert_eq!(
+            trusted
+                .trusted(&a_call(), TrustScope::OwnFolder, AT)
+                .unwrap_err(),
+            TrustRefusal::TrustUnreadable,
+            "{case:?}"
+        );
+    }
+}
