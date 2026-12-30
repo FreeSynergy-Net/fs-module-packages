@@ -9,7 +9,8 @@
 //!
 //! 1. `name`, `kind`, `min_store`: `coming-soon`, `not-supported`, `needs-store`.
 //! 2. `releases` (newest first, as the reader of the catalog guarantees): the choice of the file.
-//! 3. per file: package, version and target (`cell-matches-offer`, `no-file-for-this-machine`), the signature
+//! 3. `requires`: the closure (`crate::Closure`), which judges every required offer with the same gates.
+//! 4. per file: package, version and target (`cell-matches-offer`, `no-file-for-this-machine`), the signature
 //!    (`unsigned`), the digest, the size and the live mirrors (the download).
 
 mod error;
@@ -21,5 +22,6 @@ pub use error::ViewError;
 pub use file::{FileView, MirrorState, MirrorView, SignatureView};
 pub use names::{Name, Release, Target, Version};
 pub use offer::{
-    MAX_ADDRESS, MAX_FILES, MAX_MIRRORS, MAX_RELEASES, MAX_TEXT, OfferView, ReleaseView,
+    MAX_ADDRESS, MAX_FILES, MAX_MIRRORS, MAX_RELEASES, MAX_REQUIREMENTS, MAX_TEXT, OfferView,
+    ReleaseView,
 };

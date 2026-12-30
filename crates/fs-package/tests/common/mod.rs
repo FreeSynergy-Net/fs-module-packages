@@ -1,5 +1,8 @@
 //! Pattern: Test fixture – offers, machines and a signature check that never says yes (the gates only ask whether one exists).
 
+// Each row file uses a part of the fixture.
+#![allow(dead_code)]
+
 use std::sync::Arc;
 
 use fs_core_operators::{Operator, Outcome};

@@ -17,8 +17,10 @@ pub enum ViewError {
     Text,
     /// An address that is too long or has control characters.
     Address,
-    /// More releases, files or mirrors than the view takes.
+    /// More releases, files, mirrors or requirements than the view takes.
     TooMany,
+    /// A name listed twice where each may appear once (a required offer).
+    Doubled,
 }
 
 impl fmt::Display for ViewError {
@@ -30,6 +32,7 @@ impl fmt::Display for ViewError {
             Self::Text => "a text that is too long or not plain",
             Self::Address => "an address that is too long or not plain",
             Self::TooMany => "more entries than the view takes",
+            Self::Doubled => "a name listed twice",
         })
     }
 }

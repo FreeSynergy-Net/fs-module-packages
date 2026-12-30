@@ -10,6 +10,8 @@
 //!
 //! Each link takes what the one before it made, by value, so none can be left out or used twice.
 //!
+//! 0. [`Closure::resolve`] collects the asked offer and every offer it `requires`, transitively (cycles are one group, the whole
+//!    closure is ONE install), and [`Closure::judge`] asks step 1 about every member; one refused member refuses them all.
 //! 1. [`Gates::judge`] makes an [`Admitted`]: package, version and the one file chosen for this machine. Nothing
 //!    else makes one. It says "a check is possible", NOT "the file is good". It cannot be copied and borrows the offer;
 //!    [`Checked`] owns what it needs, so the offer can be read again while the bytes wait.
@@ -26,6 +28,7 @@
 
 mod admitted;
 mod check;
+pub mod closure;
 mod download;
 mod fetch;
 mod floor;
@@ -43,6 +46,7 @@ pub mod view;
 
 pub use admitted::Admitted;
 pub use check::Checked;
+pub use closure::{Closure, ClosureRefusal, MAX_MEMBERS};
 pub use download::{DownloadLimits, Downloaded, Downloader};
 pub use fetch::{Fetch, FetchError, Watch};
 pub use floor::{Floor, ReleaseOrder};

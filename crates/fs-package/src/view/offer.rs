@@ -13,6 +13,8 @@ pub const MAX_MIRRORS: usize = 16;
 pub const MAX_ADDRESS: usize = 2048;
 /// Most characters of a free text fact (`kind`, `min_store`).
 pub const MAX_TEXT: usize = 64;
+/// Most offers one offer requires (a closure is bounded by the steps of one plan anyway: [`fs_core_os::MAX_STEPS`]).
+pub const MAX_REQUIREMENTS: usize = fs_core_os::MAX_STEPS;
 
 /// One offer: a package with its releases.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,6 +28,10 @@ pub struct OfferView {
     pub min_store: Option<String>,
     /// Newest first.
     pub releases: Vec<ReleaseView>,
+    /// The offers that come with this one (`requires_offers` of the catalog: the Requires, for a program also the Recommends, of its
+    /// package), each named by its offer id, in the order the catalog lists them, none twice. The closure (`crate::Closure`) resolves
+    /// them; a name the source does not offer refuses the install, never a part of it.
+    pub requires: Vec<Name>,
 }
 
 impl OfferView {
@@ -37,6 +43,7 @@ impl OfferView {
             kind: None,
             min_store: None,
             releases: Vec::new(),
+            requires: Vec::new(),
         }
     }
 
@@ -55,6 +62,21 @@ impl OfferView {
     /// [`ViewError::Text`] when the text is too long or has control characters.
     pub fn with_min_store(mut self, wanted: &str) -> Result<Self, ViewError> {
         self.min_store = Some(text(wanted)?);
+        Ok(self)
+    }
+
+    /// With one more required offer, after those before it.
+    ///
+    /// # Errors
+    /// [`ViewError::Doubled`] when the name is required already, [`ViewError::TooMany`] beyond [`MAX_REQUIREMENTS`].
+    pub fn with_requirement(mut self, offer: Name) -> Result<Self, ViewError> {
+        if self.requires.contains(&offer) {
+            return Err(ViewError::Doubled);
+        }
+        if self.requires.len() >= MAX_REQUIREMENTS {
+            return Err(ViewError::TooMany);
+        }
+        self.requires.push(offer);
         Ok(self)
     }
 
