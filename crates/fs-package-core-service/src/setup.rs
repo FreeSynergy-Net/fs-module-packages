@@ -1,7 +1,7 @@
 //! Pattern: Composition root – the one place the parts are put together from the dev start: the handover of the door, the dev feed
-//! as the offer source, the accept-all signature port, the trusted keys of the dev host (the real adapter over the host in this
-//! process: until a trust record is imported it trusts nobody, so every install is refused `not-trusted`) and the own-files target
-//! below a dev folder. The dev start is described by a
+//! as the offer source, the accept-all signature port, the trust of a TEST key generated at the start (`dev_trust`; the object host
+//! of the dev start takes no write without a person's stamp, so the key is not written into it) and the own-files target below a dev
+//! folder. The dev start is described by a
 //! file in the module folder, because a started service gets nothing but its socket and the module host passes no other data.
 
 use std::path::{Component, Path, PathBuf};
@@ -10,13 +10,13 @@ use fs_package::view::Target;
 use fs_package::{Gates, Kinds, Machine};
 
 use crate::dev_feed::{DevFeed, TARGET};
+use crate::dev_trust::generated_test_trust;
 use crate::door::Handover;
 use crate::handler::ServiceHandler;
 use crate::host_records::HostRecords;
-use crate::host_trust_reads::HostTrustReads;
 use crate::installer::Installer;
-use crate::object_trusted_keys::ObjectTrustedKeys;
 use crate::own_files::OwnFilesTarget;
+use crate::ports::Clock as _;
 use crate::ports::{Signatures, SystemClock};
 use crate::record_host::{dev_host, system_millis};
 use crate::signatures::accept_all;
@@ -96,7 +96,8 @@ pub fn from_folder(folder: &Path, root: &Path) -> Result<(ServiceHandler, Handov
         ));
     }
     let (host, runtime) = dev_host().map_err(|refused| SetupRefused(refused.0))?;
-    let keys = ObjectTrustedKeys::new(Box::new(HostTrustReads::new(host.clone(), runtime.clone())));
+    let keys = generated_test_trust(SystemClock.unix_seconds())
+        .map_err(|refused| SetupRefused(format!("test trust: {}", refused.0)))?;
     let installer = installer(feed.to_path_buf(), tree, Box::new(keys))?;
     let records = HostRecords::new(host, runtime, system_millis);
     Ok((ServiceHandler::new(installer, Box::new(records)), door))

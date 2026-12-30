@@ -12,7 +12,8 @@ publish = false
 [features]
 # OFF by default. The fakes of the dev start (accept-all signature, dev feed, door handover file) exist only with it; a build without it
 # refuses to start. A release build with it does not compile (see lib.rs).
-dev-fakes = ["dep:fs-format-fsp", "dep:fs-core-objects-store", "dep:fs-core-operators", "dep:fs-operator-signature-openpgp", "dep:sha2"]
+# The trust of the dev start is a TEST key generated at start (`testkeys` of the operator, and `pgp` to write it as a typed key).
+dev-fakes = ["dep:fs-format-fsp", "dep:fs-core-objects-store", "dep:fs-core-operators", "dep:fs-operator-signature-openpgp", "dep:sha2", "dep:pgp", "fs-operator-signature-openpgp/testkeys"]
 
 [lib]
 name = "fs_package_core_service"
@@ -33,6 +34,7 @@ fs-module-packages-own-files = { version = "0.1.0", path = "../fs-module-package
 fs-core-operators = { version = "0.1.0", registry = "freesynergy", optional = true }
 fs-operator-signature-openpgp = { version = "0.1.0", registry = "freesynergy", optional = true }
 sha2 = { version = "0.11", optional = true }
+pgp = { version = "0.21", default-features = false, optional = true }
 fs-core-registry = { version = "0.5.0", registry = "freesynergy" }
 # The values and the command at the version the connection, the door, the objects and fs-core-os speak (one type each).
 fs-core-command = { version = "0.4.0", registry = "freesynergy" }

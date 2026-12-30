@@ -31,17 +31,24 @@ fn the_fakes_are_named_only_in_the_gated_modules() {
         "door.rs",
         "setup.rs",
         "trusted_keys_fixed.rs",
+        "dev_trust.rs",
     ];
     for entry in std::fs::read_dir(&src).unwrap() {
         let path = entry.unwrap().path();
         let name = path.file_name().unwrap().to_str().unwrap().to_owned();
         let text = std::fs::read_to_string(&path).unwrap();
-        let names_fake = ["AcceptAll", "DevFeed", "Handover", "FixedTrustedKeys"]
-            .iter()
-            .any(|word| {
-                text.lines()
-                    .any(|l| !l.trim_start().starts_with("//") && l.contains(word))
-            });
+        let names_fake = [
+            "AcceptAll",
+            "DevFeed",
+            "Handover",
+            "FixedTrustedKeys",
+            "testkeys",
+        ]
+        .iter()
+        .any(|word| {
+            text.lines()
+                .any(|l| !l.trim_start().starts_with("//") && l.contains(word))
+        });
         if names_fake && name != "lib.rs" {
             assert!(
                 gated.contains(&name.as_str()),
@@ -56,6 +63,7 @@ fn the_fakes_are_named_only_in_the_gated_modules() {
         "setup",
         "signatures",
         "trusted_keys_fixed",
+        "dev_trust",
     ] {
         let line = format!("pub mod {module};");
         let at = lib.find(&line).unwrap();
@@ -65,5 +73,47 @@ fn the_fakes_are_named_only_in_the_gated_modules() {
             before.contains(&"#[cfg(feature = \"dev-fakes\")]"),
             "{module} is not behind the feature"
         );
+    }
+}
+
+/// The generated TEST key of the dev start can reach no build without the feature: the manifest names the factory `testkeys` only in
+/// the feature `dev-fakes` and in the dev-dependencies, and the module folder that ships carries no trust data at all (no test anchor,
+/// no key file: the test key is generated at start, never read from a file).
+#[test]
+fn the_test_trust_is_only_in_the_dev_build_and_no_trust_file_ships() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    let mut section = String::new();
+    for line in manifest.lines() {
+        if line.starts_with('[') {
+            line.clone_into(&mut section);
+        }
+        if line.contains("testkeys") && !line.trim_start().starts_with('#') {
+            assert!(
+                line.starts_with("dev-fakes = ") || section == "[dev-dependencies]",
+                "testkeys outside the feature and the dev-dependencies: {line}"
+            );
+        }
+    }
+    let mut folders = vec![root.join("module")];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(&folder).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path
+                .file_name()
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .to_ascii_lowercase();
+            assert!(
+                !["trust", "anchor", "key", ".asc", ".gpg", ".pgp"]
+                    .iter()
+                    .any(|word| name.contains(word)),
+                "a trust or key file ships in the module folder: {name}"
+            );
+            if path.is_dir() {
+                folders.push(path);
+            }
+        }
     }
 }

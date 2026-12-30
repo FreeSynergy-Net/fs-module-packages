@@ -13,7 +13,7 @@
 //!
 //! The accept-all signature, the dev feed and the door handover file are the fakes of the dev start, the fixed trusted keys the one
 //! of the rows. They exist ONLY with the feature `dev-fakes`: the types are not compiled without it (`signatures`, `dev_feed`, `door`,
-//! `setup`, `trusted_keys_fixed`), so no other path leads to `AcceptAll` or `FixedTrustedKeys`; a set that trusts nobody never falls
+//! `setup`, `trusted_keys_fixed`, `dev_trust`), so no other path leads to `AcceptAll`, `FixedTrustedKeys` or the generated test key; a set that trusts nobody never falls
 //! back to them. A build without the feature has no signature port and REFUSES TO START: exit code 6 and a line on the error output,
 //! never a fall back to a fake. A release build (`debug_assertions` off) with the feature does not compile (`compile_error!` below):
 //! the simplest honest guard, because a release profile is exactly the build that must never carry a fake signature. (A check in the
@@ -35,8 +35,7 @@
 //! 6. the keeper of the installed record (`record_host`): an object host IN this process over an in-memory store, no socket, no door in
 //!    front of it. The adapter itself (`host_records`) is real and takes any host; only this composition is the dev start's.
 //! 7. the trusted keys of the rows (`trusted_keys_fixed`): a fixed list of trust records, judged like the records of the host. The dev
-//!    start itself reads the REAL adapter (`object_trusted_keys` over `host_trust_reads`) on the host of 6: it trusts nobody until a
-//!    trust record is there.
+//!    start trusts a TEST key generated at every start (`dev_trust`), never the release key; no key bytes are in the repository.
 //!
 //! `module/` is the sample of the module folder (`module.toml`, `commands.toml` with the word) the module host finds next to the
 //! program file `service`.
@@ -55,6 +54,8 @@ compile_error!(
 pub mod answer;
 #[cfg(feature = "dev-fakes")]
 pub mod dev_feed;
+#[cfg(feature = "dev-fakes")]
+pub mod dev_trust;
 #[cfg(feature = "dev-fakes")]
 pub mod door;
 pub mod handler;
