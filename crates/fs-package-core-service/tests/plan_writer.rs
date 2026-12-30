@@ -20,8 +20,9 @@ use fs_package_core_service::plan_signer_fake::{ApproveAtOnce, FAKE_SIGNATURE};
 use fs_package_core_service::plan_writer::{PlanMember, PlanRequest, PlanWriter};
 use support::{Fixed, a_call, installer, offer_of, tar_of};
 
-const DIGEST: &str = "abababababababababababababababababababababababababababababababab";
-const STAGED: &str = "tasks-1.2.3.rpm";
+/// The SHA-256 of the staged bytes `rpm bytes` of every row, and the staged name derived from it.
+const DIGEST: &str = "fd04387699887653fd228b48acd73488fd74d40b3f6df752d488b9e36bb82453";
+const STAGED: &str = "fd04387699887653fd228b48acd73488fd74d40b3f6df752d488b9e36bb82453.rpm";
 
 /// The canonical bytes of the plan the writer must make for `staged` (the fixed context, one install step, 9 staged bytes).
 fn text(staged: &str) -> Vec<u8> {
@@ -169,11 +170,11 @@ fn a_collision_on_the_last_file_removes_what_this_call_made() {
     let dir = runtime();
     let w = writer(dir.path(), Box::new(ApproveAtOnce));
     // the plan file of this install already exists (the plan is the last file made), so the staged file and the signature this call made go
-    let id = PlanId::of_plan(&text("b.rpm"));
+    let id = PlanId::of_plan(&text(STAGED));
     let folder = plans(dir.path());
     let blocker = format!("{}.toml", id.to_hex());
     std::fs::write(folder.join(&blocker), b"mine").unwrap();
-    let no = write(&w, member("b.rpm", "tasks")).unwrap_err();
+    let no = write(&w, member(STAGED, "tasks")).unwrap_err();
     assert_eq!(no.detail.as_deref(), Some("files: file-exists"));
     assert_eq!(names(&folder), std::slice::from_ref(&blocker));
     assert_eq!(std::fs::read(folder.join(blocker)).unwrap(), b"mine");
@@ -204,6 +205,19 @@ fn values_the_draft_does_not_take_are_refused_with_one_answer_and_write_nothing(
         ..member(STAGED, "tasks")
     };
     assert_eq!(write(&w, bad).unwrap_err().code, "plan-refused");
+    // a digest that is well formed but is not the SHA-256 of the staged bytes: the person would sign for other bytes than the file
+    let other = PlanMember {
+        digest_hex: "abababababababababababababababababababababababababababababababab",
+        staged_name: "abababababababababababababababababababababababababababababababab.rpm",
+        ..member(STAGED, "tasks")
+    };
+    assert_eq!(write(&w, other).unwrap_err().code, "plan-refused");
+    // a staged name that is not derived from the digest
+    let renamed = PlanMember {
+        staged_name: "tasks-1.2.3.rpm",
+        ..member(STAGED, "tasks")
+    };
+    assert_eq!(write(&w, renamed).unwrap_err().code, "plan-refused");
     let bad = PlanMember {
         version: "not a version",
         ..member(STAGED, "tasks")

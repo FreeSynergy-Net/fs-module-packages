@@ -6,6 +6,7 @@ use fs_core_os::{InstallPlan, PlanId, PlanNonce, PlanStep, PlanSystem, StagedNam
 use fs_core_time::{BootId, Ticks};
 use fs_core_value::{CheckedName as _, Digest, PackageName, Version};
 use fs_packages_install_plan::render;
+use sha2::{Digest as _, Sha256};
 
 use crate::outcome::Refused;
 use crate::plan_files::{PlanFiles, PlanSet, StagedFile};
@@ -128,6 +129,14 @@ impl PlanWriter {
 
 /// The install step of one member: every value typed from the verified member, none from offer text; `None` when one does not parse.
 fn step(member: &PlanMember<'_>) -> Option<PlanStep> {
+    // the plan is signed by the person over what the staged file REALLY is: the digest the member names is the SHA-256 of the staged
+    // bytes, and the staged name is derived from that digest, never an offer's word (a member that lies is a refused plan)
+    let measured = Digest::from_bytes(Sha256::digest(member.staged).into());
+    if Digest::parse(member.digest_hex).ok()? != measured
+        || member.staged_name != format!("{}.rpm", member.digest_hex)
+    {
+        return None;
+    }
     Some(PlanStep::Install {
         system: PlanSystem::Rpm,
         name: PackageName::parse(member.package).ok()?,
