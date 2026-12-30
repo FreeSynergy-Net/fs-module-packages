@@ -98,7 +98,7 @@ fn a_diamond_holds_the_shared_offer_once_and_in_a_stable_order() {
 
 #[test]
 fn the_people_cycle_is_one_group_and_the_whole_closure_is_one_set() {
-    let filesystem = "freesynergy-filesystem";
+    let shared_folders = "fs-shared-folders";
     let source = Source::of(vec![
         offer(
             "fs-people",
@@ -110,18 +110,18 @@ fn the_people_cycle_is_one_group_and_the_whole_closure_is_one_set() {
         ),
         offer(
             "fs-frontend-people-people-manager",
-            &["fs-people", filesystem],
+            &["fs-people", shared_folders],
         ),
-        offer("fs-module-person", &["fs-starter", filesystem]),
-        offer("fs-starter", &["fs-module-settings", filesystem]),
-        offer("fs-module-settings", &["fs-module-person", filesystem]),
-        offer(filesystem, &[]),
+        offer("fs-module-person", &["fs-starter", shared_folders]),
+        offer("fs-starter", &["fs-module-settings", shared_folders]),
+        offer("fs-module-settings", &["fs-module-person", shared_folders]),
+        offer(shared_folders, &[]),
     ]);
     let closure = source.closure("fs-people").expect("cycles are legal");
     assert_eq!(
         groups(&closure),
         [
-            vec![filesystem],
+            vec![shared_folders],
             vec!["fs-module-person", "fs-starter", "fs-module-settings"],
             vec!["fs-people", "fs-frontend-people-people-manager"],
         ]

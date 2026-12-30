@@ -193,7 +193,7 @@ fn a_member_whose_bytes_are_not_the_offered_ones_ends_the_install_with_no_plan_f
 fn the_people_closure_with_the_starter_cycle_is_one_plan() {
     let rig = Rig::new();
     let key = keys::fresh("release");
-    let filesystem = "freesynergy-filesystem";
+    let shared_folders = "fs-shared-folders";
     let offers = Offers::default()
         .with(
             "fs-people",
@@ -207,29 +207,34 @@ fn the_people_closure_with_the_starter_cycle_is_one_plan() {
         )
         .with(
             "fs-frontend-people-people-manager",
-            &["fs-people", filesystem],
+            &["fs-people", shared_folders],
             &key,
             None,
         )
-        .with("fs-module-person", &["fs-starter", filesystem], &key, None)
+        .with(
+            "fs-module-person",
+            &["fs-starter", shared_folders],
+            &key,
+            None,
+        )
         .with(
             "fs-starter",
-            &["fs-module-settings", filesystem],
+            &["fs-module-settings", shared_folders],
             &key,
             None,
         )
         .with(
             "fs-module-settings",
-            &["fs-module-person", filesystem],
+            &["fs-module-person", shared_folders],
             &key,
             None,
         )
-        .with(filesystem, &[], &key, None);
+        .with(shared_folders, &[], &key, None);
     let installed = rig.install(offers, &key, "fs-people").unwrap();
     assert_eq!(
         step_names(&plan_of(&rig, &installed)),
         [
-            filesystem,
+            shared_folders,
             "fs-module-person",
             "fs-starter",
             "fs-module-settings",

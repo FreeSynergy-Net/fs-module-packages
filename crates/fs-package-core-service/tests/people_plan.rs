@@ -6,14 +6,15 @@
 //! folder of the person (made 0700 here); it also prints the ONE `dnf5 install` the plan maps to (the plan read back through the one
 //! reader of the core). The folder holds one sub-folder per release with the rpm, its `.asc`
 //! and the `SHA256SUMS.txt` of the release, `release-signing-key.asc` (the public release key) and the fixture
-//! `freesynergy-filesystem-0.0.1-0.fixture.noarch.rpm` in any sub-folder.
+//! `fs-shared-folders-0.0.1-0.fixture.noarch.rpm` in any sub-folder.
 //!
 //! What is real and what is not (feature `dev-fakes`, a proof, not the service):
 //! 1. REAL: the bytes, the digest each offer names (the line of the release's `SHA256SUMS.txt`), the detached signature, the release
 //!    key, the operator, the gates, the closure, the plan writer and the place.
 //! 2. The offers are written here: id, version and `requires` as the rpm files require each other (`rpm -qp --requires`; the catalog
-//!    lists only part of it). No catalog is read.
-//! 3. FIXTURE: `freesynergy-filesystem` is not offered by any release yet; the fixture rpm is measured from its own bytes and signed at
+//!    lists only part of it; the released files of these versions name the shared-folders package by its earlier name, their next releases
+//!    require `fs-shared-folders`). No catalog is read.
+//! 3. FIXTURE: `fs-shared-folders` is not offered by any release yet; the fixture rpm is measured from its own bytes and signed at
 //!    this run by a GENERATED test key, which is trusted next to the release key for this run only.
 //! 4. FAKE: the person approves at once (`ApproveAtOnce`) and the plan context is fixed (`FixedContext`).
 //!
@@ -49,7 +50,7 @@ use pgp::types::KeyDetails as _;
 use support::offers::Offers;
 use support::source::{digest_of, offer_at};
 
-const FILESYSTEM: &str = "freesynergy-filesystem";
+const SHARED_FOLDERS: &str = "fs-shared-folders";
 const NOARCH: &str = "linux-gnu+noarch+rpm";
 const X86: &str = "linux-gnu+x86_64+rpm";
 
@@ -57,13 +58,13 @@ const X86: &str = "linux-gnu+x86_64+rpm";
 #[rustfmt::skip]
 const MEMBERS: [(&str, &str, &str, &str, &[&str]); 6] = [
     ("fs-people", "0.0.20", "fs-people-0.0.20-1.noarch.rpm", NOARCH,
-        &["fs-module-person", "fs-frontend-people-people-manager", "fs-starter", FILESYSTEM]),
+        &["fs-module-person", "fs-frontend-people-people-manager", "fs-starter", SHARED_FOLDERS]),
     ("fs-frontend-people-people-manager", "0.0.20", "fs-frontend-people-people-manager-0.0.20-1.noarch.rpm", NOARCH,
-        &["fs-people", FILESYSTEM]),
-    ("fs-module-person", "0.9.1", "fs-module-person-0.9.1-1.x86_64.rpm", X86, &["fs-starter", FILESYSTEM]),
-    ("fs-starter", "0.15.11", "fs-starter-0.15.11-1.x86_64.rpm", X86, &["fs-module-settings", FILESYSTEM]),
-    ("fs-module-settings", "0.13.0", "fs-module-settings-0.13.0-1.x86_64.rpm", X86, &["fs-module-person", FILESYSTEM]),
-    (FILESYSTEM, "0.0.1", "freesynergy-filesystem-0.0.1-0.fixture.noarch.rpm", NOARCH, &[]),
+        &["fs-people", SHARED_FOLDERS]),
+    ("fs-module-person", "0.9.1", "fs-module-person-0.9.1-1.x86_64.rpm", X86, &["fs-starter", SHARED_FOLDERS]),
+    ("fs-starter", "0.15.11", "fs-starter-0.15.11-1.x86_64.rpm", X86, &["fs-module-settings", SHARED_FOLDERS]),
+    ("fs-module-settings", "0.13.0", "fs-module-settings-0.13.0-1.x86_64.rpm", X86, &["fs-module-person", SHARED_FOLDERS]),
+    (SHARED_FOLDERS, "0.0.1", "fs-shared-folders-0.0.1-0.fixture.noarch.rpm", NOARCH, &[]),
 ];
 
 /// The path of `file` in any sub-folder of `folder`.
@@ -116,7 +117,7 @@ fn run(folder: &Path, runtime: &Path) -> PathBuf {
     for (id, version, file, target, requires) in MEMBERS {
         let path = find(folder, file);
         let bytes = std::fs::read(&path).unwrap();
-        let (digest, signature) = if id == FILESYSTEM {
+        let (digest, signature) = if id == SHARED_FOLDERS {
             let signature = testkeys::sign(&fixture_key, &bytes, &[fs_package::PURPOSE]);
             (digest_of(&bytes), signature)
         } else {
