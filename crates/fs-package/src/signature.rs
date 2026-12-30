@@ -8,7 +8,7 @@ use fs_core_value::Digest;
 use fs_operator_signature_openpgp::{Fingerprint, SignatureClaim};
 use sha2::{Digest as _, Sha256};
 
-use crate::Reason;
+use crate::{Reason, ReleaseKeys};
 
 /// The standard purpose a signature of a package file must name (data of the contract, `purposes.txt`).
 pub const PURPOSE: &str = "package";
@@ -33,24 +33,6 @@ impl Keyed for dyn SignatureCheck {
 
 /// The signature checks that exist, keyed by the signature kind.
 pub type SignatureChecks = Registry<dyn SignatureCheck>;
-
-/// The release keys the caller trusts: armored public keys, nothing built in. An empty set trusts nobody.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ReleaseKeys(Vec<String>);
-
-impl ReleaseKeys {
-    /// These armored public keys.
-    #[must_use]
-    pub fn new(keys: Vec<String>) -> Self {
-        Self(keys)
-    }
-
-    /// The armored keys.
-    #[must_use]
-    pub fn armored(&self) -> &[String] {
-        &self.0
-    }
-}
 
 /// What one check after a download is asked with: the checks, the trusted keys and the time of the check in unix seconds.
 #[derive(Debug, Clone, Copy)]
@@ -87,7 +69,7 @@ impl SignatureTrust<'_> {
         let claim = SignatureClaim {
             data: bytes,
             signature,
-            keys: self.keys.armored().to_vec(),
+            keys: self.keys.armored(),
             at: self.at,
             purpose: Some(PURPOSE.to_owned()),
         };

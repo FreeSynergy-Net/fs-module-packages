@@ -34,6 +34,7 @@ mod gates;
 mod kinds;
 mod ready;
 mod refusal;
+mod release_keys;
 pub mod rules;
 mod ruling;
 mod shelf;
@@ -50,9 +51,10 @@ pub use gates::{FOLD, Gates};
 pub use kinds::Kinds;
 pub use ready::Ready;
 pub use refusal::{Refusal, Refusals};
+pub use release_keys::{KeyRefusal, OPENPGP, ReleaseKey, ReleaseKeys};
 pub use ruling::{Reason, Ruling};
 pub use shelf::{Held, Shelf, ShelfLimits};
-pub use signature::{PURPOSE, ReleaseKeys, SignatureCheck, SignatureChecks, SignatureTrust};
+pub use signature::{PURPOSE, SignatureCheck, SignatureChecks, SignatureTrust};
 pub use view::{OfferView, ViewError};
 
 /// Why a step of the flow did not happen: the one [`Reason`] the gates use too.

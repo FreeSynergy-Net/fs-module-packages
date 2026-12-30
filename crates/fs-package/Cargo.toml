@@ -22,5 +22,13 @@ fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 # pushed yet; when it is, the root `[patch.freesynergy]` names it by git and rev until it is indexed.
 fs-core-operators = { version = "0.1.0", registry = "freesynergy" }
 fs-operator-signature-openpgp = { version = "0.1.0", registry = "freesynergy" }
+# The release keys are typed: the value of the kind `public-key`. Named by git and rev in the root `[patch.freesynergy]` until indexed.
+fs-object-public-key = { version = "0.1.0", registry = "freesynergy" }
+# Foreign code, unchanged: reads the bytes of a typed key as an OpenPGP public key and armors them for the claim of the operator.
+pgp = { version = "0.21", default-features = false }
 # The SHA-256 of the bytes, compared with the digest of the offer before the operator is asked.
 sha2 = "0.11"
+
+[dev-dependencies]
+# Throwaway OpenPGP keys of the rows (made at test time, no key material in the repository).
+fs-operator-signature-openpgp = { version = "0.1.0", registry = "freesynergy", features = ["testkeys"] }

@@ -1424,7 +1424,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -1837,12 +1837,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-object-public-key"
+version = "0.1.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-object-public-key?rev=8138bba6c968f6af3919aec3aefd9ab4d1ab1594#8138bba6c968f6af3919aec3aefd9ab4d1ab1594"
+dependencies = [
+ "base64 0.22.1",
+ "fs-core-objects",
+]
+
+[[package]]
 name = "fs-operator-signature-openpgp"
 version = "0.1.0"
 source = "git+https://github.com/FreeSynergy-Net/fs-operator-signature?rev=db7e30ac8bb29c674b4c880e693190207d43196c#db7e30ac8bb29c674b4c880e693190207d43196c"
 dependencies = [
  "fs-core-operators",
  "pgp 0.21.1",
+ "rand 0.8.8",
 ]
 
 [[package]]
@@ -1865,7 +1875,9 @@ dependencies = [
  "fs-core-os",
  "fs-core-registry",
  "fs-core-value",
+ "fs-object-public-key",
  "fs-operator-signature-openpgp",
+ "pgp 0.21.1",
  "sha2 0.11.3",
  "tempfile",
 ]
@@ -2752,7 +2764,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -2835,7 +2847,7 @@ checksum = "b91242475ccaa0ffebbaf838d3d463cb942504f3300d4db21288b8b9adefea68"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -3657,7 +3669,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.101.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -4198,10 +4210,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.7",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

@@ -8,7 +8,8 @@ use fs_core_value::Digest;
 use fs_operator_signature_openpgp::NAME;
 use fs_package::view::{FileView, MirrorState, MirrorView};
 use fs_package::{
-    DownloadLimits, Downloader, Fetch, OfferView, ReleaseKeys, SignatureChecks, SignatureTrust,
+    DownloadLimits, Downloader, Fetch, OfferView, ReleaseKey, ReleaseKeys, SignatureChecks,
+    SignatureTrust,
 };
 use sha2::{Digest as _, Sha256};
 use tempfile::TempDir;
@@ -52,6 +53,14 @@ pub struct Setup {
     pub person: Person,
 }
 
+/// One fresh typed release key, trusted under its own fingerprint.
+fn release_keys() -> ReleaseKeys {
+    let (key, public) = crate::keys::fresh("release");
+    ReleaseKeys::new(vec![
+        ReleaseKey::new(public, &crate::keys::fingerprint(&key)).unwrap(),
+    ])
+}
+
 impl Setup {
     pub fn new() -> Self {
         Self::with(Check::default())
@@ -77,7 +86,7 @@ impl Setup {
             folder: TempDir::new().unwrap(),
             limits: DownloadLimits::default(),
             checks,
-            keys: ReleaseKeys::new(vec!["the release key".to_owned()]),
+            keys: release_keys(),
             person: Person::default(),
         }
     }

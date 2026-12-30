@@ -3,6 +3,9 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+#[path = "../keys/mod.rs"]
+mod keys;
+
 mod check;
 mod download;
 mod fakes;
