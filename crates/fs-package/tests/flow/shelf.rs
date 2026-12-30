@@ -28,7 +28,10 @@ fn the_checked_bytes_reach_the_shelf_and_leave_with_the_guard() {
 
     let ready = checked.confirm(&offer, &gates, &machine, &shelf).unwrap();
     assert_eq!(ready.digest(), &digest);
-    assert_eq!(ready.signer(), "ab12".repeat(10));
+    assert_eq!(
+        ready.signer(),
+        setup.keys.keys()[0].fingerprint().to_ascii_lowercase()
+    );
     assert_eq!(ready.version().as_str(), "1.0.0");
     let staged = shelf.clone().staged(&digest).unwrap();
     assert_eq!(staged.bytes(), BYTES);

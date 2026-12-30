@@ -84,3 +84,12 @@ fn every_no_of_the_operator_has_its_reason() {
         assert!(empty(setup.folder.path()));
     }
 }
+
+#[test]
+fn a_yes_for_a_key_that_is_not_trusted_stages_nothing() {
+    let setup = Setup::with(Check {
+        says: Some("CD34".repeat(10)),
+        ..Check::default()
+    });
+    assert_eq!(setup.stop(&offered(artifact())), "signature-unknown-key");
+}

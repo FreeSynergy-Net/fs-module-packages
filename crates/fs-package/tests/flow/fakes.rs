@@ -44,10 +44,12 @@ impl Fetch for Fake {
     }
 }
 
-/// The signature check of the rows: says yes to the signature `good` by the key `AB12...`, otherwise a coded no. Faulty on request:
+/// The signature check of the rows: says yes to the signature `good` by the key `says`, otherwise a coded no. Faulty on request:
 /// it answers no with `refuse`, or answers in the name of another kind (`answer_as`). It keeps the last claim it was asked.
 #[derive(Default)]
 pub struct Check {
+    /// The fingerprint of the yes (upper-case hex); the setup fills in the trusted key's when it is `None`.
+    pub says: Option<String>,
     pub answer_as: Option<&'static str>,
     /// The code of the no it gives instead of a yes.
     pub refuse: Option<&'static str>,
@@ -74,7 +76,9 @@ impl Operator for Check {
         }
         match claim.signature.as_deref() {
             None => Outcome::no(by, "signature-missing"),
-            Some(b"good") if by == NAME => Outcome::Yes(Fingerprint("AB12".repeat(10))),
+            Some(b"good") if by == NAME => Outcome::Yes(Fingerprint(
+                self.says.clone().expect("the setup names the signer"),
+            )),
             Some(b"good") => Outcome::no(by, "key-unknown"),
             Some(_) => Outcome::no(by, "signature-invalid"),
         }

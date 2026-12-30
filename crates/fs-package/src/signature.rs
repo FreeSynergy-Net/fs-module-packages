@@ -5,7 +5,7 @@ use fs_core_operators::{Operator, Outcome, Refusal};
 use fs_core_os::Staged;
 use fs_core_registry::{Keyed, Registry};
 use fs_core_value::Digest;
-use fs_operator_signature_openpgp::{Fingerprint, SignatureClaim};
+use fs_operator_signature_openpgp::{Fingerprint, KeyExpiry, SignatureClaim};
 use sha2::{Digest as _, Sha256};
 
 use crate::{Reason, ReleaseKeys};
@@ -72,10 +72,21 @@ impl SignatureTrust<'_> {
             keys: self.keys.armored(),
             at: self.at,
             purpose: Some(PURPOSE.to_owned()),
+            // an install runs the package's code: a key that is expired NOW does not vouch, whenever the signature was made
+            key_expiry: KeyExpiry::AtNow,
         };
         let failed = |why: &str| Reason::new("check-failed").with(why);
         let signer = match operator.decide(&claim) {
             Outcome::Yes(fingerprint) => {
+                // an operator's yes counts only for a key WE trust: a yes naming any other key is no vouching at all
+                if !self
+                    .keys
+                    .keys()
+                    .iter()
+                    .any(|key| key.fingerprint().eq_ignore_ascii_case(&fingerprint.0))
+                {
+                    return Err(Reason::new("signature-unknown-key"));
+                }
                 fs_core_os::Fingerprint::parse(&fingerprint.0.to_ascii_lowercase())
                     .ok_or_else(|| failed("no fingerprint of a key"))?
             }

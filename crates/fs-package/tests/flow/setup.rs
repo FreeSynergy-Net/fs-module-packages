@@ -66,7 +66,11 @@ impl Setup {
         Self::with(Check::default())
     }
 
-    pub fn with(check: Check) -> Self {
+    pub fn with(mut check: Check) -> Self {
+        let keys = release_keys();
+        check
+            .says
+            .get_or_insert_with(|| keys.keys()[0].fingerprint().to_ascii_uppercase());
         let world = Arc::new(World::default());
         world.pages.lock().unwrap().extend([
             (FILE.to_owned(), BYTES.to_vec()),
@@ -86,7 +90,7 @@ impl Setup {
             folder: TempDir::new().unwrap(),
             limits: DownloadLimits::default(),
             checks,
-            keys: release_keys(),
+            keys,
             person: Person::default(),
         }
     }
