@@ -96,3 +96,7 @@ required-features = ["dev-fakes"]
 [[test]]
 name = "closure_install"
 required-features = ["dev-fakes"]
+
+[[test]]
+name = "people_plan"
+required-features = ["dev-fakes"]

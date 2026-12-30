@@ -9,7 +9,7 @@
 pub mod keys;
 pub mod offers;
 mod seats;
-mod source;
+pub mod source;
 
 pub use source::{Fixed, offer_of, tar_of};
 

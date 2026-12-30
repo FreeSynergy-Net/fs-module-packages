@@ -26,7 +26,7 @@ pub struct Offers(BTreeMap<String, Entry>);
 impl Offers {
     /// One more offer `id` that requires `requires`, its bytes signed by `signer`; `digest` replaces the right hash when given.
     pub fn with(
-        mut self,
+        self,
         id: &str,
         requires: &[&str],
         signer: &SignedSecretKey,
@@ -39,8 +39,14 @@ impl Offers {
                 offer.with_requirement(Name::new(wanted).unwrap()).unwrap()
             });
         let signature = sign(signer, &bytes, &[fs_package::PURPOSE]);
+        self.entry(offer, bytes, signature)
+    }
+
+    /// One more offer as it is, with its bytes and their detached signature.
+    pub fn entry(mut self, offer: OfferView, bytes: Vec<u8>, signature: Vec<u8>) -> Self {
+        let id = offer.name.as_str().to_owned();
         self.0.insert(
-            id.to_owned(),
+            id,
             Entry {
                 offer,
                 bytes,

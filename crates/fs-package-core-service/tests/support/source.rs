@@ -35,10 +35,26 @@ pub fn digest_of(bytes: &[u8]) -> Digest {
     Digest::from_bytes(Sha256::digest(bytes).into())
 }
 
-/// The offer `name` at version `1.0.0` of the kind `kind`, with the hash `digest` (the right one when `None`).
+/// The offer `name` at version `1.0.0` of the kind `kind`, with the hash `digest` (the right one when `None`), for the tar-gz target.
 pub fn offer_of(name: &str, kind: Option<&str>, bytes: &[u8], digest: Option<Digest>) -> OfferView {
+    let digest = digest.unwrap_or_else(|| digest_of(bytes));
+    let offer = offer_at(
+        name,
+        "1.0.0",
+        "linux-gnu+x86_64+tar-gz",
+        digest,
+        bytes.len() as u64,
+    );
+    match kind {
+        Some(kind) => offer.with_kind(kind).unwrap(),
+        None => offer,
+    }
+}
+
+/// The offer `name` at `version` with one signed file of `size` bytes for `target`, hashed `digest`.
+pub fn offer_at(name: &str, version: &str, target: &str, digest: Digest, size: u64) -> OfferView {
     let package = Name::new(name).unwrap();
-    let release = Release::new("1.0.0").unwrap();
+    let release = Release::new(version).unwrap();
     let signature = SignatureView::new(
         KindKey::parse("openpgp-detached").unwrap(),
         Some("fixed://signature"),
@@ -47,20 +63,16 @@ pub fn offer_of(name: &str, kind: Option<&str>, bytes: &[u8], digest: Option<Dig
     let file = FileView::new(
         package.clone(),
         release.clone(),
-        Target::parse("linux-gnu+x86_64+tar-gz").unwrap(),
-        digest.unwrap_or_else(|| digest_of(bytes)),
-        bytes.len() as u64,
+        Target::parse(target).unwrap(),
+        digest,
+        size,
     )
     .signed(signature)
     .with_mirror(MirrorView::new("fixed://file", MirrorState::Live).unwrap())
     .unwrap();
-    let offer = OfferView::new(package)
+    OfferView::new(package)
         .with_release(ReleaseView::new(release).with_file(file).unwrap())
-        .unwrap();
-    match kind {
-        Some(kind) => offer.with_kind(kind).unwrap(),
-        None => offer,
-    }
+        .unwrap()
 }
 
 /// A gzip tar of the named entries (file names with their text), every file `755`.
