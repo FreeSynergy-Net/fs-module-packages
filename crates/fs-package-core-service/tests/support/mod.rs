@@ -7,6 +7,7 @@
 #![allow(dead_code)]
 
 pub mod keys;
+pub mod offers;
 mod seats;
 mod source;
 

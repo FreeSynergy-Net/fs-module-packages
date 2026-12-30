@@ -1,14 +1,14 @@
 //! Pattern: Template Method – the fixed order of writing a plan: the plan from checked values (format `fs-install-plan/2`, the one type
 //! and reader of `fs-core-os`), the render (which reads its own output back), the signature of the person, then the files, the plan
-//! last. Nothing is written until the signature exists. The id is the one `PlanBytes::id` names; this file never computes or re-renders it.
+//! last. ONE plan holds every member of a closure (one install step each) and carries ONE signature. Nothing is written until the signature exists. The id is the one `PlanBytes::id` names; this file never computes or re-renders it.
 
 use fs_core_os::{InstallPlan, PlanId, PlanNonce, PlanStep, PlanSystem, StagedName, UserId};
 use fs_core_time::{BootId, Ticks};
 use fs_core_value::{CheckedName as _, Digest, PackageName, Version};
 use fs_packages_install_plan::render;
 
-use crate::installer::Refused;
-use crate::plan_files::{PlanFiles, PlanSet};
+use crate::outcome::Refused;
+use crate::plan_files::{PlanFiles, PlanSet, StagedFile};
 use crate::plan_signer::{PlanAnswer, PlanSigner};
 
 /// What a plan needs that is not in the offer: who approves, which boot, until when, and a fresh nonce. The composition names the real
@@ -25,9 +25,9 @@ pub trait PlanContext: Send + Sync {
     fn nonce(&self) -> PlanNonce;
 }
 
-/// What a plan is made from, as the install has it after the verify.
+/// One member of a plan, as the install has it after the verify.
 #[derive(Clone, Copy, Debug)]
-pub struct PlanRequest<'a> {
+pub struct PlanMember<'a> {
     /// The package name.
     pub package: &'a str,
     /// The version.
@@ -38,6 +38,14 @@ pub struct PlanRequest<'a> {
     pub staged_name: &'a str,
     /// The staged bytes.
     pub staged: &'a [u8],
+}
+
+/// What ONE plan is made from: every member of the closure, in the order of its steps (dependency first). The helper installs all
+/// of them in ONE transaction.
+#[derive(Clone, Copy, Debug)]
+pub struct PlanRequest<'a> {
+    /// The members, one install step each.
+    pub members: &'a [PlanMember<'a>],
 }
 
 /// Writes the plan of an install.
@@ -62,28 +70,27 @@ impl PlanWriter {
         }
     }
 
-    /// Writes the plan, its signature and the staged file, and names the plan id.
+    /// Writes the ONE plan of every member (one install step each, in request order), its ONE signature and the staged file of every
+    /// member, and names the plan id.
     ///
     /// # Errors
     /// [`Refused`]: `plan-refused` (a value or the draft is not accepted; no detail, one equal answer), `plan-declined` (the person
     /// said no), `plan-pending` (not decided yet), `plan-not-written` (the door failed or the files could not be made; the detail is
-    /// the closed code). Nothing stays on disk in any of these.
+    /// the closed code). Nothing stays on disk in any of these. No member or more than [`fs_core_os::MAX_STEPS`] members are a
+    /// `plan-refused`.
     pub fn write(&self, request: &PlanRequest<'_>) -> Result<PlanId, Refused> {
         let refused = || Refused::new("plan-refused");
-        let step = PlanStep::Install {
-            system: PlanSystem::Rpm,
-            name: PackageName::parse(request.package).map_err(|_| refused())?,
-            version: Version::parse(request.version).map_err(|_| refused())?,
-            digest: Digest::parse(request.digest_hex).map_err(|_| refused())?,
-            size: u64::try_from(request.staged.len()).map_err(|_| refused())?,
-            staged: StagedName::parse(request.staged_name).ok_or_else(refused)?,
-        };
+        let steps = request
+            .members
+            .iter()
+            .map(|member| step(member).ok_or_else(refused))
+            .collect::<Result<Vec<_>, _>>()?;
         let plan = InstallPlan::new(
             self.context.nonce(),
             self.context.user(),
             self.context.boot(),
             self.context.expires(),
-            vec![step],
+            steps,
         )
         .map_err(|_| refused())?;
         let plan = render(&plan).map_err(|_| refused())?;
@@ -99,15 +106,34 @@ impl PlanWriter {
             }
         };
         let id = plan.id();
+        let staged: Vec<StagedFile<'_>> = request
+            .members
+            .iter()
+            .map(|member| StagedFile {
+                name: member.staged_name,
+                bytes: member.staged,
+            })
+            .collect();
         self.files
             .put(&PlanSet {
                 id_hex: &id.to_hex(),
-                staged_name: request.staged_name,
-                staged: request.staged,
+                staged: &staged,
                 plan: plan.bytes(),
                 signature: &signature,
             })
             .map_err(|no| Refused::with("plan-not-written", format!("files: {}", no.code)))?;
         Ok(id)
     }
+}
+
+/// The install step of one member: every value typed from the verified member, none from offer text; `None` when one does not parse.
+fn step(member: &PlanMember<'_>) -> Option<PlanStep> {
+    Some(PlanStep::Install {
+        system: PlanSystem::Rpm,
+        name: PackageName::parse(member.package).ok()?,
+        version: Version::parse(member.version).ok()?,
+        digest: Digest::parse(member.digest_hex).ok()?,
+        size: u64::try_from(member.staged.len()).ok()?,
+        staged: StagedName::parse(member.staged_name)?,
+    })
 }

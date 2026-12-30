@@ -1,6 +1,6 @@
 //! Pattern: Guard – the private place of the plans of the person: `<runtime dir>/freesynergy/install-plans/`, a folder of mode 0700 below
 //! trusted folders, and files created new (never overwritten, never through a link) with mode 0600, all as the user of this process.
-//! The plan is written LAST, so a plan file never exists without its staged file and its signature.
+//! The plan is written LAST, so a plan file never exists without the staged file of every member and its signature.
 
 use std::fs::{DirBuilder, OpenOptions};
 use std::io::Write as _;
@@ -76,8 +76,10 @@ impl PlanPlace {
 impl PlanFiles for PlanPlace {
     fn put(&self, set: &PlanSet<'_>) -> Result<(), NotWritten> {
         let mut made = Vec::new();
-        let result = self
-            .create(set.staged_name, set.staged, &mut made)
+        let result = set
+            .staged
+            .iter()
+            .try_for_each(|file| self.create(file.name, file.bytes, &mut made))
             .and_then(|()| self.create(&format!("{}.sig", set.id_hex), set.signature, &mut made))
             .and_then(|()| self.create(&format!("{}.toml", set.id_hex), set.plan, &mut made));
         if result.is_err() {

@@ -62,13 +62,16 @@ impl ServiceHandler {
             Ok(done) if done.plan.is_some() => {
                 self.jobs.end(job, State::Planned);
                 let id = done.plan.map(|id| id.to_hex()).unwrap_or_default();
-                planned(&done.package, &done.version, &id)
+                let root = done.root();
+                planned(&root.package, &root.version, &id)
             }
             Ok(done) => {
+                // without a plan the closure is the asked offer alone (the installer refuses more)
+                let root = done.root();
                 let facts = InstalledFacts {
-                    package: &done.package,
-                    version: &done.version,
-                    digest: &done.digest,
+                    package: &root.package,
+                    version: &root.version,
+                    digest: &root.digest,
                 };
                 // the stamp of the caller goes through: the record is written as the person who asked
                 if let Err(no) = self.records.installed(call, &facts) {
@@ -76,7 +79,7 @@ impl ServiceHandler {
                     return refused(RECORD_NOT_WRITTEN, Some(&no.code));
                 }
                 self.jobs.end(job, State::Done);
-                installed(&done.package, &done.version)
+                installed(&root.package, &root.version)
             }
             Err(no) => {
                 self.jobs.end(job, State::Refused(no.code));

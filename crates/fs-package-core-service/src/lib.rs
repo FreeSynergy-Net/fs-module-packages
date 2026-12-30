@@ -66,6 +66,7 @@ pub mod jobs;
 #[cfg(unix)]
 mod listen;
 pub mod object_trusted_keys;
+pub mod outcome;
 pub mod own_files;
 #[cfg(feature = "dev-fakes")]
 pub mod plan_context_fake;
