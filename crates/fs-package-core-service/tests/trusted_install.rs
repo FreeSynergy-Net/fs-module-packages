@@ -166,6 +166,7 @@ fn person_trust(key: &SignedSecretKey) -> (ObjectTrustedKeys, Verified, u64) {
                 ("purpose", PURPOSE.to_owned()),
                 ("valid-from", "0".to_owned()),
                 ("valid-until", (now + 3_600_000).to_string()),
+                ("revoked", "0".to_owned()),
             ]),
             &grant,
             now,

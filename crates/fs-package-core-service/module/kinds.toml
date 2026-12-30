@@ -74,5 +74,5 @@ field = [
   { name = "purpose", basic = "choice", choices = ["package-release"], required = true },
   { name = "validFrom", basic = "dateTime", required = true },
   { name = "validUntil", basic = "dateTime", required = true },
-  { name = "revoked", basic = "flag" },
+  { name = "revoked", basic = "flag", required = true },
 ]
