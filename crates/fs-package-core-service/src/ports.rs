@@ -6,7 +6,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use fs_core_os::Staged;
 use fs_package::view::{Name, Release};
-use fs_package::{OfferView, ReleaseKeys, SignatureChecks};
+use fs_package::{OfferView, SignatureChecks};
+
+use crate::trusted_keys::TrustedKeys;
 
 /// Where offers and the bytes behind them come from. The real source is the catalog module (a stamped read module to module); today
 /// only the dev feed (`DevFeed`) exists, a FAKE.
@@ -40,13 +42,13 @@ impl Clock for SystemClock {
     }
 }
 
-/// What the signature of an install is checked with: the operators of the kinds (the same registry the gates were built with), the
-/// release keys that count, and the clock.
+/// What the signature of an install is checked with: the operators of the kinds (the same registry the gates were built with), where
+/// the trusted release keys come from (asked fresh for every install), and the clock.
 pub struct Signatures {
     /// The operators of the signature kinds.
     pub checks: Arc<SignatureChecks>,
-    /// The trusted release keys (armored public keys).
-    pub keys: ReleaseKeys,
+    /// The trusted release keys, read and judged for every install.
+    pub keys: Box<dyn TrustedKeys>,
     /// The time of each check.
     pub clock: Box<dyn Clock>,
 }

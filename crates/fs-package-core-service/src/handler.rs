@@ -56,7 +56,7 @@ impl ServiceHandler {
         let Some(job) = self.jobs.start(offer) else {
             return refused("install-running", None);
         };
-        match self.installer.install(offer) {
+        match self.installer.install(call, offer) {
             // an install by plan: only the plan exists and the helper may never run, so NO installed record and the job is `Planned`
             // (the record is written when the helper reports; that part is not built, see the CHECKLIST)
             Ok(done) if done.plan.is_some() => {

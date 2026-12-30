@@ -24,6 +24,8 @@ path = "src/main.rs"
 # New parts depend on no fs-kernel-* crate.
 [dependencies]
 fs-package = { version = "0.6.2", path = "../fs-package" }
+# The trusted keys are typed: the value of the kind `public-key` (named by git and rev in the root `[patch.freesynergy]` until indexed).
+fs-object-public-key = { version = "0.1.0", registry = "freesynergy" }
 fs-module-packages-own-files = { version = "0.1.0", path = "../fs-module-packages-own-files" }
 # The accept-all signature operator of the dev start and the SHA-256 of the dev feed (feature `dev-fakes` only).
 # The OpenPGP kind is named by git and rev in the root `[patch.freesynergy]` until indexed. Card: `fs-core-operators` is not pushed
@@ -56,6 +58,9 @@ fs-core-objects-store = { version = "0.11.0", registry = "freesynergy", optional
 rustix = { version = "1", default-features = false, features = ["fs", "process", "std"] }
 
 [dev-dependencies]
+# The real OpenPGP operator and throwaway keys made at test time for the trust rows (no key material in the repository).
+fs-operator-signature-openpgp = { version = "0.1.0", registry = "freesynergy", features = ["testkeys"] }
+pgp = { version = "0.21", default-features = false }
 fs-door-service = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"
 tar = "0.4"
@@ -76,4 +81,12 @@ required-features = ["dev-fakes"]
 
 [[test]]
 name = "plan_writer"
+required-features = ["dev-fakes"]
+
+[[test]]
+name = "trusted_keys"
+required-features = ["dev-fakes"]
+
+[[test]]
+name = "trusted_install"
 required-features = ["dev-fakes"]

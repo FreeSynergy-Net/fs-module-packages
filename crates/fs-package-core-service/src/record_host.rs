@@ -79,11 +79,21 @@ fn absent_of(sheet: &ModuleSheet) -> Vec<(&str, &str)> {
 /// # Errors
 /// [`HostRefused`] when the host cannot be opened or the thread that drives it cannot be made.
 pub fn dev_records() -> Result<HostRecords, HostRefused> {
+    let (host, runtime) = dev_host()?;
+    Ok(HostRecords::new(host, runtime, system_millis))
+}
+
+/// The host of a dev start (in this process, over memory, with the packages sheet) and the runtime that drives it; the keeper of the
+/// installed record and the trust reads share both.
+///
+/// # Errors
+/// [`HostRefused`] when the host cannot be opened or the thread that drives it cannot be made.
+pub fn dev_host() -> Result<(Arc<ObjectHost>, Arc<tokio::runtime::Runtime>), HostRefused> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)
         .enable_all()
         .build()
         .map_err(|e| HostRefused(format!("runtime: {e}")))?;
     let host = runtime.block_on(open_host(":memory:", SHEET))?;
-    Ok(HostRecords::new(host, runtime, system_millis))
+    Ok((host, Arc::new(runtime)))
 }

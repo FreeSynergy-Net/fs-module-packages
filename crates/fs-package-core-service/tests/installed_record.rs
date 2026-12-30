@@ -47,7 +47,7 @@ fn host() -> (Arc<fs_core_objects_host::ObjectHost>, HostRecords) {
     let host = runtime.block_on(open_host(&store, SHEET)).unwrap();
     (
         Arc::clone(&host),
-        HostRecords::new(host, runtime, system_millis),
+        HostRecords::new(host, Arc::new(runtime), system_millis),
     )
 }
 

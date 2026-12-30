@@ -6,6 +6,7 @@
 #![cfg(unix)]
 #![allow(dead_code)]
 
+pub mod keys;
 mod seats;
 mod source;
 
@@ -30,13 +31,15 @@ use fs_door_client::{DoorClient, serve_host};
 use fs_door_service::{DoorKey, MintRequest, Minter};
 use fs_os_unix_peer::{BootClock, local_link};
 use fs_package::view::Target as MachineTarget;
-use fs_package::{Gates, Kinds, Machine, ReleaseKeys};
+use fs_package::{Gates, Kinds, Machine, SignatureChecks};
 use fs_package_core_service::handler::ServiceHandler;
 use fs_package_core_service::installer::Installer;
 use fs_package_core_service::own_files::OwnFilesTarget;
 use fs_package_core_service::ports::{Signatures, SystemClock};
 use fs_package_core_service::record::RecordPort;
 use fs_package_core_service::signatures::accept_all;
+use fs_package_core_service::trusted_keys::TrustedKeys;
+use fs_package_core_service::trusted_keys_fixed::FixedTrustedKeys;
 use seats::RecordGuard;
 
 /// The name of this host as the audience of the stamps.
@@ -89,9 +92,21 @@ fn person_ask(peer: PeerFacts, connection: ConnectionId) -> MintRequest {
     }
 }
 
-/// The installer of a row: the gates of the own-files kind, `source` as the offers, the accept-all signature, own-files below `tree`.
+/// The installer of a row: the gates of the own-files kind, `source` as the offers, the accept-all signature, one fixed trusted key
+/// that holds (the accept-all operator does not read it), own-files below `tree`.
 pub fn installer(source: Fixed, tree: &Path) -> Installer {
-    let checks = accept_all();
+    let keys = FixedTrustedKeys(vec![keys::record(&keys::fresh("release"))]);
+    installer_with(Box::new(source), tree, accept_all(), Box::new(keys))
+}
+
+/// The installer of a row over its own source, signature checks and trusted keys (the gates of the own-files kind, own-files below
+/// `tree`).
+pub fn installer_with(
+    source: Box<dyn fs_package_core_service::ports::OfferSource>,
+    tree: &Path,
+    checks: Arc<SignatureChecks>,
+    keys: Box<dyn TrustedKeys>,
+) -> Installer {
     let gates = Gates::standard(Kinds::new(["program"], ["server"]), checks.clone()).unwrap();
     let machine = Machine::new(vec![
         MachineTarget::parse("linux-gnu+x86_64+tar-gz").unwrap(),
@@ -99,10 +114,10 @@ pub fn installer(source: Fixed, tree: &Path) -> Installer {
     Installer::new(
         gates,
         machine,
-        Box::new(source),
+        source,
         Signatures {
             checks,
-            keys: ReleaseKeys::default(),
+            keys,
             clock: Box::new(SystemClock),
         },
         Box::new(OwnFilesTarget::below(tree).unwrap()),
@@ -185,6 +200,44 @@ pub fn exchange(
         raw,
         handler,
         again,
+    }
+}
+
+/// A verified call of the person of the rig (a stamp minted by the real door and verified by the real door client), for a row that
+/// asks a port with it directly.
+pub fn a_call() -> fs_door_client::Verified {
+    struct Nothing;
+    impl RecordPort for Nothing {
+        fn installed(
+            &self,
+            _: &fs_door_client::Verified,
+            _: &fs_package_core_service::record::InstalledFacts<'_>,
+        ) -> Result<(), fs_package_core_service::record::RecordRefused> {
+            Ok(())
+        }
+    }
+    let tree = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let bytes = tar_of(&[]);
+    let source = Fixed {
+        offer: offer_of("none", None, &bytes, None),
+        bytes,
+    };
+    exchange(
+        installer(source, tree.path()),
+        Box::new(Nothing),
+        Epoch::Heard,
+        true,
+        &[],
+    )
+    .again
+    .unwrap()
+}
+
+/// The refusal detail of an answer.
+pub fn detail(answer: Option<&CommandAnswer>) -> Option<String> {
+    match answer {
+        Some(CommandAnswer::Refused(refusal)) => refusal.detail.clone(),
+        _ => None,
     }
 }
 

@@ -1,21 +1,27 @@
 //! Pattern: Composition root – the one place the parts are put together from the dev start: the handover of the door, the dev feed
-//! as the offer source, the accept-all signature port and the own-files target below a dev folder. The dev start is described by a
+//! as the offer source, the accept-all signature port, the trusted keys of the dev host (the real adapter over the host in this
+//! process: until a trust record is imported it trusts nobody, so every install is refused `not-trusted`) and the own-files target
+//! below a dev folder. The dev start is described by a
 //! file in the module folder, because a started service gets nothing but its socket and the module host passes no other data.
 
 use std::path::{Component, Path, PathBuf};
 
 use fs_package::view::Target;
-use fs_package::{Gates, Kinds, Machine, ReleaseKeys};
+use fs_package::{Gates, Kinds, Machine};
 
 use crate::dev_feed::{DevFeed, TARGET};
 use crate::door::Handover;
 use crate::handler::ServiceHandler;
+use crate::host_records::HostRecords;
+use crate::host_trust_reads::HostTrustReads;
 use crate::installer::Installer;
+use crate::object_trusted_keys::ObjectTrustedKeys;
 use crate::own_files::OwnFilesTarget;
 use crate::ports::{Signatures, SystemClock};
-use crate::record_host::dev_records;
+use crate::record_host::{dev_host, system_millis};
 use crate::signatures::accept_all;
 use crate::trusted_file::read_trusted;
+use crate::trusted_keys::TrustedKeys;
 
 /// The file next to the program file of the service that carries the dev handover: one `name=value` per line, the names `door` (see
 /// [`Handover`]), `feed` (the folder of the dev feed) and `tree` (the folder the packages are placed below).
@@ -25,11 +31,15 @@ pub const HANDOVER: &str = "dev-handover.txt";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SetupRefused(pub String);
 
-/// The service's installer over the fakes of the dev start.
+/// The service's installer over the fakes of the dev start, with the trusted keys `keys`.
 ///
 /// # Errors
 /// [`SetupRefused`] when the gates or the target cannot be made.
-pub fn installer(feed: PathBuf, tree: &Path) -> Result<Installer, SetupRefused> {
+pub fn installer(
+    feed: PathBuf,
+    tree: &Path,
+    keys: Box<dyn TrustedKeys>,
+) -> Result<Installer, SetupRefused> {
     let no = |what: &str| SetupRefused(what.to_owned());
     // The own-files kind is the first (and only) installable kind: a program in a tar.gz.
     let kinds = Kinds::new(["program"], std::iter::empty::<&str>());
@@ -43,7 +53,7 @@ pub fn installer(feed: PathBuf, tree: &Path) -> Result<Installer, SetupRefused> 
         Box::new(DevFeed::in_folder(feed)),
         Signatures {
             checks,
-            keys: ReleaseKeys::default(),
+            keys,
             clock: Box::new(SystemClock),
         },
         Box::new(place),
@@ -85,7 +95,9 @@ pub fn from_folder(folder: &Path, root: &Path) -> Result<(ServiceHandler, Handov
             "feed or tree is outside the dev root".to_owned(),
         ));
     }
-    let installer = installer(feed.to_path_buf(), tree)?;
-    let records = dev_records().map_err(|refused| SetupRefused(refused.0))?;
+    let (host, runtime) = dev_host().map_err(|refused| SetupRefused(refused.0))?;
+    let keys = ObjectTrustedKeys::new(Box::new(HostTrustReads::new(host.clone(), runtime.clone())));
+    let installer = installer(feed.to_path_buf(), tree, Box::new(keys))?;
+    let records = HostRecords::new(host, runtime, system_millis);
     Ok((ServiceHandler::new(installer, Box::new(records)), door))
 }

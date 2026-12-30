@@ -42,3 +42,37 @@ field = [
   { name = "title", basic = "text", required = true },
   { name = "tableGeneration", basic = "integer", required = true },
 ]
+
+# A key object: the one-line text of the value kind `public-key` (`<standard> <algorithm> <FINGERPRINT> <base64 bytes>`), checked by
+# that kind when it is read. Owner: the machine admin (today the person who made it: see the card in CHECKLIST.md). A public key is
+# published on purpose: an AI seat may read it, never write it.
+[[kinds]]
+kind = "release-key"
+object = "ReleaseKey"
+names = "title"
+ai_access = "read"
+sets = [{ "set" = "records", "version" = 1 }]
+field = [
+  { name = "title", basic = "text", required = true },
+  { name = "key", basic = "multilineText", required = true },
+]
+
+# A trust record: the key object it trusts, the fingerprint it trusts it under, for which purpose and from when until when (unix
+# milliseconds; until is the first moment it no longer counts), and whether the trust is withdrawn. Owner: the machine admin (today the
+# person who made it, and the service reads it with that person's stamp: see the card in CHECKLIST.md). A change is a write of the
+# security class; an AI seat may read, never write.
+[[kinds]]
+kind = "trusted-key"
+object = "TrustedKey"
+names = "title"
+ai_access = "read"
+sets = [{ "set" = "records", "version" = 1 }]
+field = [
+  { name = "title", basic = "text", required = true },
+  { name = "key", basic = "reference", target = "ReleaseKey", required = true },
+  { name = "fingerprint", basic = "text", required = true },
+  { name = "purpose", basic = "choice", choices = ["package-release"], required = true },
+  { name = "validFrom", basic = "dateTime", required = true },
+  { name = "validUntil", basic = "dateTime", required = true },
+  { name = "revoked", basic = "flag" },
+]

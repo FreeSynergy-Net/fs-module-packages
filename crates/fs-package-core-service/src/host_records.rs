@@ -18,7 +18,7 @@ const PAGE: usize = 100;
 /// The record port over an object host.
 pub struct HostRecords {
     host: Arc<ObjectHost>,
-    runtime: Runtime,
+    runtime: Arc<Runtime>,
     now: fn() -> i64,
 }
 
@@ -26,7 +26,7 @@ impl HostRecords {
     /// A keeper over `host`, driven by `runtime` (the runtime the host was opened in, so its store keeps the thread it was made for);
     /// `now` gives the time in milliseconds since 1970 for the log of a write.
     #[must_use]
-    pub fn new(host: Arc<ObjectHost>, runtime: Runtime, now: fn() -> i64) -> Self {
+    pub fn new(host: Arc<ObjectHost>, runtime: Arc<Runtime>, now: fn() -> i64) -> Self {
         Self { host, runtime, now }
     }
 

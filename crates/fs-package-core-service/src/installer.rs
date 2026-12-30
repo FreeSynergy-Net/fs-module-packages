@@ -1,8 +1,9 @@
-//! Pattern: Template Method – the fixed order of one install: offer, gates, bytes, measure, signature operator, stage, place. Every step that
+//! Pattern: Template Method – the fixed order of one install: offer, gates, bytes, trusted keys, measure, signature operator, stage, place. Every step that
 //! refuses ends the install with ONE [`Refused`]; nothing is placed before every step before it held.
 
 use fs_core_os::PlanId;
 use fs_core_value::CheckedName as _;
+use fs_door_client::Verified;
 use fs_package::{Gates, Machine, SignatureTrust};
 
 use crate::plan_writer::{PlanRequest, PlanWriter};
@@ -91,12 +92,13 @@ impl Installer {
         self
     }
 
-    /// Installs the offer `name`.
+    /// Installs the offer `name` for the caller of `call` (the trusted keys are read with its stamp).
     ///
     /// # Errors
-    /// [`Refused`]: `not-offered`, `gates-refused` (detail: the first gate and reason), `no-bytes`, `wrong-bytes` (not the hash the
-    /// offer names), `not-signed`, `place-refused`, and with plans `plan-refused`, `plan-declined`, `plan-pending`, `plan-not-written`.
-    pub fn install(&self, name: &str) -> Result<Installed, Refused> {
+    /// [`Refused`]: `not-offered`, `gates-refused` (detail: the first gate and reason), `no-bytes`, `not-trusted` (detail: the code of
+    /// [`crate::trusted_keys::TrustRefusal`]: nobody is trusted), `wrong-bytes` (not the hash the offer names), `not-signed`,
+    /// `place-refused`, and with plans `plan-refused`, `plan-declined`, `plan-pending`, `plan-not-written`.
+    pub fn install(&self, call: &Verified, name: &str) -> Result<Installed, Refused> {
         let offer = self
             .source
             .offer(name)
@@ -125,10 +127,17 @@ impl Installer {
         let signature = self
             .source
             .signature(admitted.package(), admitted.version());
+        let at = self.signatures.clock.unix_seconds();
+        // The trusted keys are read fresh for THIS install and judged at its time; a set that trusts nobody ends it here.
+        let keys = self
+            .signatures
+            .keys
+            .trusted(call, at)
+            .map_err(|refusal| Refused::with("not-trusted", refusal.as_str().to_owned()))?;
         let trust = SignatureTrust {
             checks: &self.signatures.checks,
-            keys: &self.signatures.keys,
-            at: self.signatures.clock.unix_seconds(),
+            keys: &keys,
+            at,
         };
         // The bytes are measured against the hash of the offer BEFORE the operator is asked.
         let staged = trust

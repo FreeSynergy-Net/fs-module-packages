@@ -5,46 +5,19 @@
 
 #![cfg(unix)]
 
-// the offer source of the rows only; the door rig of `support/mod.rs` is not needed here
-#[path = "support/source.rs"]
-mod source;
+mod support;
 
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use fs_core_os::{InstallPlan, PlanId};
-use fs_package::view::Target as MachineTarget;
-use fs_package::{Gates, Kinds, Machine, ReleaseKeys};
-use fs_package_core_service::installer::Installer;
-use fs_package_core_service::own_files::OwnFilesTarget;
 use fs_package_core_service::plan_context_fake::FixedContext;
 use fs_package_core_service::plan_place::PlanPlace;
 use fs_package_core_service::plan_signer::{PlanAnswer, PlanSigner, SignRefused};
 use fs_package_core_service::plan_signer_fake::{ApproveAtOnce, FAKE_SIGNATURE};
 use fs_package_core_service::plan_writer::{PlanRequest, PlanWriter};
-use fs_package_core_service::ports::{Signatures, SystemClock};
-use fs_package_core_service::signatures::accept_all;
-use source::{Fixed, offer_of, tar_of};
-
-fn installer(source: Fixed, tree: &Path) -> Installer {
-    let checks = accept_all();
-    let gates = Gates::standard(Kinds::new(["program"], ["server"]), checks.clone()).unwrap();
-    let machine = Machine::new(vec![
-        MachineTarget::parse("linux-gnu+x86_64+tar-gz").unwrap(),
-    ]);
-    Installer::new(
-        gates,
-        machine,
-        Box::new(source),
-        Signatures {
-            checks,
-            keys: ReleaseKeys::default(),
-            clock: Box::new(SystemClock),
-        },
-        Box::new(OwnFilesTarget::below(tree).unwrap()),
-    )
-}
+use support::{Fixed, a_call, installer, offer_of, tar_of};
 
 const DIGEST: &str = "abababababababababababababababababababababababababababababababab";
 const STAGED: &str = "tasks-1.2.3.rpm";
@@ -274,7 +247,7 @@ fn an_install_by_plan_names_the_plan_and_places_nothing() {
     };
     let installed = installer(source, tree.path())
         .with_plans(writer(dir.path(), Box::new(ApproveAtOnce)))
-        .install("clock")
+        .install(&a_call(), "clock")
         .unwrap();
     let id = installed.plan.unwrap();
     let folder = plans(dir.path());
