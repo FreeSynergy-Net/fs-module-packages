@@ -27,7 +27,7 @@ fn folder() -> tempfile::TempDir {
 const FRONTEND_PLACE: &str = "programs/contacts/forms/contacts-list.toml";
 
 /// The header of the frontend file `contacts-list`, with an engine.
-const FRONTEND: &str = "format = \"fsf/1\"\nname = \"contacts-list\"\ntitle = \"contacts-list-title\"\nengine = \"fs-engine-blinc-window\"\n\n[[source]]\nn = 1\n";
+const FRONTEND: &str = "format = \"fsf/1\"\nname = \"contacts-list\"\ntitle = \"contacts-list-title\"\nengine = \"blinc\"\n\n[[source]]\nn = 1\n";
 
 fn put_at(root: &Path, relative: &str, text: &[u8]) {
     let file = root.join(relative);
@@ -54,10 +54,7 @@ fn a_good_program_file_gives_the_frontends_the_module_needs_and_the_digest_of_th
     else {
         panic!("the program file reads");
     };
-    assert_eq!(
-        frontends,
-        "contacts-list engine=fs-engine-blinc-window (start)"
-    );
+    assert_eq!(frontends, "contacts-list engine=blinc (start)");
     assert_eq!(modules, "person >=0.0.5, <0.1.0");
     assert_eq!(sha256.len(), 64);
     assert!(sha256.bytes().all(|b| b.is_ascii_hexdigit()));
@@ -163,9 +160,7 @@ fn a_frontend_without_an_engine_in_its_header_names_none() {
     put_at(
         dir.path(),
         FRONTEND_PLACE,
-        FRONTEND
-            .replace("engine = \"fs-engine-blinc-window\"\n", "")
-            .as_bytes(),
+        FRONTEND.replace("engine = \"blinc\"\n", "").as_bytes(),
     );
     let ProgramFact::Read { frontends, .. } = read_installed(dir.path(), PACKAGE, "0.0.1") else {
         panic!("the program file reads");
@@ -189,7 +184,15 @@ fn a_frontend_header_the_reader_refuses_or_of_another_frontend_is_frontend_refus
     let old = "schema = 4\nkind = \"frontend\"\nid = \"calendar\"\nexec = \"fs-forms-run\"\ntitle = \"t\"\n";
     let other = FRONTEND.replace("name = \"contacts-list\"", "name = \"other-list\"");
     let long = format!("{FRONTEND}{}", "#".repeat(1024 * 1024 + 64 * 1024 + 1));
+    let engine =
+        |name: &str| FRONTEND.replace("engine = \"blinc\"", &format!("engine = \"{name}\""));
     for bytes in [
+        // an engine is a NAME: upper case, a double dash, a dash at the end, a space and too long are refused
+        engine("blinc window").into_bytes(),
+        engine("Blinc").into_bytes(),
+        engine("blinc--x").into_bytes(),
+        engine("blinc-").into_bytes(),
+        engine(&"a".repeat(33)).into_bytes(),
         old.as_bytes().to_vec(),
         other.into_bytes(),
         b"not = [toml".to_vec(),

@@ -10,7 +10,8 @@
 //!    `program-refused`. A word leaves the record without program facts (the start refuses such a record): the files stay.
 //! 4. The header of each frontend file the program file names (only those paths, below the program's folder, read the same way) is read
 //!    by the reader of the frontend format (`fs-format-fsf`): a missing file is `frontend-missing`, any other fault, or a header of another
-//!    frontend than the one named, is `frontend-refused`; either leaves the record without program facts.
+//!    frontend than the one named, or an engine that is not an engine NAME (lower-case words, single dashes, at most 32 characters),
+//!    is `frontend-refused`; either leaves the record without program facts.
 //! 5. No program is resolved or started here.
 
 use std::fs::File;
@@ -122,6 +123,9 @@ pub fn read_installed(folder: &Path, package: &str, version: &str) -> ProgramFac
         }
         let mut entry = frontend.name.to_string();
         if let Some(engine) = header.engine() {
+            if !engine_name(engine) {
+                return ProgramFact::Word(FRONTEND_REFUSED);
+            }
             entry.push_str(" engine=");
             entry.push_str(engine);
         }
@@ -136,6 +140,19 @@ pub fn read_installed(folder: &Path, package: &str, version: &str) -> ProgramFac
         modules,
         sha256: hex(&Sha256::digest(&bytes)),
     }
+}
+
+/// Whether `text` is an engine NAME (`blinc`): lower-case words of letters and digits, single dashes between them, at most 32 characters.
+/// A binary name or any other shape is refused; the starter builds the window binary from the name by one fixed rule.
+fn engine_name(text: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= 32
+        && text.split('-').all(|word| {
+            !word.is_empty()
+                && word
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        })
 }
 
 fn hex(bytes: &[u8]) -> String {

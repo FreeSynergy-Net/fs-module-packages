@@ -61,7 +61,7 @@ fn read(
 
 fn good() -> ProgramFact {
     ProgramFact::Read {
-        frontends: "contacts-list engine=fs-engine-blinc-window (start);contacts-card".to_owned(),
+        frontends: "contacts-list engine=blinc (start);contacts-card".to_owned(),
         modules: "person >=0.0.5, <0.1.0;groups >=0.2.0, <0.3.0".to_owned(),
         sha256: "ab".repeat(32),
     }
@@ -79,7 +79,7 @@ fn what_the_installer_wrote_reads_back_as_plain_values() {
             InstalledFrontend {
                 name: "contacts-list".into(),
                 start: true,
-                engine: Some("fs-engine-blinc-window".into())
+                engine: Some("blinc".into())
             },
             InstalledFrontend {
                 name: "contacts-card".into(),
