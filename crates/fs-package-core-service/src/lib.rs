@@ -88,6 +88,7 @@ mod run;
 pub mod setup;
 #[cfg(feature = "dev-fakes")]
 pub mod signatures;
+pub mod slots;
 #[cfg(unix)]
 pub mod trusted_file;
 pub mod trusted_keys;
