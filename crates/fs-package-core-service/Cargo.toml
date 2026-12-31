@@ -80,6 +80,10 @@ name = "installed_record"
 required-features = ["dev-fakes"]
 
 [[test]]
+name = "installed_programs"
+required-features = ["dev-fakes"]
+
+[[test]]
 name = "handover"
 required-features = ["dev-fakes"]
 

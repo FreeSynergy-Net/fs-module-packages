@@ -10,6 +10,10 @@ use fs_core_objects_host::ObjectHost;
 use fs_door_client::Verified;
 use tokio::runtime::Runtime;
 
+use crate::installed_programs::{
+    InstalledProgram, InstalledPrograms, NOT_INSTALLED, ProgramRefusal, RECORD_UNREADABLE,
+    program_of_record,
+};
 use crate::program_read::ProgramFact;
 use crate::record::{InstalledFacts, KIND, PACKAGE_KIND, RecordPort, RecordRefused};
 
@@ -58,6 +62,34 @@ impl HostRecords {
             }
             after = page.next;
         }
+    }
+}
+
+impl InstalledPrograms for HostRecords {
+    fn installed_program(
+        &self,
+        call: &Verified,
+        program: &str,
+    ) -> Result<InstalledProgram, ProgramRefusal> {
+        let package = format!("fs-{program}");
+        let unreadable = ProgramRefusal(RECORD_UNREADABLE);
+        self.runtime.block_on(async {
+            let mut after = None;
+            loop {
+                let page = self
+                    .host
+                    .list(KIND, call, after.as_ref(), PAGE)
+                    .await
+                    .map_err(|_| unreadable)?;
+                if let Some(row) = page.records.iter().find(|row| row.name == package) {
+                    return program_of_record(&row.values);
+                }
+                if page.next.is_none() {
+                    return Err(ProgramRefusal(NOT_INSTALLED));
+                }
+                after = page.next;
+            }
+        })
     }
 }
 
@@ -111,9 +143,9 @@ fn program_fields(program: &ProgramFact) -> Vec<(&'static str, String)> {
             sha256,
         } => vec![
             ("program", "read".to_owned()),
-            ("programFrontends", frontends.clone()),
-            ("programModules", modules.clone()),
-            ("programSha256", sha256.clone()),
+            ("program-frontends", frontends.clone()),
+            ("program-modules", modules.clone()),
+            ("program-sha256", sha256.clone()),
         ],
         ProgramFact::Word(word) => vec![("program", (*word).to_owned())],
     }

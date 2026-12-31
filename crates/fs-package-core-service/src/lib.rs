@@ -61,6 +61,7 @@ pub mod door;
 pub mod handler;
 pub mod host_records;
 pub mod host_trust_reads;
+pub mod installed_programs;
 pub mod installer;
 pub mod jobs;
 #[cfg(unix)]
