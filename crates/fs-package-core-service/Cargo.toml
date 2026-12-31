@@ -56,6 +56,8 @@ fs-core-objects-host = { version = "0.11.0", registry = "freesynergy" }
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
 # The dev start opens a host IN the process from the sheet of the packages kinds (feature `dev-fakes` only).
 fs-format-fsp = { version = "0.1.0", registry = "freesynergy" }
+# The reader of the header of a frontend file (the engine of a frontend lives there, not in the program file).
+fs-format-fsf = { version = "0.1.0", registry = "freesynergy" }
 fs-core-objects-store = { version = "0.11.0", registry = "freesynergy", optional = true }
 rustix = { version = "1", default-features = false, features = ["fs", "process", "std"] }
 

@@ -8,7 +8,8 @@
 use std::path::Path;
 
 use fs_package_core_service::program_read::{
-    MISMATCH, MISSING, NEEDS_NOT_DECLARED, ProgramFact, REFUSED, read_installed, relative_path,
+    FRONTEND_MISSING, FRONTEND_REFUSED, MISMATCH, MISSING, NEEDS_NOT_DECLARED, ProgramFact,
+    REFUSED, read_installed, relative_path,
 };
 
 const PACKAGE: &str = "fs-contacts";
@@ -23,10 +24,21 @@ fn folder() -> tempfile::TempDir {
     tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap()
 }
 
-fn put(root: &Path, text: &[u8]) {
-    let file = root.join(relative_path(PACKAGE));
+const FRONTEND_PLACE: &str = "programs/contacts/forms/contacts-list.toml";
+
+/// The header of the frontend file `contacts-list`, with an engine.
+const FRONTEND: &str = "format = \"fsf/1\"\nname = \"contacts-list\"\ntitle = \"contacts-list-title\"\nengine = \"fs-engine-blinc-window\"\n\n[[source]]\nn = 1\n";
+
+fn put_at(root: &Path, relative: &str, text: &[u8]) {
+    let file = root.join(relative);
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(file, text).unwrap();
+}
+
+/// The program file and the frontend file it names.
+fn put(root: &Path, text: &[u8]) {
+    put_at(root, &relative_path(PACKAGE), text);
+    put_at(root, FRONTEND_PLACE, FRONTEND.as_bytes());
 }
 
 #[test]
@@ -42,7 +54,10 @@ fn a_good_program_file_gives_the_frontends_the_module_needs_and_the_digest_of_th
     else {
         panic!("the program file reads");
     };
-    assert_eq!(frontends, "contacts-list (start)");
+    assert_eq!(
+        frontends,
+        "contacts-list engine=fs-engine-blinc-window (start)"
+    );
     assert_eq!(modules, "person >=0.0.5, <0.1.0");
     assert_eq!(sha256.len(), 64);
     assert!(sha256.bytes().all(|b| b.is_ascii_hexdigit()));
@@ -139,4 +154,73 @@ fn a_program_without_a_module_says_the_needs_are_not_declared_never_an_empty_lis
         panic!("the program file reads");
     };
     assert_eq!(modules, NEEDS_NOT_DECLARED);
+}
+
+#[test]
+fn a_frontend_without_an_engine_in_its_header_names_none() {
+    let dir = folder();
+    put(dir.path(), program("contacts", "0.0.1").as_bytes());
+    put_at(
+        dir.path(),
+        FRONTEND_PLACE,
+        FRONTEND
+            .replace("engine = \"fs-engine-blinc-window\"\n", "")
+            .as_bytes(),
+    );
+    let ProgramFact::Read { frontends, .. } = read_installed(dir.path(), PACKAGE, "0.0.1") else {
+        panic!("the program file reads");
+    };
+    assert_eq!(frontends, "contacts-list (start)");
+}
+
+#[test]
+fn a_frontend_file_the_program_names_but_is_not_there_is_frontend_missing_and_no_facts() {
+    let dir = folder();
+    put(dir.path(), program("contacts", "0.0.1").as_bytes());
+    std::fs::remove_file(dir.path().join(FRONTEND_PLACE)).unwrap();
+    assert_eq!(
+        read_installed(dir.path(), PACKAGE, "0.0.1"),
+        ProgramFact::Word(FRONTEND_MISSING)
+    );
+}
+
+#[test]
+fn a_frontend_header_the_reader_refuses_or_of_another_frontend_is_frontend_refused() {
+    let old = "schema = 4\nkind = \"frontend\"\nid = \"calendar\"\nexec = \"fs-forms-run\"\ntitle = \"t\"\n";
+    let other = FRONTEND.replace("name = \"contacts-list\"", "name = \"other-list\"");
+    let long = format!("{FRONTEND}{}", "#".repeat(1024 * 1024 + 64 * 1024 + 1));
+    for bytes in [
+        old.as_bytes().to_vec(),
+        other.into_bytes(),
+        b"not = [toml".to_vec(),
+        vec![0xff, 0xfe, 0x00],
+        long.into_bytes(),
+    ] {
+        let dir = folder();
+        put(dir.path(), program("contacts", "0.0.1").as_bytes());
+        put_at(dir.path(), FRONTEND_PLACE, &bytes);
+        assert_eq!(
+            read_installed(dir.path(), PACKAGE, "0.0.1"),
+            ProgramFact::Word(FRONTEND_REFUSED)
+        );
+    }
+}
+
+#[test]
+fn a_frontend_file_that_is_a_link_is_never_followed() {
+    use std::os::unix::fs::symlink;
+    let dir = folder();
+    put(dir.path(), program("contacts", "0.0.1").as_bytes());
+    let elsewhere = folder();
+    put_at(elsewhere.path(), "good.toml", FRONTEND.as_bytes());
+    std::fs::remove_file(dir.path().join(FRONTEND_PLACE)).unwrap();
+    symlink(
+        elsewhere.path().join("good.toml"),
+        dir.path().join(FRONTEND_PLACE),
+    )
+    .unwrap();
+    assert_eq!(
+        read_installed(dir.path(), PACKAGE, "0.0.1"),
+        ProgramFact::Word(FRONTEND_REFUSED)
+    );
 }

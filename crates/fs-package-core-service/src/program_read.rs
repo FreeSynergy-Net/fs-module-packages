@@ -8,13 +8,17 @@
 //! 2. The reader is the format's own: nothing of the program text is repaired or guessed here.
 //! 3. A file whose name or version is not the package's is `program-mismatch`; a missing file is `program-missing`; any other fault is
 //!    `program-refused`. A word leaves the record without program facts (the start refuses such a record): the files stay.
-//! 4. No program is resolved or started here.
+//! 4. The header of each frontend file the program file names (only those paths, below the program's folder, read the same way) is read
+//!    by the reader of the frontend format (`fs-format-fsf`): a missing file is `frontend-missing`, any other fault, or a header of another
+//!    frontend than the one named, is `frontend-refused`; either leaves the record without program facts.
+//! 5. No program is resolved or started here.
 
 use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
 
 use fs_core_value::CheckedName as _;
+use fs_format_fsf::{BODY_MOST, HEADER_MOST, parse_frontend};
 use fs_format_fsp::{MAX_PROGRAM_TEXT, parse_program};
 use sha2::{Digest as _, Sha256};
 
@@ -23,14 +27,16 @@ use sha2::{Digest as _, Sha256};
 pub enum ProgramFact {
     /// The file was read and is the package's.
     Read {
-        /// The frontends, one `<frontend>[ (start)]` per entry (the one it opens in without a choice marked), joined by `;`.
+        /// The frontends, one `<frontend>[ engine=<engine>][ (start)]` per entry (the one it opens in without a choice marked; the engine
+        /// only when the header of the frontend file names one), joined by `;`.
         frontends: String,
         /// The module needs, one `<module> <range>` per entry, joined by `;`; [`NEEDS_NOT_DECLARED`] when the file names no module.
         modules: String,
         /// The SHA-256 of the file as it was read, lower-case hex.
         sha256: String,
     },
-    /// No program facts: the closed word (`program-refused`, `program-missing`, `program-mismatch`).
+    /// No program facts: the closed word (`program-refused`, `program-missing`, `program-mismatch`, `frontend-refused`,
+    /// `frontend-missing`).
     Word(&'static str),
 }
 
@@ -40,6 +46,11 @@ pub const REFUSED: &str = "program-refused";
 pub const MISSING: &str = "program-missing";
 /// The word of a program file of another program or version than the package's.
 pub const MISMATCH: &str = "program-mismatch";
+
+/// The word of a frontend file that is refused (bad header, a link, too long, or another frontend than the one named).
+pub const FRONTEND_REFUSED: &str = "frontend-refused";
+/// The word of a frontend file the program file names that is not there.
+pub const FRONTEND_MISSING: &str = "frontend-missing";
 
 /// What the record says of the module needs of a program that declares none.
 pub const NEEDS_NOT_DECLARED: &str = "needs not declared";
@@ -58,7 +69,7 @@ pub fn relative_path(package: &str) -> String {
 /// Reads the program file of `package` at `version` below `folder`.
 #[must_use]
 pub fn read_installed(folder: &Path, package: &str, version: &str) -> ProgramFact {
-    let Some(bytes) = read_file(folder, &relative_path(package)) else {
+    let Some(bytes) = read_file(folder, &relative_path(package), MAX_PROGRAM_TEXT) else {
         return ProgramFact::Word(if exists(folder, package) {
             REFUSED
         } else {
@@ -86,18 +97,40 @@ pub fn read_installed(folder: &Path, package: &str, version: &str) -> ProgramFac
     } else {
         modules
     };
-    let frontends = file
-        .frontends()
-        .iter()
-        .map(|frontend| {
-            let mut entry = frontend.name.to_string();
-            if frontend.start {
-                entry.push_str(" (start)");
-            }
-            entry
-        })
-        .collect::<Vec<_>>()
-        .join(";");
+    let mut entries = Vec::new();
+    for frontend in file.frontends() {
+        let relative = format!(
+            "programs/{}/{}",
+            program_name(package),
+            frontend.description
+        );
+        let Some(bytes) = read_file(folder, &relative, HEADER_MOST + BODY_MOST) else {
+            return ProgramFact::Word(if exists_at(folder, &relative) {
+                FRONTEND_REFUSED
+            } else {
+                FRONTEND_MISSING
+            });
+        };
+        let Ok(text) = String::from_utf8(bytes) else {
+            return ProgramFact::Word(FRONTEND_REFUSED);
+        };
+        let Ok(header) = parse_frontend(&text) else {
+            return ProgramFact::Word(FRONTEND_REFUSED);
+        };
+        if header.name().to_string() != frontend.name.to_string() {
+            return ProgramFact::Word(FRONTEND_REFUSED);
+        }
+        let mut entry = frontend.name.to_string();
+        if let Some(engine) = header.engine() {
+            entry.push_str(" engine=");
+            entry.push_str(engine);
+        }
+        if frontend.start {
+            entry.push_str(" (start)");
+        }
+        entries.push(entry);
+    }
+    let frontends = entries.join(";");
     ProgramFact::Read {
         frontends,
         modules,
@@ -115,12 +148,16 @@ fn hex(bytes: &[u8]) -> String {
 
 /// Whether anything lies at the program file's place (a link, a folder, a file): the difference between missing and refused.
 fn exists(folder: &Path, package: &str) -> bool {
-    std::fs::symlink_metadata(folder.join(relative_path(package))).is_ok()
+    exists_at(folder, &relative_path(package))
+}
+
+fn exists_at(folder: &Path, relative: &str) -> bool {
+    std::fs::symlink_metadata(folder.join(relative)).is_ok()
 }
 
 /// The bytes of the regular file at `relative` below `folder`, no link followed (the folder and every part of the path are checked
-/// with `symlink_metadata`), at most `MAX_PROGRAM_TEXT` bytes (more is `None`).
-fn read_file(folder: &Path, relative: &str) -> Option<Vec<u8>> {
+/// with `symlink_metadata`), at most `most` bytes (more is `None`).
+fn read_file(folder: &Path, relative: &str, most: usize) -> Option<Vec<u8>> {
     let mut at = folder.to_path_buf();
     if std::fs::symlink_metadata(&at)
         .ok()?
@@ -142,8 +179,8 @@ fn read_file(folder: &Path, relative: &str) -> Option<Vec<u8>> {
     let mut bytes = Vec::new();
     File::open(&at)
         .ok()?
-        .take(u64::try_from(MAX_PROGRAM_TEXT).ok()? + 1)
+        .take(u64::try_from(most).ok()? + 1)
         .read_to_end(&mut bytes)
         .ok()?;
-    (bytes.len() <= MAX_PROGRAM_TEXT).then_some(bytes)
+    (bytes.len() <= most).then_some(bytes)
 }

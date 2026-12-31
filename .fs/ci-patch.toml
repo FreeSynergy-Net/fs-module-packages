@@ -19,3 +19,4 @@ fs-operator-signature-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-o
 fs-core-operators = { git = "https://github.com/FreeSynergy-Net/fs-core-operators", rev = "9fa943ab70a8bab39a5a03d52b14f664ec506b47" }
 fs-core-objects = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "60ff53515cc961c8c46f6e1509fbf3a83ad20735" }
 fs-object-public-key = { git = "https://github.com/FreeSynergy-Net/fs-object-public-key", rev = "8138bba6c968f6af3919aec3aefd9ab4d1ab1594" }
+fs-format-fsf = { git = "https://github.com/FreeSynergy-Net/fs-module-licenses", rev = "c7ac3ba0607f4bbb457f399b1749df17a55dd09d" }
