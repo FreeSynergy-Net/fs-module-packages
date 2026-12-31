@@ -196,5 +196,5 @@ Open items for this repo. Done = tick the line in the same commit that does the 
 - [ ] 31.12.2026 the fetcher takes `https` addresses only (a plain `http` offer address is refused before any byte is fetched), with a row.
 - [ ] 31.12.2026 before the first tag: the module's own `release.yml` caller (the file in `.github/workflows` is a pasted library template: kind library, name `fs-packages-install-plan`; it names the module's real kind, name and version).
 - [ ] 31.12.2026 the unit rows of the rpm and deb kinds (`cfg(all(test, unix, fs_os_fake))`) run in no CI: the repository joins the `test-cfg` data of the tool so the cfg is set, and a run shows them executing.
-- [ ] 31.12.2026 the composition of the service names the owner (`Installer::with_owner(OwnerRule)`, the one person of the instance) before `ObjectTrustedKeys` is wired anywhere: without it any verified caller installs into the one folder with its own trust records.
+
 - [ ] 31.12.2026 bounds of the installer, what is left: the bytes of one OFFER of the offer source (the catalog text) have no named bound yet; the job table (`MAX_JOBS`) and the live connections (`MAX_CONNECTIONS`) are bounded with rows.

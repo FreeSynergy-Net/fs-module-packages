@@ -97,6 +97,6 @@ pub mod trusted_keys_fixed;
 pub mod word;
 
 #[cfg(unix)]
-pub use listen::listen;
+pub use listen::{READ_DEADLINE, listen, serve_connection};
 #[cfg(unix)]
 pub use run::run;

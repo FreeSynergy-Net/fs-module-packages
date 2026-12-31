@@ -108,6 +108,17 @@ pub fn installer_with(
     checks: Arc<SignatureChecks>,
     keys: Box<dyn TrustedKeys>,
 ) -> Installer {
+    installer_owned(source, tree, checks, keys, rig_owner())
+}
+
+/// [`installer_with`] for an installation of the named owner.
+pub fn installer_owned(
+    source: Box<dyn fs_package_core_service::ports::OfferSource>,
+    tree: &Path,
+    checks: Arc<SignatureChecks>,
+    keys: Box<dyn TrustedKeys>,
+    owner: fs_door_client::OwnerRule,
+) -> Installer {
     let gates = Gates::standard(Kinds::new(["program"], ["server"]), checks.clone()).unwrap();
     let machine = Machine::new(vec![
         MachineTarget::parse("linux-gnu+x86_64+tar-gz").unwrap(),
@@ -122,6 +133,7 @@ pub fn installer_with(
             clock: Box::new(SystemClock),
         },
         Box::new(OwnFilesTarget::below(tree).unwrap()),
+        owner,
     )
 }
 
@@ -256,4 +268,9 @@ pub fn output(answer: Option<&CommandAnswer>) -> Option<String> {
         Some(CommandAnswer::Output(value)) => Some(value.text().to_owned()),
         _ => None,
     }
+}
+
+/// The owner of the installers of the rows: the person of the rig (the only caller of the word).
+pub fn rig_owner() -> fs_door_client::OwnerRule {
+    fs_door_client::OwnerRule::new(Reference::parse("person:a").unwrap())
 }

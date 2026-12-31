@@ -6,6 +6,8 @@
 
 use std::path::{Component, Path, PathBuf};
 
+use fs_core_value::Reference;
+use fs_door_client::OwnerRule;
 use fs_package::view::Target;
 use fs_package::{Gates, Kinds, Machine};
 
@@ -39,6 +41,7 @@ pub fn installer(
     feed: PathBuf,
     tree: &Path,
     keys: Box<dyn TrustedKeys>,
+    owner: OwnerRule,
 ) -> Result<Installer, SetupRefused> {
     let no = |what: &str| SetupRefused(what.to_owned());
     // The own-files kind is the first (and only) installable kind: a program in a tar.gz.
@@ -57,6 +60,7 @@ pub fn installer(
             clock: Box::new(SystemClock),
         },
         Box::new(place),
+        owner,
     ))
 }
 
@@ -98,7 +102,15 @@ pub fn from_folder(folder: &Path, root: &Path) -> Result<(ServiceHandler, Handov
     let (host, runtime) = dev_host().map_err(|refused| SetupRefused(refused.0))?;
     let keys = generated_test_trust(SystemClock.unix_seconds())
         .map_err(|refused| SetupRefused(format!("test trust: {}", refused.0)))?;
-    let installer = installer(feed.to_path_buf(), tree, Box::new(keys))?;
+    // the one person of the dev instance: a handover without a valid `owner=` line does not start the service
+    let owner =
+        Reference::parse(line("owner")?).map_err(|_| SetupRefused("owner is bad".to_owned()))?;
+    let installer = installer(
+        feed.to_path_buf(),
+        tree,
+        Box::new(keys),
+        OwnerRule::new(owner),
+    )?;
     let records = HostRecords::new(host, runtime, system_millis);
     Ok((ServiceHandler::new(installer, Box::new(records)), door))
 }

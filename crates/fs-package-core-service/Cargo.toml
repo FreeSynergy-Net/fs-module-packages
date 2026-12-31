@@ -100,3 +100,7 @@ required-features = ["dev-fakes"]
 [[test]]
 name = "people_plan"
 required-features = ["dev-fakes"]
+
+[[test]]
+name = "idle_connection"
+required-features = ["dev-fakes"]

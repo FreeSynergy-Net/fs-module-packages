@@ -13,7 +13,7 @@ use fs_package_core_service::setup::{HANDOVER, from_folder, inside};
 /// A handover text whose door part is well formed hex of the right sizes (the key is not checked here: the row fails before or after it).
 fn text(feed: &Path, tree: &Path) -> String {
     format!(
-        "door=host-package:{}:{}\nfeed={}\ntree={}\n",
+        "door=host-package:{}:{}\nfeed={}\ntree={}\nowner=person:a\n",
         "00".repeat(32),
         "00".repeat(80),
         feed.display(),

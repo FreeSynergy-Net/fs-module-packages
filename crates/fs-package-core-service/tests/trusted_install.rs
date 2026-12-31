@@ -30,7 +30,8 @@ use fs_package_core_service::record_host::{SHEET, dev_records, open_host, system
 use fs_package_core_service::trusted_keys::{PURPOSE, TrustRefusal, TrustScope, TrustedKeys};
 use fs_package_core_service::trusted_keys_fixed::FixedTrustedKeys;
 use support::{
-    Epoch, a_call, code, detail, exchange, installer_with, keys, offer_of, output, tar_of, word,
+    Epoch, a_call, code, detail, exchange, installer_owned, installer_with, keys, offer_of, output,
+    tar_of, word,
 };
 
 /// The offer `clock`, its bytes and the detached signature of `signer` over them for the purpose of a package.
@@ -239,13 +240,13 @@ fn only_the_owner_of_the_installation_installs() {
     let make = |owner: OwnerRule| {
         let tree = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
         let trusted = FixedTrustedKeys(vec![keys::record(&key)]);
-        let installer = installer_with(
+        let installer = installer_owned(
             Box::new(Signed::by(&key)),
             tree.path(),
             openpgp(),
             Box::new(trusted),
-        )
-        .with_owner(owner);
+            owner,
+        );
         (installer, tree)
     };
     let (mine, _tree) = make(OwnerRule::new(call.stamp().caller().clone()));

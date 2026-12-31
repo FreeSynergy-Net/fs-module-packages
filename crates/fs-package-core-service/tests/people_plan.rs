@@ -155,6 +155,7 @@ fn run(folder: &Path, runtime: &Path) -> PathBuf {
             clock: Box::new(SystemClock),
         },
         Box::new(OwnFilesTarget::below(&tree).unwrap()),
+        support::rig_owner(),
     )
     .with_plans(plans);
     let outcome = installer.install(&support::a_call(), "fs-people").unwrap();
