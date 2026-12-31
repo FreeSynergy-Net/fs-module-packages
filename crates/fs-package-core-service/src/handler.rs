@@ -15,7 +15,7 @@ use fs_door_client::Verified;
 use crate::answer::{hello, installed, planned, refused};
 use crate::installer::Installer;
 use crate::jobs::{Jobs, State};
-use crate::program_read::{ProgramFact, MISSING, read_installed};
+use crate::program_read::{MISSING, ProgramFact, read_installed};
 use crate::record::{InstalledFacts, RecordPort};
 use crate::word::offer_of;
 

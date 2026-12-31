@@ -63,7 +63,6 @@ pub mod host_records;
 pub mod host_trust_reads;
 pub mod installer;
 pub mod jobs;
-pub mod program_read;
 #[cfg(unix)]
 mod listen;
 pub mod object_trusted_keys;
@@ -79,6 +78,7 @@ pub mod plan_signer;
 pub mod plan_signer_fake;
 pub mod plan_writer;
 pub mod ports;
+pub mod program_read;
 pub mod record;
 #[cfg(feature = "dev-fakes")]
 pub mod record_host;
