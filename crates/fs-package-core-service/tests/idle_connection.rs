@@ -59,12 +59,16 @@ fn a_silent_connection_is_closed_after_the_deadline_and_gives_its_slot_back() {
     client
         .set_read_timeout(Some(Duration::from_secs(10)))
         .unwrap();
-    let mut buffer = [0_u8; 1];
-    assert_eq!(
-        client.read(&mut buffer).unwrap_or(1),
-        0,
-        "closed by the service"
-    );
+    // whatever the service says first (a greeting), it ends by closing: the client reads to the end of the stream
+    let mut buffer = [0_u8; 64];
+    let ended = loop {
+        match client.read(&mut buffer) {
+            Ok(0) => break true,
+            Ok(_) => {}
+            Err(_) => break false,
+        }
+    };
+    assert!(ended, "closed by the service");
     served.join().unwrap();
     assert!(started.elapsed() < Duration::from_secs(5));
     assert!(slots.take().is_some(), "the slot is back");
