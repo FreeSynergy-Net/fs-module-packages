@@ -10,6 +10,7 @@ use fs_core_objects_host::ObjectHost;
 use fs_door_client::Verified;
 use tokio::runtime::Runtime;
 
+use crate::layout_read::LayoutFact;
 use crate::record::{InstalledFacts, KIND, PACKAGE_KIND, RecordPort, RecordRefused};
 
 /// The most records of the kind a page of the search for the earlier record holds (the host cuts it to its own ceiling).
@@ -95,8 +96,27 @@ fn fields(facts: &InstalledFacts<'_>, generation: u64) -> Vec<(String, String)> 
         ("digest", facts.digest.to_owned()),
     ]
     .into_iter()
+    .chain(layout_fields(facts.layout))
     .map(|(name, value)| (name.to_owned(), value))
     .collect()
+}
+
+/// The layout part of the record: a read layout gives its host, module needs and file digest; a word gives only the word (no host: the
+/// start refuses such a record).
+fn layout_fields(layout: &LayoutFact) -> Vec<(&'static str, String)> {
+    match layout {
+        LayoutFact::Read {
+            host,
+            modules,
+            sha256,
+        } => vec![
+            ("layout", "read".to_owned()),
+            ("host", host.clone()),
+            ("layoutModules", modules.clone()),
+            ("layoutSha256", sha256.clone()),
+        ],
+        LayoutFact::Word(word) => vec![("layout", (*word).to_owned())],
+    }
 }
 
 fn refused(no: &fs_core_objects_host::Refusal) -> RecordRefused {

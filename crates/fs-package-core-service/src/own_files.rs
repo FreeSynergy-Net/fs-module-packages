@@ -1,7 +1,7 @@
 //! Pattern: Adapter – own-files (`Native<OwnFiles>`) as the [`InstallTarget`]: a tree in a folder of the person, no root, no
 //! package manager. The privilege it hands the system refuses every elevated run (own-files never asks for one).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use fs_core_os::{ElevatedRun, Finished, Native, Order, OsRefusal, Privilege, Staged};
 use fs_core_value::{CheckedName as _, PackageName, Version};
@@ -13,6 +13,7 @@ use crate::trusted_keys::TrustScope;
 /// The own-files object over the tree below one folder.
 pub struct OwnFilesTarget {
     system: Native<OwnFiles>,
+    root: PathBuf,
 }
 
 struct NothingRuns;
@@ -41,6 +42,7 @@ impl OwnFilesTarget {
             OwnFiles::new(root, Box::new(NothingRuns)).map_err(|refusal| told(&refusal))?;
         Ok(Self {
             system: Native::new(system),
+            root: root.to_path_buf(),
         })
     }
 }
@@ -55,6 +57,12 @@ fn told(refusal: &OsRefusal) -> PlaceRefused {
 impl InstallTarget for OwnFilesTarget {
     fn scope(&self) -> TrustScope {
         TrustScope::OwnFolder
+    }
+
+    fn program_folder(&self, name: &str) -> Option<PathBuf> {
+        // the folder the `current` link of the own-files tree names for the package (a name is one plain part, never a path)
+        (!name.is_empty() && !name.contains(['/', '\\']) && name != ".." && name != ".")
+            .then(|| self.root.join("current").join(name))
     }
 
     fn place(&self, name: &str, version: &str, staged: &Staged) -> Result<(), PlaceRefused> {

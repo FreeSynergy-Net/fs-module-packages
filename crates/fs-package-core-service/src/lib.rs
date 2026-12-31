@@ -63,6 +63,7 @@ pub mod host_records;
 pub mod host_trust_reads;
 pub mod installer;
 pub mod jobs;
+pub mod layout_read;
 #[cfg(unix)]
 mod listen;
 pub mod object_trusted_keys;

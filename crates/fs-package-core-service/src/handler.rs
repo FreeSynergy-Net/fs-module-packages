@@ -15,6 +15,7 @@ use fs_door_client::Verified;
 use crate::answer::{hello, installed, planned, refused};
 use crate::installer::Installer;
 use crate::jobs::{Jobs, State};
+use crate::layout_read::{LayoutFact, MISSING, read_installed};
 use crate::record::{InstalledFacts, RecordPort};
 use crate::word::offer_of;
 
@@ -68,7 +69,15 @@ impl ServiceHandler {
             Ok(done) => {
                 // without a plan the closure is the asked offer alone (the installer refuses more)
                 let root = done.root();
+                // what the installed layout says (the start reads the record, never the file): a word when it is not there or not right
+                let layout = self
+                    .installer
+                    .program_folder(&root.package)
+                    .map_or(LayoutFact::Word(MISSING), |folder| {
+                        read_installed(&folder, &root.package, &root.version)
+                    });
                 let facts = InstalledFacts {
+                    layout: &layout,
                     package: &root.package,
                     version: &root.version,
                     digest: &root.digest,

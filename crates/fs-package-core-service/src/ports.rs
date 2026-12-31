@@ -63,6 +63,12 @@ pub trait InstallTarget: Send + Sync {
     /// # Errors
     /// The refusal of the system, as its code and its detail.
     fn place(&self, name: &str, version: &str, staged: &Staged) -> Result<(), PlaceRefused>;
+
+    /// The folder the files of the package `name` were placed in (where its installed layout lies); `None` for a target that does not
+    /// know it (the record then names `layout-missing`).
+    fn program_folder(&self, _name: &str) -> Option<std::path::PathBuf> {
+        None
+    }
 }
 
 /// The system said no.
