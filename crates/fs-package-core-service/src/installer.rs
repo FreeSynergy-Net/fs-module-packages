@@ -12,7 +12,7 @@
 //!    closure order, one signature over the one plan); without plans it is refused `closure-needs-plan`, never placed one by one.
 
 use fs_core_value::CheckedName as _;
-use fs_door_client::Verified;
+use fs_door_client::{OwnerRule, Verified};
 use fs_package::{Admitted, Closure, Gates, Machine, SignatureTrust};
 
 use crate::outcome::{Installed, InstalledMember, Refused};
@@ -28,6 +28,7 @@ pub struct Installer {
     signatures: Signatures,
     target: Box<dyn InstallTarget>,
     plans: Option<PlanWriter>,
+    owner: Option<OwnerRule>,
 }
 
 /// One member after the check: what the plan names and the bytes the operator vouched for.
@@ -54,6 +55,7 @@ impl Installer {
             signatures,
             target,
             plans: None,
+            owner: None,
         }
     }
 
@@ -65,15 +67,27 @@ impl Installer {
         self
     }
 
+    /// Only the owner of this installation may install: a caller that is not that one person acting for themselves is refused with
+    /// `not-owner` before anything is read. The trust records are read with the caller's stamp and the target is one folder; this binds
+    /// the folder to the caller (an installer that takes more than one person names each person's folder instead).
+    #[must_use]
+    pub fn with_owner(mut self, owner: OwnerRule) -> Self {
+        self.owner = Some(owner);
+        self
+    }
+
     /// Installs the offer `name` and everything it requires for the caller of `call` (the trusted keys are read with its stamp).
     ///
     /// # Errors
-    /// [`Refused`]: `not-offered`, `requirement-not-offered`, `closure-too-large`, `closure-needs-plan`, `gates-refused` (detail: the
+    /// [`Refused`]: `not-owner` (with an owner named), `not-offered`, `requirement-not-offered`, `closure-too-large`, `closure-needs-plan`, `gates-refused` (detail: the
     /// first gate and reason), `requirement-gate-refused` (detail: the member, its first gate and reason), `not-trusted` (detail: the
     /// code of [`crate::trusted_keys::TrustRefusal`]: nobody is trusted), `no-bytes`, `wrong-bytes` (not the hash the offer names),
     /// `not-signed`, `place-refused`, and with plans `plan-refused`, `plan-declined`, `plan-pending`, `plan-not-written`. For a
     /// required member (not the asked offer) the detail of `no-bytes`, `wrong-bytes` and `not-signed` starts with its name.
     pub fn install(&self, call: &Verified, name: &str) -> Result<Installed, Refused> {
+        if let Some(owner) = &self.owner {
+            owner.check(call).map_err(|_| Refused::new("not-owner"))?;
+        }
         let offer = self
             .source
             .offer(name)

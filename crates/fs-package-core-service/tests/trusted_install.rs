@@ -229,3 +229,30 @@ fn a_persons_own_trust_record_does_not_open_an_install_for_the_machine() {
     let folder = runtime.path().join("freesynergy/install-plans");
     assert!(!folder.exists() || std::fs::read_dir(&folder).unwrap().next().is_none());
 }
+
+#[test]
+fn only_the_owner_of_the_installation_installs() {
+    use fs_core_value::Reference;
+    use fs_door_client::OwnerRule;
+    let key = keys::fresh("release");
+    let call = a_call();
+    let make = |owner: OwnerRule| {
+        let tree = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+        let trusted = FixedTrustedKeys(vec![keys::record(&key)]);
+        let installer = installer_with(
+            Box::new(Signed::by(&key)),
+            tree.path(),
+            openpgp(),
+            Box::new(trusted),
+        )
+        .with_owner(owner);
+        (installer, tree)
+    };
+    let (mine, _tree) = make(OwnerRule::new(call.stamp().caller().clone()));
+    assert!(mine.install(&call, "clock").is_ok(), "the owner installs");
+    let (other, tree) = make(OwnerRule::new(
+        Reference::parse("person:someone-else").unwrap(),
+    ));
+    assert_eq!(other.install(&call, "clock").unwrap_err().code, "not-owner");
+    assert!(!tree.path().join("current").exists());
+}
