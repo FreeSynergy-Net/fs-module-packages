@@ -70,7 +70,7 @@ impl Installer {
         self
     }
 
-    /// The folder the files of the package `name` were placed in, when the target knows it (where its installed layout lies).
+    /// The folder the files of the package `name` were placed in, when the target knows it (where its installed program file lies).
     #[must_use]
     pub fn program_folder(&self, name: &str) -> Option<std::path::PathBuf> {
         self.target.program_folder(name)

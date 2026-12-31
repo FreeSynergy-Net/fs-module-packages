@@ -6,7 +6,7 @@
 
 use fs_door_client::Verified;
 
-use crate::layout_read::LayoutFact;
+use crate::program_read::ProgramFact;
 
 /// The kind of the record: the sheet's kind `package-owner`, which the object host serves under the name of its object, `PackageOwner`.
 pub const KIND: &str = "PackageOwner";
@@ -17,8 +17,8 @@ pub const PACKAGE_KIND: &str = "own-files";
 /// What an install did, as far as the record keeps it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InstalledFacts<'a> {
-    /// What the installed layout of the package says (host, module needs, digest of the file), or the word why not.
-    pub layout: &'a LayoutFact,
+    /// What the installed program file of the package says (frontends, module needs, digest of the file), or the word why not.
+    pub program: &'a ProgramFact,
     /// The package name (the title of the record).
     pub package: &'a str,
     /// The version that was placed.

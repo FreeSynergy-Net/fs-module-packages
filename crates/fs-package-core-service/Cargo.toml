@@ -13,7 +13,7 @@ publish = false
 # OFF by default. The fakes of the dev start (accept-all signature, dev feed, door handover file) exist only with it; a build without it
 # refuses to start. A release build with it does not compile (see lib.rs).
 # The trust of the dev start is a TEST key generated at start (`testkeys` of the operator, and `pgp` to write it as a typed key).
-dev-fakes = ["dep:fs-format-fsp", "dep:fs-core-objects-store", "dep:fs-core-operators", "dep:fs-operator-signature-openpgp", "dep:pgp", "fs-operator-signature-openpgp/testkeys"]
+dev-fakes = ["dep:fs-core-objects-store", "dep:fs-core-operators", "dep:fs-operator-signature-openpgp", "dep:pgp", "fs-operator-signature-openpgp/testkeys"]
 
 [lib]
 name = "fs_package_core_service"
@@ -36,8 +36,6 @@ fs-operator-signature-openpgp = { version = "0.1.0", registry = "freesynergy", o
 sha2 = "0.11"
 pgp = { version = "0.21", default-features = false, optional = true }
 fs-core-registry = { version = "0.5.0", registry = "freesynergy" }
-# The one reader of the install layout (format 3) of a program: the installer keeps what the installed layout says.
-fs-format-layout = { version = "0.1.0", registry = "freesynergy" }
 # The values and the command at the version the connection, the door, the objects and fs-core-os speak (one type each).
 fs-core-command = { version = "0.4.0", registry = "freesynergy" }
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
@@ -57,7 +55,7 @@ ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
 fs-core-objects-host = { version = "0.11.0", registry = "freesynergy" }
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
 # The dev start opens a host IN the process from the sheet of the packages kinds (feature `dev-fakes` only).
-fs-format-fsp = { version = "0.1.0", registry = "freesynergy", optional = true }
+fs-format-fsp = { version = "0.1.0", registry = "freesynergy" }
 fs-core-objects-store = { version = "0.11.0", registry = "freesynergy", optional = true }
 rustix = { version = "1", default-features = false, features = ["fs", "process", "std"] }
 

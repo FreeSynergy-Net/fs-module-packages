@@ -10,7 +10,7 @@ use fs_core_objects_host::ObjectHost;
 use fs_door_client::Verified;
 use tokio::runtime::Runtime;
 
-use crate::layout_read::LayoutFact;
+use crate::program_read::ProgramFact;
 use crate::record::{InstalledFacts, KIND, PACKAGE_KIND, RecordPort, RecordRefused};
 
 /// The most records of the kind a page of the search for the earlier record holds (the host cuts it to its own ceiling).
@@ -96,26 +96,26 @@ fn fields(facts: &InstalledFacts<'_>, generation: u64) -> Vec<(String, String)> 
         ("digest", facts.digest.to_owned()),
     ]
     .into_iter()
-    .chain(layout_fields(facts.layout))
+    .chain(program_fields(facts.program))
     .map(|(name, value)| (name.to_owned(), value))
     .collect()
 }
 
-/// The layout part of the record: a read layout gives its host, module needs and file digest; a word gives only the word (no host: the
-/// start refuses such a record).
-fn layout_fields(layout: &LayoutFact) -> Vec<(&'static str, String)> {
-    match layout {
-        LayoutFact::Read {
-            host,
+/// The program part of the record: a read program file gives its frontends, module needs and file digest; a word gives only the word (the
+/// start refuses such a record). The host binary name is not here yet: the program file has no field for it (card).
+fn program_fields(program: &ProgramFact) -> Vec<(&'static str, String)> {
+    match program {
+        ProgramFact::Read {
+            frontends,
             modules,
             sha256,
         } => vec![
-            ("layout", "read".to_owned()),
-            ("host", host.clone()),
-            ("layoutModules", modules.clone()),
-            ("layoutSha256", sha256.clone()),
+            ("program", "read".to_owned()),
+            ("programFrontends", frontends.clone()),
+            ("programModules", modules.clone()),
+            ("programSha256", sha256.clone()),
         ],
-        LayoutFact::Word(word) => vec![("layout", (*word).to_owned())],
+        ProgramFact::Word(word) => vec![("program", (*word).to_owned())],
     }
 }
 
