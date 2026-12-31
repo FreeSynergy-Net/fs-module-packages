@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use fs_package_core_service::layout_read::{
-    LayoutFact, MISMATCH, MISSING, REFUSED, read_installed, relative_path,
+    LayoutFact, MISMATCH, MISSING, NEEDS_NOT_DECLARED, REFUSED, read_installed, relative_path,
 };
 
 const PACKAGE: &str = "fs-contacts";
@@ -124,4 +124,19 @@ fn a_link_in_the_path_or_for_the_file_is_never_followed() {
         read_installed(&link, PACKAGE, "0.0.1"),
         LayoutFact::Word(REFUSED)
     );
+}
+
+#[test]
+fn a_layout_without_a_module_says_the_needs_are_not_declared_never_an_empty_list() {
+    let dir = folder();
+    let text = layout("contacts", "0.0.1").replace(
+        "[[module]]\nname = \"person\"\nrequires = \">=0.0.5, <0.1.0\"\n\n",
+        "",
+    );
+    assert!(!text.contains("[[module]]"));
+    put(dir.path(), text.as_bytes());
+    let LayoutFact::Read { modules, .. } = read_installed(dir.path(), PACKAGE, "0.0.1") else {
+        panic!("the layout reads");
+    };
+    assert_eq!(modules, NEEDS_NOT_DECLARED);
 }

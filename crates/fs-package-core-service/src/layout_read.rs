@@ -25,7 +25,7 @@ pub enum LayoutFact {
     Read {
         /// The host: the plain binary name the program starts with.
         host: String,
-        /// The module needs, one `<module> <range>` per entry, joined by `;`.
+        /// The module needs, one `<module> <range>` per entry, joined by `;`; [`NEEDS_NOT_DECLARED`] when the layout names no module.
         modules: String,
         /// The SHA-256 of the layout file as it was read, lower-case hex.
         sha256: String,
@@ -40,6 +40,9 @@ pub const REFUSED: &str = "layout-refused";
 pub const MISSING: &str = "layout-missing";
 /// The word of a layout of another program or version than the package's.
 pub const MISMATCH: &str = "layout-mismatch";
+
+/// What the record says of the module needs of a layout that declares none.
+pub const NEEDS_NOT_DECLARED: &str = "needs not declared";
 
 /// The relative place of the layout of `package` below its folder.
 #[must_use]
@@ -74,6 +77,12 @@ pub fn read_installed(folder: &Path, package: &str, version: &str) -> LayoutFact
         .map(|need| format!("{} {}", need.name.as_str(), need.requires))
         .collect::<Vec<_>>()
         .join(";");
+    // a layout without a module says nothing about needs: the record says so in words, never an empty list that reads as "needs nothing"
+    let modules = if modules.is_empty() {
+        NEEDS_NOT_DECLARED.to_owned()
+    } else {
+        modules
+    };
     LayoutFact::Read {
         host: layout.host().to_owned(),
         modules,
