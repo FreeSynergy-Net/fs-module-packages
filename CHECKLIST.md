@@ -198,3 +198,4 @@ Open items for this repo. Done = tick the line in the same commit that does the 
 - [ ] 31.12.2026 the unit rows of the rpm and deb kinds (`cfg(all(test, unix, fs_os_fake))`) run in no CI: the repository joins the `test-cfg` data of the tool so the cfg is set, and a run shows them executing.
 
 - [ ] 31.12.2026 bounds of the installer, what is left: the bytes of one OFFER of the offer source (the catalog text) have no named bound yet; the job table (`MAX_JOBS`) and the live connections (`MAX_CONNECTIONS`) are bounded with rows.
+- [ ] The record has no engine per frontend: it is a field of the header of the frontend file (fsf), not of the program file; when the fsf reader exists the installer reads the header of each frontend the program file names (only those paths) and the record keeps name, start and engine, with the words `frontend-refused` and `frontend-missing`.

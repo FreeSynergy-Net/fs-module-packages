@@ -9,7 +9,7 @@ fs-door-service = { git = "https://github.com/FreeSynergy-Net/fs-module-door", r
 fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "c63f3e3b4cedf1109c5e34bdfa645d318db02b76" }
 fs-core-objects-host = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "60ff53515cc961c8c46f6e1509fbf3a83ad20735" }
 fs-core-objects-store = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "60ff53515cc961c8c46f6e1509fbf3a83ad20735" }
-fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-format-fsp", rev = "1e90e94ae5f6d8e2c99fb5a504582582af048b1c" }
+fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-format-fsp", rev = "7cd0445d17d3f18b868e9cee5e6852e891065bb1" }
 fs-object-path = { git = "https://github.com/FreeSynergy-Net/fs-object-path", rev = "7ffddf5c02b55424233dd0a2cd6012eadebce36c" }
 fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "74103ef53ca4f15b2ce5c81836598cde84639eaa" }
 fs-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-format-synonyms", rev = "18c4ef1d9f38ad4137c69c9537b7f0294a3165f6" }

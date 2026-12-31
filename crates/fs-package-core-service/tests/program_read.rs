@@ -15,7 +15,7 @@ const PACKAGE: &str = "fs-contacts";
 
 fn program(name: &str, version: &str) -> String {
     format!(
-        "format = \"fsp/1\"\nrole = \"program\"\n\n[program]\nname = \"{name}\"\nversion = \"{version}\"\ntitle = \"contacts-title\"\nicon = \"address-book\"\n\n[[module]]\nname = \"person\"\nrequires = \">=0.0.5, <0.1.0\"\n\n[[frontend]]\nname = \"contacts-list\"\nhost = \"fs-forms-run\"\ndescription = \"forms/contacts-list.toml\"\nstart = true\n"
+        "format = \"fsp/1\"\nrole = \"program\"\n\n[program]\nname = \"{name}\"\nversion = \"{version}\"\ntitle = \"contacts-title\"\nicon = \"address-book\"\n\n[[module]]\nname = \"person\"\nrequires = \">=0.0.5, <0.1.0\"\n\n[[frontend]]\nname = \"contacts-list\"\ndescription = \"forms/contacts-list.toml\"\nstart = true\n"
     )
 }
 
@@ -42,7 +42,7 @@ fn a_good_program_file_gives_the_frontends_the_module_needs_and_the_digest_of_th
     else {
         panic!("the program file reads");
     };
-    assert_eq!(frontends, "contacts-list host=fs-forms-run (start)");
+    assert_eq!(frontends, "contacts-list (start)");
     assert_eq!(modules, "person >=0.0.5, <0.1.0");
     assert_eq!(sha256.len(), 64);
     assert!(sha256.bytes().all(|b| b.is_ascii_hexdigit()));

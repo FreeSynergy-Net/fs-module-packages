@@ -23,7 +23,7 @@ use sha2::{Digest as _, Sha256};
 pub enum ProgramFact {
     /// The file was read and is the package's.
     Read {
-        /// The frontends, one `<frontend>[ host=<binary name>][ (start)]` per entry (the one it opens in without a choice marked), joined by `;`.
+        /// The frontends, one `<frontend>[ (start)]` per entry (the one it opens in without a choice marked), joined by `;`.
         frontends: String,
         /// The module needs, one `<module> <range>` per entry, joined by `;`; [`NEEDS_NOT_DECLARED`] when the file names no module.
         modules: String,
@@ -91,9 +91,6 @@ pub fn read_installed(folder: &Path, package: &str, version: &str) -> ProgramFac
         .iter()
         .map(|frontend| {
             let mut entry = frontend.name.to_string();
-            if let Some(host) = &frontend.host {
-                entry.push_str(&format!(" host={}", host.as_str()));
-            }
             if frontend.start {
                 entry.push_str(" (start)");
             }
